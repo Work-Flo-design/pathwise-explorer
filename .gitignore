@@ -1,0 +1,18 @@
+# Build and local IDE files
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Intermediate and generated deliverables
+work/
+outputs/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
