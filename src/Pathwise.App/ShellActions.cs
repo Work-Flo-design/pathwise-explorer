@@ -32,7 +32,7 @@ internal static class ShellActions
     public static Task<bool> RenameAsync(string path, string newName, nint owner) => StaAsync(() => Operate([path], newName, "rename", owner));
     public static Task<bool> NewFolderAsync(string parent, string name, nint owner) => StaAsync(() => Operate([], Path.Combine(parent, name), "new", owner));
 
-    private static Task<T> StaAsync<T>(Func<T> action)
+    internal static Task<T> StaAsync<T>(Func<T> action)
     {
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var worker = new Thread(() => { try { completion.SetResult(action()); } catch (Exception ex) { completion.SetException(ex); } }) { IsBackground = true };

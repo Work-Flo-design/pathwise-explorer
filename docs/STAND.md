@@ -1,4 +1,29 @@
-# Aktueller Stand 0.4.0 – Windows-Papierkorb (15.11.2026)
+# Aktueller Stand 0.5.0 – Gemeinsamer Windows-Schnellzugriff (15.11.2026)
+
+Nutzer hat Papierkorb 0.4.0 erfolgreich getestet und 0.5.0 freigegeben. Ausschließlich Schnellzugriff implementiert. **0.6.0 bleibt bis zum Nutzertest von 0.5.0 und ausdrücklicher Fortsetzungsfreigabe zurückgestellt.**
+
+WindowsQuickAccess liest den Shell-Namespace 679F85CB-0220-4080-B29B-5540CC05AAB6 via Shell.Application. System.Home.IsPinned trennt echte Anheftungen von häufig/zuletzt verwendeten Einträgen. Nur Ordner mit vollständigem Dateisystempfad und ohne doppelte Pfade übernehmen; nicht auf Erreichbarkeit aller Orte prüfen. Keine Dokumentinhalte laden. Alle COM-Objekte bleiben auf dem jeweiligen STA und werden freigegeben; Zugriffe per Semaphore serialisieren.
+
+Anheften/Lösen verwendet die auf diesem Windows-11-Zielsystem geprüften Shell-Verben pintohome und unpinfromhome. Lösen erfolgt am Eintrag des Schnellzugriff-Namespace. Die Änderung wird durch erneutes Lesen des tatsächlichen Windows-Anheftungsstatus bestätigt (maximal zehn Sekunden warten). Bereits gewünschter Zustand ist eine wirkungslose Aktion. Keine direkte Bearbeitung von Registry, AutomaticDestinations oder Jump Lists. Keine neuen Pakete oder fremden Quelltexte.
+
+Diese spezifischen Namespace-/Property-/Verb-Bezeichner sind keine zugesicherte versionsübergreifende Verwaltungs-API. Vorhandene allgemeine COM-/Shell-Funktionen sind dokumentiert; die konkrete Kombination wurde auf dem Nutzerrechner geprüft. Bei fehlender Unterstützung oder Fehlern Statusmeldung statt separater PathWise-Ersatzliste. Virtuelle Orte ohne Dateisystempfad werden ausgelassen.
+
+Oberfläche: Schnellzugriff statt bisheriger Favoriten als Root, Startansicht und Toolbarbutton. Bisherige hardcodierte Benutzerordner-Favoriten entfernt; bekannte Benutzerordner bleiben unter Dieser PC. Einzelne ausgewählte Ordner in Links/Mitte/Rechts erhalten Anheften/Lösen im Kontextmenü. Interne @favorites-/favorites-Schlüssel zur Kompatibilität bestehender Navigations-/Quellenreihenfolge beibehalten. Keine private Anheftungsliste in Einstellungen speichern.
+
+Abgleich beim Wiederaktivieren, F5 und alle fünf Sekunden während aktivem Fenster; inaktive Fenster werden nicht ständig abgefragt. Shell-Lesen blockiert nicht den UI-Thread. Alte Snapshots per Versionsnummer verwerfen; verzögerte Root-Navigation darf eine neuere Ordnernavigation nicht ersetzen. Neue Daten im Baum abgleichen und vorhandene Knoten/Expansion erhalten. Schnellzugriff-Listen bei laufender Navigation nicht neu aufbauen; nötigen Abgleich bis zur nächsten Gelegenheit vormerken. Lese-/Aktionsfehler erhalten den vorherigen Bestand und erfinden keinen Erfolg.
+
+Verifikation: Release-Build 0 Warnungen/0 Fehler. 35 Kern- und 109 Fenster-/Integrationsprüfungen bestanden (144). Voller Lauf mit --self-test --test-quick-access --test-recycle-bin-open. Neue Prüfungen: leere echte Anheftungen ohne Ersatzliste; beide Listen und Baum; Reihenfolge/Expansion; Kontextbefehle; Ordnerinhalt/Navigation erhalten; externe Abgleichänderungen; Fehlerzustände; verspätete Snapshots und Navigationsabsichten. Native Tests heften nur einen neu angelegten Testordner an, prüfen Windows -> PathWise und PathWise -> Windows, lösen ihn wieder und vergleichen den vorherigen Windows-Anheftungsbestand. Vorhandene Nutzeranheftungen und Test-Ordner unverändert. Papierkorb nur geöffnet, nicht geleert.
+
+Noch durch Nutzer prüfen: Kontextmenüs in der praktischen Bedienung, Anheften/Lösen im Windows Explorer bei laufendem PathWise, Aktualisierung beim Fensterwechsel/F5 sowie persönliche Cloud-/Netzwerk-Anheftungen. Keine Miniaturen oder neuen Ansichten in dieser Version.
+
+Offizielle Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/shell/folderitem-invokeverb
+- https://learn.microsoft.com/en-us/windows/win32/shell/folderitem2-extendedproperty
+- https://support.microsoft.com/en-us/windows/experience/fileexplorer/file-explorer-in-windows
+
+---
+
+# Vorheriger Stand 0.4.0 – Windows-Papierkorb (15.11.2026)
 
 Umgesetzt ausschließlich die erste, vom Nutzer vorgezogene Etappe: eigener Papierkorb-Eintrag links mit Windows-Namespace-Icon, Öffnen des nativen Papierkorbfensters. ShellActions löst FOLDERID_RecycleBinFolder über SHGetKnownFolderIDList für den aktuellen Benutzer auf und startet ausschließlich das Verb „open“ via ShellExecuteEx/SEE_MASK_IDLIST. PIDL im finally per ILFree freigeben. Eigener STA-Thread hält Windows-Aufrufe von der WPF-Oberfläche fern. Keine neue Bibliothek.
 

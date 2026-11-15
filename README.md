@@ -2,7 +2,24 @@
 
 Kostenloser, künftig quelloffener Datei-Explorer für Windows 11 mit drei Bereichen.
 
-## Stand 0.4.0 – Windows-Papierkorb
+## Stand 0.5.0 – Gemeinsamer Windows-Schnellzugriff
+
+Die bisherigen fest vorgegebenen Favoriten sind vollständig durch den **Windows-Schnellzugriff** ersetzt. PathWise zeigt nur tatsächlich angeheftete Dateisystemordner an. Häufig/zuletzt verwendete Einträge werden nicht als Anheftungen übernommen. Die üblichen Benutzerordner bleiben zusätzlich unter „Dieser PC“ erreichbar; im Schnellzugriff erscheinen sie nur bei tatsächlicher Windows-Anheftung.
+
+- Startansicht, linker Eintrag und Toolbarbutton verwenden dieselbe Windows-Liste.
+- Rechtsklick auf einen einzelnen Ordner: „An Schnellzugriff anheften“ bzw. „Von Schnellzugriff lösen“.
+- Anheften/Lösen wirkt auf die gemeinsame Windows-Liste. Es werden keine Dateien verschoben oder gelöscht.
+- Änderungen aus dem Windows Explorer werden bei erneutem Aktivieren von PathWise, mit F5 und bei aktivem PathWise-Fenster etwa alle fünf Sekunden abgeglichen. In Windows gegebenenfalls ebenfalls aktualisieren.
+- Bereits aufgeklappte Quellen bleiben beim Abgleich erhalten. Eine laufende Ordnernavigation wird nicht durch ältere Abfragen überschrieben.
+- Keine zusätzliche PathWise-Anheftungsliste und keine direkten Änderungen an Windows-Jump-List-Dateien.
+
+Die Integration verwendet auf dem Zielsystem vorhandene Windows-Shell-Eigenschaften und -Befehle. Die konkreten Schnellzugriff-Bezeichner sind nicht als vollständige versionsunabhängige Verwaltungs-API dokumentiert; zukünftige Windows-Änderungen können Anpassungen erfordern. Fehler werden angezeigt, statt eine lokale Ersatzliste vorzutäuschen. Virtuelle Shell-Orte ohne Dateisystempfad werden derzeit nicht als angeheftete Ordner dargestellt.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Release-Build ohne Warnungen/Fehler. **35 Kern- und 109 WPF-/Integrationsprüfungen bestanden (144)**, einschließlich realem Anheften/Lösen ausschließlich eines eigenen Testordners, Erhalt der vorherigen Windows-Anheftungen und erneutem Papierkorb-Aufruf.
+
+Version **0.6.0 mit Einstellungen, Ansichten und Miniaturen beginnt erst nach Nutzertest und ausdrücklicher Freigabe von 0.5.0**. Papierkorb 0.4.0 wurde vom Nutzer erfolgreich getestet.
+
+## Vorheriger Stand 0.4.0 – Windows-Papierkorb
 
 Links gibt es den eigenen Eintrag **Papierkorb** mit dem Windows-Papierkorbsymbol. Ein Klick öffnet den nativen Windows-Papierkorb in einem eigenen Fenster. Im Kontextmenü steht „Öffnen“. Die bisherige Ordneransicht und Navigation in PathWise bleiben erhalten. Der Eintrag ist kein gewöhnlicher Dateiordner und nimmt keine Datei-Drops an.
 

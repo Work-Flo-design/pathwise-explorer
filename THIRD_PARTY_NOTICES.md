@@ -23,3 +23,6 @@ Ab 0.3.0 wird das vom Nutzer freigegebene, mit Bildgenerierung erstellte Logo oh
 WPF-Fluent ist Teil der installierten .NET-10-WPF-Plattform; keine zusätzlichen Pakete. Cloudprovider-Icons werden ausschließlich aus den auf dem Zielrechner registrierten Ressourcen zur Laufzeit abgefragt und nicht im Archiv verteilt. Ergänzende Windows-Schnittstelle: SHDefExtractIcon.
 
 Ab 0.4.0 wird der Windows-Papierkorb als virtueller bekannter Ordner über SHGetKnownFolderIDList und ShellExecuteEx geöffnet; die von Windows erzeugte PIDL wird mit ILFree freigegeben. Keine zusätzliche Bibliothek und keine übernommenen Quelltexte. Das Papierkorbsymbol wird zur Laufzeit über die vorhandene Windows-Shell-Abfrage geladen.
+
+
+Ab 0.5.0 verwendet PathWise die installierte Windows Shell.Application über COM (eigene Aufrufe, keine zusätzliche Bibliothek). Die Liste angehefteter Ordner und die Befehle pintohome/unpinfromhome werden auf dem jeweiligen Windows-System abgefragt/ausgeführt. Es werden weder Windows-Quelltexte noch Jump-List-Dateien übernommen oder ausgeliefert. Allgemeine API-Referenz: https://learn.microsoft.com/en-us/windows/win32/shell/folderitem-invokeverb . Die spezifischen Schnellzugriff-Bezeichner sind nicht vollständig als versionsunabhängige Verwaltungs-API dokumentiert; Kompatibilitätsgrenze siehe README.

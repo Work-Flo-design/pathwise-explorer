@@ -138,6 +138,11 @@ public partial class MainWindow
         bool one = selected.Length == 1;
         bool mutable = any && selected.All(x => !InteractionRules.IsRoot(x.FullPath));
         Add("Öffnen", "open", any);
+        if (selected is [{ IsDirectory: true } pinFolder])
+        {
+            bool pinned = IsQuickAccessPinned(pinFolder.FullPath);
+            Add(pinned ? "Von Schnellzugriff lösen" : "An Schnellzugriff anheften", pinned ? "quick-unpin" : "quick-pin", !quickAccessBusy);
+        }
         Add("Öffnen mit …", "openwith", one && !selected[0].IsDirectory);
         menu.Items.Add(new Separator());
         Add("Ausschneiden", "cut", mutable); Add("Kopieren", "copy", mutable);
@@ -187,6 +192,9 @@ public partial class MainWindow
             switch (command)
             {
                 case "open": foreach (var entry in selected) await OpenEntryAsync(entry); break;
+                case "quick-pin": case "quick-unpin":
+                    if (selected is [var pinFolder]) await SetQuickAccessPinnedAsync(pinFolder, command == "quick-pin");
+                    break;
                 case "openwith": if (selected.Length == 1) ShellActions.OpenWith(selected[0].FullPath, owner); break;
                 case "properties": if (selected.Length == 1) ShellActions.Properties(selected[0].FullPath, owner); break;
                 case "admin": if (selected.Length == 1) Process.Start(new ProcessStartInfo(selected[0].FullPath) { UseShellExecute = true, Verb = "runas" }); break;
@@ -425,7 +433,7 @@ public partial class MainWindow
     {
         Folders.UnselectAll();
         var current = history.Current;
-        await LoadRightAsync(new BrowserEntry(current == null ? "Favoriten" : DisplayName(current), current ?? "@favorites", true, null, null));
+        await LoadRightAsync(new BrowserEntry(current == null ? "Schnellzugriff" : DisplayName(current), current ?? "@favorites", true, null, null));
     }
     private void Pane_MouseUp(object sender, MouseButtonEventArgs e)
     {

@@ -44,6 +44,7 @@ public partial class MainWindow : Window
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
+        if (ready) return; // Theme template reloads must not initialize the window again.
         ready = true;
         ApplyTheme();
         await NavigateAsync(null);
@@ -61,6 +62,7 @@ public partial class MainWindow : Window
             Close();
             return;
         }
+        StartQuickAccessUpdates();
         // A deterministic opt-in smoke test closes the real window after startup.
         if (Environment.GetCommandLineArgs().Contains("--smoke-test"))
         {
@@ -90,19 +92,16 @@ public partial class MainWindow : Window
 
     private async Task BuildLocationsAsync(Task? extraDiscoveryGate = null)
     {
-        var favoriteRoot = new TreeViewItem { Header = "Favoriten", Tag = "@favorites", IsExpanded = true };
-        SetNavigationIcon(favoriteRoot, Environment.GetFolderPath(Environment.SpecialFolder.Favorites, Environment.SpecialFolderOption.DoNotVerify));
+        var favoriteRoot = new TreeViewItem { Header = "Schnellzugriff", Tag = "@favorites", IsExpanded = true };
+        SetNavigationIcon(favoriteRoot, null, WindowsQuickAccess.Namespace);
         AddSource(favoriteRoot, "favorites");
+        quickAccessRoot = favoriteRoot;
         try
         {
             // Get paths without verifying redirected or disconnected folders.
             var known = await Task.Run(KnownPlaces);
             if (closing) return;
-            foreach (var place in known)
-            {
-                favorites.Add(FolderEntry(place.Name, place.Path));
-                favoriteRoot.Items.Add(CreateNode(place.Name, place.Path));
-            }
+            await RefreshQuickAccessAsync(false);
             var local = new TreeViewItem { Header = "Dieser PC", IsExpanded = true };
             foreach (var place in known) local.Items.Add(CreateNode(place.Name, place.Path));
             SetNavigationIcon(local, null, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
@@ -216,6 +215,12 @@ public partial class MainWindow : Window
             if (!suppressRecycleBinOpen) await OpenRecycleBinAsync();
             return;
         }
+        if (path == "@favorites")
+        {
+            int intent = navigationVersion;
+            await RefreshQuickAccessAsync(false);
+            if (intent != navigationVersion || Locations.SelectedItem is not TreeViewItem { Tag: "@favorites" }) return;
+        }
         await NavigateAsync(path == "@favorites" ? null : path);
     }
 
@@ -242,10 +247,11 @@ public partial class MainWindow : Window
             var parentPath = path == null ? "@favorites" : Directory.GetParent(path)?.FullName ?? "@favorites";
             Folders.ItemsSource = new[] { new BrowserEntry("..", parentPath, true, null, null, IsParent: true) }.Concat(snapshot.Entries.Where(x => x.IsDirectory)).ToArray();
             MiddleEmpty.Visibility = Visibility.Collapsed;
-            MiddleTitle.Text = path == null ? "Favoriten" : DisplayName(path);
+            MiddleTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
             MiddleTitle.ToolTip = path;
-            Address.Text = path ?? "Favoriten";
+            Address.Text = path ?? "Schnellzugriff";
             ShowRight(path, snapshot);
+            if (path == null) quickAccessViewDirty = false;
             BackButton.IsEnabled = history.CanBack;
             ForwardButton.IsEnabled = history.CanForward;
             UpButton.IsEnabled = path != null;
@@ -310,15 +316,15 @@ public partial class MainWindow : Window
     private void ShowRight(string? path, DirectorySnapshot snapshot)
     {
         rightPath = path;
-        RightTitle.Text = path == null ? "Favoriten" : DisplayName(path);
+        RightTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
         RightTitle.ToolTip = path;
         rightEntries = snapshot.Entries;
         skippedRightEntries = snapshot.Skipped;
         ApplySort();
-        RightEmpty.Text = "Dieser Ordner ist leer";
+        RightEmpty.Text = path == null ? "Noch keine Ordner im Schnellzugriff angeheftet." : "Dieser Ordner ist leer";
         RightEmpty.Visibility = snapshot.Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSummary();
-        Status.Text = "Bereit";
+        Status.Text = path == null && quickAccessError != null ? quickAccessError : "Bereit";
     }
     private void UpdateSummary() => Summary.Text = StatusSummary.Text(rightEntries, Contents.SelectedItems.OfType<BrowserEntry>(), skippedRightEntries);
 
@@ -348,7 +354,7 @@ public partial class MainWindow : Window
         if (e.Key != Key.Enter) return;
         e.Handled = true;
         var path = Address.Text.Trim().Trim('"');
-        if (path.Length > 0) await NavigateAsync(path.Equals("Favoriten", StringComparison.OrdinalIgnoreCase) ? null : path);
+        if (path.Length > 0) await NavigateAsync(path.Equals("Schnellzugriff", StringComparison.OrdinalIgnoreCase) ? null : path);
     }
     private async void Back_Click(object sender, RoutedEventArgs e) { if (history.CanBack) await NavigateAsync(history.BackTarget, -1); }
     private async void Forward_Click(object sender, RoutedEventArgs e) { if (history.CanForward) await NavigateAsync(history.ForwardTarget, 1); }
@@ -372,11 +378,14 @@ public partial class MainWindow : Window
     {
         if (Locations.SelectedItem is TreeViewItem selected) selected.IsSelected = false;
         activePane = Contents;
-        await NavigateAsync(null);
+        int intent = navigationVersion;
+        await RefreshQuickAccessAsync(false);
+        if (intent == navigationVersion) await NavigateAsync(null);
     }
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
-    private async Task RefreshAsync()
+    private async Task RefreshAsync(bool refreshQuickAccess = true)
     {
+        if (refreshQuickAccess) await RefreshQuickAccessAsync(false);
         int revision = ++refreshVersion;
         var location = history.Current;
         var selectedFolder = Folders.SelectedItem as BrowserEntry;
@@ -449,6 +458,7 @@ public partial class MainWindow : Window
         CancelFolderHover();
         navigationCancellation?.Cancel();
         previewCancellation?.Cancel();
+        StopQuickAccessUpdates();
         SystemEvents.UserPreferenceChanged -= SystemPreference_Changed;
         SystemParameters.StaticPropertyChanged -= SystemMetrics_Changed;
         if (Environment.GetCommandLineArgs().Any(arg => arg is "--smoke-test" or "--self-test")) return;
@@ -475,7 +485,7 @@ public partial class MainWindow : Window
         try
         {
             Assert(backgroundDiscovery is { IsCompleted: false }, "Window tests can run while slow storage discovery is pending");
-            Assert(history.Current == null && MiddleTitle.Text == "Favoriten", "Window starts at Favorites");
+            Assert(history.Current == null && MiddleTitle.Text == "Schnellzugriff", "Window starts at Favorites");
             Directory.CreateDirectory(Path.Combine(fixture, "Alpha", "Nested"));
             Directory.CreateDirectory(Path.Combine(fixture, "Beta"));
             File.WriteAllText(Path.Combine(fixture, "report.txt"), "root");
@@ -529,10 +539,11 @@ public partial class MainWindow : Window
                 Assert(theme == value && Application.Current.Resources["TextBrush"] is SolidColorBrush, "Theme applies: " + value);
             }
             await RunInteractionChecksAsync(fixture, Assert);
+            await RunQuickAccessChecksAsync(fixture, Assert);
             await RunReleaseChecksAsync(fixture, Assert);
             await RunRecycleBinChecksAsync(fixture, Assert);
             await NavigateAsync(null);
-            Assert(MiddleTitle.Text == "Favoriten", "Favorites can be reopened");
+            Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");
         }
         catch (Exception ex) { report.Add(ex.ToString()); Environment.ExitCode = 1; }

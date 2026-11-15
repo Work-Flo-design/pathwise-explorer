@@ -13,7 +13,7 @@ public partial class MainWindow
         Locations.Items.Add(tree);
         tree.IsSelected = true;
         await GoToFavoritesAsync();
-        check(Locations.SelectedItem == null && Address.Text == "Favoriten", "Favorites button clears tree selection without selecting another node");
+        check(Locations.SelectedItem == null && Address.Text == "Schnellzugriff", "Favorites button clears tree selection without selecting another node");
         tree.IsSelected = true;
         var end = DateTime.UtcNow.AddSeconds(10);
         while ((Address.Text != fixture || !Folders.IsEnabled) && DateTime.UtcNow < end) await Task.Delay(25);
