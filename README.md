@@ -1,8 +1,28 @@
+# PathWise Explorer – Stand 0.6.0
+
+Kostenloser, künftig quelloffener Datei-Explorer für Windows 11. Erstellt mit **OpenAI Codex (GPT-6)**.
+
+- **Einstellungen:** globale Vorgaben für Ansicht, Sortierung und Design. Ansicht/Sortierung je Ordner werden bei Änderung im Hauptfenster separat gespeichert; **Ordner zurücksetzen** entfernt dessen Abweichungen.
+- Fünf Ansichten rechts: **Extra große Symbole, Große Symbole, Mittelgroße Symbole, Kleine Symbole, Details**. Die drei größeren Ansichten zeigen verfügbare Inhaltsminiaturen. Kleine Symbole und Details zeigen Dateitypsymbole. Dateiendungen bleiben Bestandteil des Namens.
+- Fenstergröße, maximierter Zustand samt Wiederherstellungsgröße und Breiten aller drei Bereiche werden lokal gespeichert. Ohne gespeicherte Bereichsbreiten gilt links:Mitte:rechts **1:1:2** (25/25/50 Prozent der verfügbaren Inhaltsbreite). Bestehende Einstellungen werden übernommen.
+- Versteckte und Systemdateien sind getrennt für die Sitzung einblendbar und nach jedem Neustart wieder ausgeblendet.
+- Zuerst Dateitypsymbol, danach asynchrone Windows-Miniatur. Abrufe nur für sichtbare Einträge, maximal zwei parallel und begrenzter Speichercache. Kein vollständiger Cloud-Originaldownload als Rückfall. Ohne geeignete Miniatur bleibt das Icon.
+
+Cloudminiaturen verwenden den Windows-Cache und registrierte Cloudanbieter. Eine eigene Online-OneDrive-JPEG-Testkopie blieb vor und nach erfolgreichem Abruf online-only. Nicht alle Dateitypen und Business-/SharePoint-Konfigurationen wurden einzeln geprüft. Office/PDF/Video verwenden die Miniaturen installierter Windows-Anbieter; keine vollständige Dokumentvorschau.
+
+**Prüfung:** Release-Build ohne Warnungen/Fehler, **41 Kern- und 141 Fenster-/Integrationsprüfungen bestanden (182)**, einschließlich nativer Schnellzugriff-/Papierkorbtests. Separat vier erfolgreiche Cloud-Nachweise. Nur eigene Testdaten verändert. Kein vollständiges Sicherheitsaudit.
+
+Das Archiv vollständig entpacken und **PathwiseExplorer.exe** öffnen. Alle Dateien zusammen lassen; .NET 10 Windows Desktop Runtime erforderlich. Vorhandener gemeinsamer Schnellzugriff und Papierkorbbedienung aus 0.5.1 bleiben erhalten. Einstellungen/Ordnerpfade liegen ausschließlich in der lokalen Benutzerkonfiguration, niemals in besuchten Ordnern oder im Auslieferungsarchiv.
+
+Die folgenden Abschnitte beschreiben den bisherigen Entwicklungsverlauf; ihre früheren Warteschranken und Angaben zu noch fehlenden Ansichten sind durch 0.6.0 ersetzt. Aktuelle technische Details: docs/STAND.md. Die Projektlizenz bleibt vor öffentlicher Veröffentlichung auszuwählen.
+
+---
+
 # Pathwise Explorer
 
 Kostenloser, künftig quelloffener Datei-Explorer für Windows 11 mit drei Bereichen.
 
-## Stand 0.5.1 – Papierkorb umordnen ohne Öffnen
+## Vorheriger Stand 0.5.1 – Papierkorb umordnen ohne Öffnen
 
 Ein einfacher Klick auf „Papierkorb“ markiert den Eintrag. Mit gedrückter linker Maustaste lässt er sich in der Quellenliste umordnen; das Loslassen öffnet kein Fenster. Öffnen erfolgt erst per **Doppelklick**, **Enter** oder **„Öffnen“ im Kontextmenü**. Mitte/rechts behalten ihren bisherigen Ordnerinhalt.
 

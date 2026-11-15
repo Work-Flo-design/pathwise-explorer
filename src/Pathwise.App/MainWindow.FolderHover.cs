@@ -46,7 +46,7 @@ public partial class MainWindow
             tip.IsOpen = true;
             await countSlots.WaitAsync(cancellation.Token);
             acquired = true;
-            var result = await Task.Run(() => FolderCounter.Count(entry.FullPath, cancellation.Token), cancellation.Token);
+            var result = await Task.Run(() => FolderCounter.Count(entry.FullPath, cancellation.Token, showHidden: showHidden, showSystem: showSystem), cancellation.Token);
             if (!cancellation.IsCancellationRequested && ReferenceEquals(item, hoverItem) && !closing) tip.Content = result.Text;
         }
         catch (OperationCanceledException) { }

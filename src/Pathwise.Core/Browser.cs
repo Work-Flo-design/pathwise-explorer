@@ -13,19 +13,19 @@ public sealed record DirectorySnapshot(IReadOnlyList<BrowserEntry> Entries, int 
 
 public static class DirectoryReader
 {
-    public static DirectorySnapshot Read(string path, CancellationToken cancellationToken = default)
+    public static DirectorySnapshot Read(string path, CancellationToken cancellationToken = default, bool showHidden = false, bool showSystem = false)
     {
         // Enumerate only this level. Reading metadata must not read cloud-file contents.
         var entries = new List<BrowserEntry>();
         int skipped = 0;
-        var options = new EnumerationOptions { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System };
+        var options = new EnumerationOptions { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = 0 };
         foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
         {
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 var attributes = info.Attributes;
-                if ((attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                if (!FileVisibility.Includes(attributes, showHidden, showSystem)) continue;
                 bool directory = (attributes & FileAttributes.Directory) != 0;
                 entries.Add(new(info.Name, info.FullName, directory, directory ? null : ((FileInfo)info).Length, info.LastWriteTime, info.CreationTime));
             }

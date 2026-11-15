@@ -41,6 +41,13 @@ try
     File.WriteAllText(Path.Combine(fixture, "Alpha", "nested.txt"), "nested");
     var count = FolderCounter.Count(fixture);
     Check(count.Folders == 3 && count.Files == 2 && !count.IsPartial, "Recursive folder count includes descendants but excludes hidden/system entries");
+    Check(DirectoryReader.Read(fixture, showHidden: true).Entries.Any(e => e.Name == "hidden.txt") && !DirectoryReader.Read(fixture, showHidden: true).Entries.Any(e => e.Name == "system.txt"), "Hidden visibility does not reveal protected system files");
+    Check(DirectoryReader.Read(fixture, showSystem: true).Entries.Any(e => e.Name == "system.txt") && !DirectoryReader.Read(fixture, showSystem: true).Entries.Any(e => e.Name == "hidden.txt"), "System visibility is controlled separately");
+    Check(DirectoryReader.Read(fixture, showHidden: true, showSystem: true).Entries.Count == 5, "Both visibility switches reveal all fixture entries");
+    File.SetAttributes(Path.Combine(fixture, "system.txt"), FileAttributes.System | FileAttributes.Hidden);
+    Check(DirectoryReader.Read(fixture, showSystem: true).Entries.Any(e => e.Name == "system.txt"), "System switch also reveals files with both system and hidden attributes");
+    Check(FolderCounter.Count(fixture, showHidden: true, showSystem: true).Files == 4, "Recursive count follows the selected visibility");
+    Check(DirectoryReader.Read(fixture).Entries.Count == 3, "Visibility defaults remain hidden on a fresh read");
     bool countCancelled = false;
     try { FolderCounter.Count(fixture, new CancellationToken(true)); } catch (OperationCanceledException) { countCancelled = true; }
     Check(countCancelled, "Recursive count supports cancellation");

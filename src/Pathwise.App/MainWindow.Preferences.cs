@@ -1,0 +1,175 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Pathwise.Core;
+
+namespace Pathwise.App;
+
+public partial class MainWindow
+{
+    internal static readonly string[] ViewLabels = ["Extra große Symbole", "Große Symbole", "Mittelgroße Symbole", "Kleine Symbole", "Details"];
+    private ContentView contentView = ContentView.Details;
+    private ContentView defaultView = ContentView.Details;
+    private SortField defaultSort = SortField.Name;
+    private bool defaultDescending;
+    private readonly Dictionary<string, FolderPreferences> folderPreferences = new(StringComparer.OrdinalIgnoreCase);
+    private bool applyingPreferences;
+    private int visibilityVersion;
+    private bool showHidden;
+    private bool showSystem;
+    private WindowState lastWindowState = WindowState.Normal;
+    private string PreferenceKey => rightPath == null ? "@favorites" : Path.TrimEndingDirectorySeparator(Path.GetFullPath(rightPath));
+
+    private void LoadSettings()
+    {
+        bool test = Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview");
+        var value = test ? new SavedSettings() : SettingsStore.Read(settingsPath);
+        ApplySavedSettings(value);
+    }
+
+    private void ApplySavedSettings(SavedSettings value)
+    {
+        if (double.IsFinite(value.Width) && double.IsFinite(value.Height))
+        {
+            Width = Math.Clamp(value.Width, MinWidth, 4000);
+            Height = Math.Clamp(value.Height, MinHeight, 2400);
+        }
+        if (double.IsFinite(value.LeftPane) && double.IsFinite(value.MiddlePane) && double.IsFinite(value.RightPane) && value.LeftPane > 0 && value.MiddlePane > 0 && value.RightPane > 0)
+        {
+            LeftWidth.Width = new GridLength(value.LeftPane, GridUnitType.Star);
+            MiddleWidth.Width = new GridLength(value.MiddlePane, GridUnitType.Star);
+            RightWidth.Width = new GridLength(value.RightPane, GridUnitType.Star);
+        }
+        else
+        {
+            LeftWidth.Width = new GridLength(1, GridUnitType.Star);
+            MiddleWidth.Width = new GridLength(1, GridUnitType.Star);
+            RightWidth.Width = new GridLength(2, GridUnitType.Star);
+        }
+        sourceOrder = value.SourceOrder ?? [];
+        theme = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" }.Contains(value.Theme) ? value.Theme : "System übernehmen";
+        defaultSort = Enum.IsDefined(value.Sort) ? value.Sort : SortField.Name;
+        defaultDescending = value.Descending;
+        defaultView = Enum.IsDefined(value.View) ? value.View : ContentView.Details;
+        sortField = defaultSort; sortDescending = defaultDescending; contentView = defaultView;
+        folderPreferences.Clear();
+        foreach (var pair in value.Folders ?? [])
+            if ((pair.Key == "@favorites" || Path.IsPathFullyQualified(pair.Key)) && pair.Value != null)
+                folderPreferences[pair.Key == "@favorites" ? pair.Key : Path.TrimEndingDirectorySeparator(Path.GetFullPath(pair.Key))] = pair.Value;
+        showHidden = showSystem = false; // Never restore session visibility from disk.
+        if (value.Maximized) WindowState = WindowState.Maximized;
+        ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>().First(x => (string)x.Content == theme);
+    }
+
+    private SavedSettings CaptureSettings()
+    {
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        return new(bounds.Width, bounds.Height,
+            LeftWidth.ActualWidth > 0 ? LeftWidth.ActualWidth : LeftWidth.Width.Value,
+            MiddleWidth.ActualWidth > 0 ? MiddleWidth.ActualWidth : MiddleWidth.Width.Value,
+            theme, WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && lastWindowState == WindowState.Maximized),
+            defaultSort, defaultDescending, sourceOrder,
+            RightWidth.ActualWidth > 0 ? RightWidth.ActualWidth : RightWidth.Width.Value,
+            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private void SaveSettings()
+    {
+        if (Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview")) return;
+        try { SettingsStore.Write(settingsPath, CaptureSettings()); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Einstellungen konnten nicht gespeichert werden: " + ex.Message; }
+    }
+
+    private void ApplyFolderPreferences()
+    {
+        applyingPreferences = true;
+        try
+        {
+            folderPreferences.TryGetValue(PreferenceKey, out var own);
+            sortField = own?.Sort is SortField sort && Enum.IsDefined(sort) ? sort : defaultSort;
+            sortDescending = own?.Descending ?? defaultDescending;
+            contentView = own?.View is ContentView view && Enum.IsDefined(view) ? view : defaultView;
+            SortPicker.SelectedIndex = (int)sortField;
+            SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+            ViewPicker.SelectedIndex = (int)contentView;
+            ApplyContentView();
+        }
+        finally { applyingPreferences = false; }
+    }
+
+    private void RememberFolderSort()
+    {
+        if (!ready || applyingPreferences) return;
+        folderPreferences.TryGetValue(PreferenceKey, out var old);
+        folderPreferences[PreferenceKey] = (old ?? new()) with { Sort = sortField, Descending = sortDescending };
+        SaveSettings();
+    }
+
+    private void View_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (ViewPicker.SelectedIndex < 0 || applyingPreferences) return;
+        contentView = (ContentView)ViewPicker.SelectedIndex;
+        ApplyContentView();
+        if (ready)
+        {
+            folderPreferences.TryGetValue(PreferenceKey, out var old);
+            folderPreferences[PreferenceKey] = (old ?? new()) with { View = contentView };
+            SaveSettings();
+        }
+    }
+
+    private void ResetFolder_Click(object sender, RoutedEventArgs e)
+    {
+        folderPreferences.Remove(PreferenceKey);
+        ApplyFolderPreferences();
+        ApplySort();
+        SaveSettings();
+        Status.Text = "Für diesen Ordner gelten wieder die globalen Vorgaben.";
+    }
+
+    private async void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+        defaultView = dialog.ViewChoice;
+        defaultSort = dialog.SortChoice;
+        defaultDescending = dialog.DescendingChoice;
+        theme = dialog.ThemeChoice;
+        ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>().First(x => (string)x.Content == theme);
+        ApplyTheme();
+        bool visibilityChanged = showHidden != dialog.HiddenChoice || showSystem != dialog.SystemChoice;
+        showHidden = dialog.HiddenChoice; showSystem = dialog.SystemChoice;
+        ApplyFolderPreferences();
+        ApplySort();
+        SaveSettings();
+        if (visibilityChanged) await RefreshVisibilityAsync();
+    }
+
+    private DirectorySnapshot ReadVisibleDirectory(string path, CancellationToken token) => DirectoryReader.Read(path, token, showHidden, showSystem);
+
+    private async Task<DirectorySnapshot> ReadVisibleTreeAsync(string path)
+    {
+        while (true)
+        {
+            int revision = visibilityVersion;
+            bool hidden = showHidden, system = showSystem;
+            var snapshot = await Task.Run(() => DirectoryReader.Read(path, showHidden: hidden, showSystem: system));
+            if (revision == visibilityVersion || closing) return snapshot;
+        }
+    }
+
+    private async Task RefreshVisibilityAsync()
+    {
+        visibilityVersion++;
+        CancelFolderHover();
+        await RefreshAsync();
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        void Collect(TreeViewItem node)
+        {
+            if (node.Tag is string path && !path.StartsWith('@')) paths.Add(path);
+            foreach (var child in node.Items.OfType<TreeViewItem>()) Collect(child);
+        }
+        foreach (var node in Locations.Items.OfType<TreeViewItem>()) Collect(node);
+        await RefreshTreeParentsAsync(paths);
+    }
+}

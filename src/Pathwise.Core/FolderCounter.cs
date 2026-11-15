@@ -10,7 +10,7 @@ public sealed record FolderCount(long Folders, long Files, int Skipped, bool Tim
 
 public static class FolderCounter
 {
-    public static FolderCount Count(string path, CancellationToken cancellationToken = default, TimeSpan? budget = null)
+    public static FolderCount Count(string path, CancellationToken cancellationToken = default, TimeSpan? budget = null, bool showHidden = false, bool showSystem = false)
     {
         var elapsed = Stopwatch.StartNew();
         var limit = budget ?? TimeSpan.FromSeconds(15);
@@ -18,7 +18,7 @@ public static class FolderCounter
         pending.Push(path);
         long folders = 0, files = 0;
         int skipped = 0;
-        var options = new EnumerationOptions { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = FileAttributes.Hidden | FileAttributes.System };
+        var options = new EnumerationOptions { RecurseSubdirectories = false, IgnoreInaccessible = false, AttributesToSkip = 0 };
         while (pending.Count > 0)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -36,7 +36,7 @@ public static class FolderCounter
                     try
                     {
                         var attributes = item.Attributes;
-                        if ((attributes & (FileAttributes.Hidden | FileAttributes.System)) != 0) continue;
+                        if (!FileVisibility.Includes(attributes, showHidden, showSystem)) continue;
                         if ((attributes & FileAttributes.Directory) != 0)
                         {
                             folders++;

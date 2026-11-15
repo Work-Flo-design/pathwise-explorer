@@ -26,3 +26,9 @@ Ab 0.4.0 wird der Windows-Papierkorb als virtueller bekannter Ordner über SHGet
 
 
 Ab 0.5.0 verwendet PathWise die installierte Windows Shell.Application über COM (eigene Aufrufe, keine zusätzliche Bibliothek). Die Liste angehefteter Ordner und die Befehle pintohome/unpinfromhome werden auf dem jeweiligen Windows-System abgefragt/ausgeführt. Es werden weder Windows-Quelltexte noch Jump-List-Dateien übernommen oder ausgeliefert. Allgemeine API-Referenz: https://learn.microsoft.com/en-us/windows/win32/shell/folderitem-invokeverb . Die spezifischen Schnellzugriff-Bezeichner sind nicht vollständig als versionsunabhängige Verwaltungs-API dokumentiert; Kompatibilitätsgrenze siehe README.
+
+Ab 0.6.0 werden IShellItemImageFactory, IInitializeWithItem und IThumbnailProvider über eigene COM-Deklarationen genutzt. Registrierte Cloud-Thumbnailanbieter werden auf dem Zielsystem geladen; deren Binärdateien werden nicht mitgeliefert. Lokale Miniaturen verwenden installierte Windows-Anbieter. Synthetische Testbilder verwenden WPF. Der virtualisierende Symbol-Panel ist eigene Implementierung. Keine zusätzliche UI-/Thumbnail-Bibliothek, keine neuen NuGet-Abhängigkeiten und kein kopierter Beispielcode.
+Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage
+- https://learn.microsoft.com/en-us/windows/win32/api/thumbcache/nn-thumbcache-ithumbnailprovider
+- https://learn.microsoft.com/en-us/windows/win32/api/propsys/nn-propsys-iinitializewithitem

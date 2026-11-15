@@ -58,14 +58,15 @@ public partial class MainWindow
     }
     private void Sort_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (SortPicker.SelectedIndex < 0) return;
+        if (SortPicker.SelectedIndex < 0 || applyingPreferences) return;
         sortField = (SortField)SortPicker.SelectedIndex;
-        if (ready) ApplySort();
+        if (ready) { RememberFolderSort(); ApplySort(); }
     }
     private void SortDirection_Click(object sender, RoutedEventArgs e)
     {
         sortDescending = !sortDescending;
         SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        RememberFolderSort();
         ApplySort();
     }
     private void Column_Click(object sender, RoutedEventArgs e)
@@ -76,6 +77,7 @@ public partial class MainWindow
         else { sortField = field; sortDescending = false; }
         SortPicker.SelectedIndex = (int)sortField;
         SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        RememberFolderSort();
         ApplySort();
     }
 
@@ -310,7 +312,7 @@ public partial class MainWindow
                     node.Items.Add(new TreeViewItem { Header = "Wird geladen …", Tag = "@placeholder" });
                     continue;
                 }
-                var snapshot = await Task.Run(() => DirectoryReader.Read(path));
+                var snapshot = await ReadVisibleTreeAsync(path);
                 if (closing) return;
                 var existing = node.Items.OfType<TreeViewItem>().Where(c => c.Tag is string value && !value.StartsWith('@')).ToDictionary(c => (string)c.Tag, StringComparer.OrdinalIgnoreCase);
                 var desired = snapshot.Entries.Where(e => e.IsDirectory).Select(e => existing.TryGetValue(e.FullPath, out var child) ? child : CreateNode(e.Name, e.FullPath)).ToArray();

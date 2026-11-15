@@ -3,7 +3,7 @@ using System.Security;
 using Microsoft.Win32;
 using Pathwise.Core;
 namespace Pathwise.App;
-internal sealed record CloudRoot(string Path, string? ShellName, string? IconResource);
+internal sealed record CloudRoot(string Path, string? ShellName, string? IconResource, string? ThumbnailProvider = null);
 internal static class CloudRegistration
 {
     internal static CloudRoot? Match(string path, IEnumerable<CloudRoot> roots) => roots.Where(r => InteractionRules.IsInsideOrSame(path, r.Path)).OrderByDescending(r => System.IO.Path.GetFullPath(r.Path).Length).FirstOrDefault();
@@ -56,7 +56,7 @@ internal static class CloudRegistration
                 foreach (var user in users.GetValueNames()) if (users.GetValue(user) is string path && !string.IsNullOrWhiteSpace(path))
                 {
                     path = Environment.ExpandEnvironmentVariables(path);
-                    if (System.IO.Path.IsPathFullyQualified(path)) roots.Add(new(path, null, resource));
+                    if (System.IO.Path.IsPathFullyQualified(path)) roots.Add(new(path, null, resource, registration?.GetValue("ThumbnailProvider") as string));
                 }
             }
         }

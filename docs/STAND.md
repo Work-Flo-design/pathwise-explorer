@@ -1,4 +1,45 @@
-# Aktueller Stand 0.5.1 – Papierkorb-Korrektur (15.11.2026)
+# Aktueller Stand 0.6.0 – Ansichten, Einstellungen und Fenstergrößen (15.11.2026)
+
+Der Nutzer hat die gesamte 0.6.0 ausdrücklich freigegeben. Frühere Warteschranken sind aufgehoben.
+
+## Umsetzung
+
+Fünf Ansichten rechts: Extra große, Große, Mittelgroße, Kleine Symbole, Details. Die drei größeren verwenden verfügbare Inhaltsminiaturen; Kleine/Details Dateitypsymbole. Einstellungen enthalten globale Ansicht, Sortierung/Richtung, Design und zwei Sitzungsschalter für Hidden/System. Änderungen im Hauptfenster werden für den rechts angezeigten Ordner gespeichert. Ordner zurücksetzen entfernt nur dessen Abweichungen.
+
+SettingsStore schreibt atomar in die vorhandene lokale Benutzerkonfiguration; nullable FolderPreferences enthalten nur Ordnerabweichungen. Keine Dateien in besuchten Ordnern. Alle drei Bereichsbreiten werden als proportionale Gewichte zusammen mit Fenstergröße, Maximierung und normalen RestoreBounds gespeichert. Standard ohne gespeicherte Breiten 1:1:2, Migration älterer Zwei-Breiten-Einstellungen. Hidden/System nicht serialisieren, bei jedem Start ausblenden; Baum, Listen und Zählung berücksichtigen die Schalter. Versionsschutz gegen überholte Baum-Ergebnisse.
+
+Vorhandener WPF-ListView mit GridView für Details bleibt erhalten, einschließlich Kontextmenüs, Drag-and-drop und Design. Eigener virtualisierender Symbol-Panel realisiert sichtbare Zeilen mit Puffer. IExplorerBrowser würde die bisherige WPF-Interaktion/Design/Navigationskopplung ersetzen und wurde deshalb hier nicht eingeführt; native Bilddienste werden direkt verwendet.
+
+## Miniaturen und Cloud
+
+Eigene COM-Deklarationen für IShellItemImageFactory, IInitializeWithItem und IThumbnailProvider; keine zusätzlichen Pakete oder übernommenen Quelltexte. Erst Dateitypsymbol, danach Miniatur. DPI-bezogene Größen, gefrorene WPF-Bitmaps, Freigabe von HBITMAP/DC/COM, maximal zwei parallele native Abrufe und 64 positive Cacheeinträge. Abbruch/Versionsschutz bei Navigation und Recycling; nur sichtbare Einträge fordern Bilder an.
+
+Windows-Cache via THUMBNAILONLY | INCACHEONLY. Lokale Dateien über vorhandene Windows-Anbieter. Online-/Recall-Dateien ausschließlich über den registrierten Cloud-Thumbnailanbieter aus SyncRootManager und IInitializeWithItem; kein Öffnen des Originals als Datei/Stream und kein Voll-Download-Fallback. E_PENDING/WTS_EXTRACTIONPENDING mit lebendem Anbieter auf gepumptem Hintergrund-STA abwarten. OneDrive publiziert die Antwort hier im gemeinsamen Windows-Cache; während des Wartens erneut abfragen. Ohne Antwort bleibt das Icon.
+
+PDF/Office/Video verwenden die vom installierten Anbieter gewählte Miniatur (üblicherweise erste Seite/Bild), keine Garantie für alle Formate. Business-/SharePoint-Konfigurationen nicht einzeln vollständig geprüft.
+
+## Verifikation
+
+Release-Build 0 Warnungen/0 Fehler. **41 Kern- und 141 WPF-/Integrationsprüfungen bestanden (182)**. Vollständiger Fensterlauf mit --self-test --test-quick-access --test-recycle-bin-open. Enthalten: fünf Ansichten/Auswahlerhalt, globale Vorgaben/Ordnerabweichungen/Reset, Einstellungen-Roundtrip, normale/maximierte Fenstergröße, drei Bereichsgewichte, Standard 25/25/50, Legacy-Migration/fehlende Breiten/beschädigtes JSON, echte lokale PNG-Miniatur, Abbruch, 1000 Einträge mit begrenzter Realisierung/ScrollIntoView bis zum Ende, Freiflächenklick und Sitzungssichtbarkeit.
+
+Separater gezielter Ansichtslauf --self-test --appearance-only --test-cloud-thumbnails: 32 Prüfungen erfolgreich, davon vier echte Cloud-Nachweise. Eigene OneDrive-JPEG-Testkopie vor/nach Abruf online-only; Miniatur über registrierten Anbieter/Windows-Cache; lokales Testoriginal erhalten. Dieser Lauf erfolgte vor Ergänzung einer weiteren Prüfung fehlender Bereichsbreiten; übrige Prüfungen überschneiden sich mit dem vollen Lauf.
+
+Optionaler Cloudtest benötigt PATHWISE_CLOUD_TEST_COPY mit eigener vorbereiteter Online-Kopie sample.jpg im OneDriveConsumer-Unterordner Pathwise-Thumbnail-Test-<32-stellige GUID ohne Bindestriche>. Der Test löscht anschließend ausschließlich diese Kopie und ihren leeren Testordner. Ohne Vorbereitung nicht aktivieren. Keine Cloud-Dehydrierungs-/Setup-Schnittstellen im Programm.
+
+Manuelle visuelle Prüfung mit --preview und synthetischen Bildern: große Symbolansicht mit Fotominiaturen und Einstellungenfenster im dunklen Design. Preview lädt/speichert keine Benutzereinstellungen. Details-Kopfzeile zusätzlich ausdrücklich an vorhandenen dynamischen Headerstil gebunden; Spaltenbreitentests bestanden.
+
+Dateiaktionen ausschließlich an eigenen Testdaten/Kopien. Native Schnellzugriff-Anheftungen auf vorherigen Bestand zurückgesetzt; Papierkorb nur geöffnet. Test-Ordner/Test-Ordner.zip weder gelesen noch übernommen. Keine neue externe Komponente. Projektlizenz vor öffentlicher Veröffentlichung weiterhin offen; kein vollständiges Sicherheitsaudit.
+
+Durch Nutzer prüfen: alle Ansichten, globale Vorgaben gegenüber Ordnerabweichungen, Fenster/Bereichsbreiten nach Wiederöffnen normal/maximiert und eigene Cloud-Dateitypen.
+
+Offizielle Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage
+- https://learn.microsoft.com/en-us/windows/win32/api/thumbcache/nn-thumbcache-ithumbnailprovider
+- https://learn.microsoft.com/en-us/windows/win32/api/propsys/nn-propsys-iinitializewithitem
+
+---
+
+# Vorheriger Stand 0.5.1 – Papierkorb-Korrektur (15.11.2026)
 
 Nutzer meldet: Beim Ansetzen einer Ziehaktion auf den Papierkorb öffnet bereits der native Papierkorb; Umordnen dadurch nicht möglich. Beschlossene Umsetzung anhand der vom Nutzer genannten Alternativen: Öffnen erst per Doppelklick. Ein einfacher Klick markiert den Eintrag, Drag-and-drop ordnet ihn wie andere Hauptquellen um, Loslassen öffnet kein Fenster. Enter und Kontextmenü-Öffnen bleiben erhalten.
 

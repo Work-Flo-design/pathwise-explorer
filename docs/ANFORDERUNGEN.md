@@ -155,3 +155,14 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Ziehen mit gedrückter linker Maustaste ändert ausschließlich die Reihenfolge der Hauptquellen. Auch beim Loslassen kein Papierkorbfenster öffnen.
 - Doppelklick, Enter oder Kontextmenü „Öffnen“ öffnen den nativen Windows-Papierkorb.
 - Diese Vorgabe ersetzt das zuvor implementierte Öffnen bei Einzelklick. 0.6.0 bleibt bis zum Test der aktuellen 0.5.x-Version und Freigabe zurückgestellt.
+
+## Freigabe und Umsetzung 0.6.0 mit Fenstergrößen (15.11.2026)
+
+- Ganze 0.6.0 ausdrücklich freigegeben; frühere Warteschranken aufgehoben.
+- Fenstergröße, maximierten Zustand/Restoregröße und Breiten aller drei Bereiche beim Schließen merken.
+- Ohne gespeicherte Bereichsbreiten links und Mitte je ein Viertel, rechts die Hälfte der verfügbaren Inhaltsbreite (1:1:2). Bestehende Breiten übernehmen.
+- Globale Vorgaben für Design, Sortierfeld/-richtung und genau fünf Ansichten: Extra große, Große, Mittelgroße, Kleine Symbole und Details. Liste/Kacheln/Inhalt entfallen.
+- Ansicht-/Sortieränderungen je rechtem Ordner speichern; Zurücksetzen auf globale Vorgaben anbieten.
+- Hidden/System getrennt für laufende Sitzung einblenden, nach Neustart aus. Systemschalter umfasst auch kombinierte System-/Hidden-Attribute.
+- Drei größere Symbolansichten mit verfügbaren Windows-Miniaturen; Kleine/Details mit Dateitypsymbolen. Zuerst Icon, dann asynchron Miniatur. Kein vollständiger Cloud-Originaldownload als Rückfall.
+- In 0.6.0 umgesetzt; eigene Online-OneDrive-JPEG-Testkopie blieb bei erfolgreichem Miniaturabruf online-only. Prüfungen/Einschränkungen siehe STAND.md.

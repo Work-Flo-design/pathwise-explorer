@@ -4,6 +4,7 @@
     <DockPanel Margin="0,0,0,18">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"><Border Background="Transparent" CornerRadius="8" Padding="0" Margin="0,0,12,0"><Image Source="Assets/PathWise-Explorer-256.png" Width="38" Height="38"/></Border><StackPanel><TextBlock Text="PathWise Explorer" FontSize="23" FontWeight="SemiBold"/><TextBlock Text="Drei Bereiche. Ein klarer Weg." Foreground="{DynamicResource MutedBrush}" FontSize="12"/></StackPanel></StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button Content="Einstellungen" Click="Settings_Click"/>
         <TextBlock Text="Darstellung" Margin="10,0,8,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
         <ComboBox x:Name="ThemePicker" Width="175" MinHeight="32" SelectionChanged="Theme_Changed" AutomationProperties.Name="Darstellung auswählen"><ComboBoxItem Content="System übernehmen"/><ComboBoxItem Content="Hell"/><ComboBoxItem Content="Dunkel"/><ComboBoxItem Content="Kontrastreich"/></ComboBox>
       </StackPanel>
@@ -18,11 +19,14 @@
         <TextBlock Text="Sortieren nach" VerticalAlignment="Center" Margin="12,0,8,0"/>
         <ComboBox x:Name="SortPicker" Width="145" MinHeight="32" SelectionChanged="Sort_Changed" AutomationProperties.Name="Sortieren nach"><ComboBoxItem Content="Name"/><ComboBoxItem Content="Dateityp"/><ComboBoxItem Content="Grösse"/><ComboBoxItem Content="Erstellt"/><ComboBoxItem Content="Geändert"/></ComboBox>
         <Button x:Name="SortDirection" Content="↑ Aufsteigend" Margin="6,0,0,0" Click="SortDirection_Click"/>
+        <TextBlock Text="Ansicht" VerticalAlignment="Center" Margin="14,0,8,0"/>
+        <ComboBox x:Name="ViewPicker" Width="185" MinHeight="32" SelectionChanged="View_Changed" AutomationProperties.Name="Ansicht rechts"/>
+        <Button Content="Ordner zurücksetzen" Margin="8,0,0,0" Click="ResetFolder_Click" ToolTip="Ansicht und Sortierung dieses Ordners auf die globalen Vorgaben zurücksetzen"/>
       </WrapPanel>
       <TextBlock Text="Ein Klick zeigt Inhalt rechts · Doppelklick öffnet · Strg: kopieren · Umschalt: verschieben · Alt: Verknüpfung" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap"/>
     </StackPanel></Border>
     <Grid Grid.Row="3" x:Name="PaneGrid" ClipToBounds="True">
-      <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftWidth" Width="245*" MinWidth="180"/><ColumnDefinition Width="6"/><ColumnDefinition x:Name="MiddleWidth" Width="300*" MinWidth="200"/><ColumnDefinition Width="6"/><ColumnDefinition x:Name="RightWidth" Width="763*" MinWidth="320"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftWidth" Width="1*" MinWidth="180"/><ColumnDefinition Width="6"/><ColumnDefinition x:Name="MiddleWidth" Width="1*" MinWidth="200"/><ColumnDefinition Width="6"/><ColumnDefinition x:Name="RightWidth" Width="2*" MinWidth="320"/></Grid.ColumnDefinitions>
       <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6"><DockPanel Margin="8"><StackPanel DockPanel.Dock="Top" Margin="8,6,8,12"><TextBlock Text="SPEICHERORTE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/></StackPanel><TreeView Style="{StaticResource {x:Type TreeView}}" ItemContainerStyle="{StaticResource {x:Type TreeViewItem}}" x:Name="Locations" SelectedItemChanged="Location_Selected" AutomationProperties.Name="Speicherorte"/></DockPanel></Border>
       <GridSplitter x:Name="LeftSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"/>
       <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6"><Grid>
@@ -41,6 +45,6 @@
         <TextBlock Grid.Row="1" x:Name="RightEmpty" Text="Dieser Ordner ist leer" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
       </Grid></Border>
     </Grid>
-    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.5.1 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.6.0 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
   </Grid>
 </Window>

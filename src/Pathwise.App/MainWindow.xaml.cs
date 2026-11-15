@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly NavigationHistory history = new();
     private readonly List<BrowserEntry> favorites = [];
     private readonly HashSet<TreeViewItem> loadingNodes = [];
-    private Func<string, CancellationToken, DirectorySnapshot> viewReader = DirectoryReader.Read;
+    private Func<string, CancellationToken, DirectorySnapshot> viewReader = null!;
     private bool IsLoadingView => navigationCancellation != null || previewCancellation != null;
     private int navigationVersion;
     private int rightVersion;
@@ -35,8 +35,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        viewReader = ReadVisibleDirectory;
         LoadSettings();
         InitializeInteractions();
+        InitializeViews();
+        lastWindowState = WindowState;
+        StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) lastWindowState = WindowState; };
         PreviewKeyDown += Window_KeyDown;
         SystemEvents.UserPreferenceChanged += SystemPreference_Changed;
         SystemParameters.StaticPropertyChanged += SystemMetrics_Changed;
@@ -191,7 +195,7 @@ public partial class MainWindow : Window
         if (node.Tag is not string path || !loadingNodes.Add(node)) return;
         try
         {
-            var snapshot = await Task.Run(() => DirectoryReader.Read(path));
+            var snapshot = await ReadVisibleTreeAsync(path);
             if (closing) return;
             node.Items.Clear();
             foreach (var entry in snapshot.Entries.Where(x => x.IsDirectory)) node.Items.Add(CreateNode(entry.Name, entry.FullPath));
@@ -320,6 +324,7 @@ public partial class MainWindow : Window
         RightTitle.ToolTip = path;
         rightEntries = snapshot.Entries;
         skippedRightEntries = snapshot.Skipped;
+        ApplyFolderPreferences();
         ApplySort();
         RightEmpty.Text = path == null ? "Noch keine Ordner im Schnellzugriff angeheftet." : "Dieser Ordner ist leer";
         RightEmpty.Visibility = snapshot.Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -427,30 +432,6 @@ public partial class MainWindow : Window
     {
         if (!closing) Dispatcher.BeginInvoke(() => { if (!closing) ApplyTheme(); });
     }
-    private sealed record SavedSettings(double Width, double Height, double LeftPane, double MiddlePane, string Theme, bool Maximized, SortField Sort = SortField.Name, bool Descending = false, string[]? SourceOrder = null);
-    private void LoadSettings()
-    {
-        try
-        {
-            if (File.Exists(settingsPath) && JsonSerializer.Deserialize<SavedSettings>(File.ReadAllText(settingsPath)) is { } value)
-            {
-                if (double.IsFinite(value.Width) && double.IsFinite(value.Height)) { Width = Math.Clamp(value.Width, MinWidth, 4000); Height = Math.Clamp(value.Height, MinHeight, 2400); }
-                double left = double.IsFinite(value.LeftPane) ? Math.Max(value.LeftPane, 180) : 245;
-                double middle = double.IsFinite(value.MiddlePane) ? Math.Max(value.MiddlePane, 200) : 300;
-                LeftWidth.Width = new GridLength(left, GridUnitType.Star);
-                MiddleWidth.Width = new GridLength(middle, GridUnitType.Star);
-                RightWidth.Width = new GridLength(Math.Max(320, Width - 52 - left - middle), GridUnitType.Star);
-                sourceOrder = value.SourceOrder ?? [];
-                theme = value.Theme;
-                sortField = Enum.IsDefined(value.Sort) ? value.Sort : SortField.Name;
-                sortDescending = value.Descending;
-                if (value.Maximized) WindowState = WindowState.Maximized;
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
-        ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>().FirstOrDefault(x => (string)x.Content == theme) ?? ThemePicker.Items[0];
-        theme = (string)((ComboBoxItem)ThemePicker.SelectedItem).Content;
-    }
     private void Window_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
         if (fileOperationBusy) { e.Cancel = true; Status.Text = "Bitte die laufende Dateiaktion abschliessen oder im Windows-Dialog abbrechen."; return; }
@@ -461,14 +442,7 @@ public partial class MainWindow : Window
         StopQuickAccessUpdates();
         SystemEvents.UserPreferenceChanged -= SystemPreference_Changed;
         SystemParameters.StaticPropertyChanged -= SystemMetrics_Changed;
-        if (Environment.GetCommandLineArgs().Any(arg => arg is "--smoke-test" or "--self-test")) return;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(settingsPath)!);
-            var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
-            File.WriteAllText(settingsPath, JsonSerializer.Serialize(new SavedSettings(bounds.Width, bounds.Height, LeftWidth.ActualWidth, MiddleWidth.ActualWidth, theme, WindowState == WindowState.Maximized, sortField, sortDescending, sourceOrder)));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        SaveSettings();
     }
 
     private async Task RunWindowChecksAsync(Task? backgroundDiscovery = null)
@@ -477,10 +451,12 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(fixtureBase);
         var fixture = Path.Combine(fixtureBase, "pathwise-window-check-" + Guid.NewGuid().ToString("N"));
         var report = new List<string>();
+        File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "window-checks.txt"), "");
         void Assert(bool condition, string label)
         {
             if (!condition) throw new InvalidOperationException("FAILED: " + label);
             report.Add("PASS: " + label);
+            File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "window-checks.txt"), "PASS: " + label + Environment.NewLine);
         }
         try
         {
@@ -492,6 +468,12 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--appearance-only"))
+            {
+                await RunAppearanceChecksAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             async Task<bool> ExpandForCheck(TreeViewItem node)
             {
                 Locations.Items.Add(node);
@@ -542,6 +524,7 @@ public partial class MainWindow : Window
             await RunQuickAccessChecksAsync(fixture, Assert);
             await RunReleaseChecksAsync(fixture, Assert);
             await RunRecycleBinChecksAsync(fixture, Assert);
+            await RunAppearanceChecksAsync(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

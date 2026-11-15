@@ -15,4 +15,4 @@
 - Seit 0.3.0 umgesetzt und beizubehalten: Links horizontalen Scrollbalken deaktivieren und zu lange Ordner-/Quellennamen bei schmalem Bereich mit … am Ende kürzen; Icons/Expander sichtbar halten. Als vom Nutzer gewünschte Erprobung behandeln.
 - Seit 0.3.0 umgesetzt und beizubehalten: Rechts hebt ein Klick auf freie Fläche neben den Zeilen die Datei-/Ordnerauswahl vollständig auf; kein Navigationswechsel. Statusauswahlzahlen aktualisieren, Scrollleisten und Spaltenköpfe ausnehmen.
 
-- Aktuelle Etappenregel: Der Nutzer hat 0.4.0 (Papierkorb) erfolgreich getestet und 0.5.0 (gemeinsamer Windows-Schnellzugriff) freigegeben. Mit 0.6.0 (Einstellungen/Ansichten/Miniaturen) warten, bis der Nutzer 0.5.0 getestet und die Fortsetzung freigegeben hat.
+- Aktuelle Etappenregel: Der Nutzer hat 0.6.0 einschließlich Einstellungen, fünf Ansichten, Miniaturen und gespeicherter Fenster-/Bereichsgrößen freigegeben. Ohne gespeicherte Breiten Standardverhältnis links:Mitte:rechts = 1:1:2. Versteckte/Systemdateien bleiben Sitzungsschalter und werden beim Neustart ausgeblendet.
