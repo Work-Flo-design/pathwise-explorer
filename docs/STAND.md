@@ -15,7 +15,7 @@ Prüfung: Release-Build 0 Warnungen/0 Fehler. 35 Kern- und 82 WPF-/Integrationsp
 
 Praktisch noch am Zielsystem prüfen: laufender echter Windows-Personalisierungswechsel, Erkennbarkeit des kleinen Logos und konkrete Business-/SharePoint-Symbole. Tests simulieren keinen echten OS-Personalisierungswechsel und keinen angemeldeten Cloudprovider. Keine Aussage über ein vollständiges Security-Audit.
 
-GitHub: README und gewünschte Repository-Kurzbeschreibung sollen den Codex-/GPT-6-Hinweis tragen. Kein Release und keine Sichtbarkeitsänderung. Die Projektlizenz ist weiterhin vor öffentlicher Veröffentlichung auszuwählen.
+GitHub-Abgleich 15.11.2026 abgeschlossen: Quellcode-Commit 44c3f988c69eeb3eb3a1e675bee958a3d640f041 auf origin/main hochgeladen und per ls-remote bestätigt. README und Repository-Kurzbeschreibung enthalten „Erstellt mit OpenAI Codex (GPT-6)“. Repository bleibt privat; kein Release und keine Sichtbarkeitsänderung. Die Projektlizenz ist weiterhin vor öffentlicher Veröffentlichung auszuwählen.
 
 ---
 
