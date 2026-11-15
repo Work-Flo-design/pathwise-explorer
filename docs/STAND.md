@@ -1,4 +1,25 @@
-# Aktueller Stand 0.3.0 – 15.11.2026
+# Aktueller Stand 0.4.0 – Windows-Papierkorb (15.11.2026)
+
+Umgesetzt ausschließlich die erste, vom Nutzer vorgezogene Etappe: eigener Papierkorb-Eintrag links mit Windows-Namespace-Icon, Öffnen des nativen Papierkorbfensters. ShellActions löst FOLDERID_RecycleBinFolder über SHGetKnownFolderIDList für den aktuellen Benutzer auf und startet ausschließlich das Verb „open“ via ShellExecuteEx/SEE_MASK_IDLIST. PIDL im finally per ILFree freigeben. Eigener STA-Thread hält Windows-Aufrufe von der WPF-Oberfläche fern. Keine neue Bibliothek.
+
+Auswahl öffnet das Windows-Fenster und stellt die vorherige Baum-Markierung ohne neue Navigation wieder her. Mitte/rechts bleiben erhalten. Rechtsklick öffnet den Papierkorb nicht, sondern bietet ausschließlich „Öffnen“. Enter und erneute Aktivierung funktionieren ebenfalls. Startfehler werden als Statusmeldung behandelt. Der virtuelle Tag @recyclebin ist kein Dateisystempfad: keine Unterordnerenumeration, keine normalen Dateiaktionen, keine eingehenden Dateidrops. Papierkorbinhalte werden nicht durch eigenen Code gelesen, geleert oder wiederhergestellt.
+
+Verifikation: Release-Build 0 Warnungen/0 Fehler. 35 Kern- und 91 WPF-/Integrationsprüfungen bestanden (126). Neue Prüfungen umfassen Symbol, unabhängige Quelle, wiederholtes Aktivieren, erhaltene Ansichten/Navigation, Kontextmenü, Ausschluss von Dateiaktionen und Fehlerbehandlung. Mit --self-test --test-recycle-bin-open wurde zusätzlich der echte Windows-Aufruf ausgeführt und von Windows erfolgreich angenommen. Ohne diesen Zusatzschalter startet der Selbsttest kein echtes Papierkorbfenster. Native Darstellung und Bedienung werden nun vom Nutzer getestet. Kein Papierkorb geleert und keine vorhandenen Papierkorbeinträge verändert. Sonstige Dateiaktionstests nutzen ausschließlich eigene Testdaten.
+
+Verbindliche Reihenfolge:
+1. 0.4.0 Papierkorb – umgesetzt, Nutzertest ausstehend.
+2. 0.5.0 gemeinsamer Windows-Schnellzugriff – nicht begonnen.
+3. 0.6.0 Einstellungen, fünf Windows-Ansichten, Ordnerabweichungen und Miniaturen – nicht begonnen.
+
+Nutzeranweisung: Mit 0.5.0 und 0.6.0 warten, bis der Nutzer den Papierkorb getestet und die Fortsetzung freigegeben hat. Die nachstehenden Planungsnotizen bleiben Anforderungen für spätere Etappen und sind kein Auftrag, diese jetzt zu implementieren.
+
+Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shlobj_core/nf-shlobj_core-shgetknownfolderidlist
+- https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-shellexecuteinfow
+
+---
+
+# Vorheriger Stand 0.3.0 – 15.11.2026
 
 Die sechs freigegebenen Anpassungen sind implementiert. Frühere Vormerkungen weiter unten beschreiben die Entstehung und sind mit diesem Stand erledigt.
 
@@ -142,3 +163,73 @@ Der Nutzer möchte ausprobieren, dass bei schmalem linken Navigationsbereich kei
 ## Für die nächste Programmänderung vorgemerkt: rechte Auswahl aufheben
 
 Der Nutzer möchte, dass ein Klick auf die freie Fläche rechts neben den Dateizeilen im rechten Bereich die Auswahl aller dort markierten Dateien und Ordner aufhebt. Kein Ordnerwechsel und keine Dateiaktion. Die Statuszusammenfassung soll anschließend wieder ohne Auswahlzahlen erscheinen. Scrollleisten und Spaltenköpfe sollen dadurch nicht ihre normale Bedienung verlieren. Erst bei der nächsten angeforderten Programmänderung umsetzen.
+
+## Neue Vormerkungen – noch nicht umgesetzt (15.11.2026)
+
+- Windows-Papierkorb als eigenes Objekt im linken Navigationsbereich anzeigen, mit passendem Windows-Symbol. Gemeint ist der Windows-Papierkorb des aktuellen Benutzers. Vom Nutzer festgelegt: Vorerst das native Windows-Papierkorbfenster öffnen; später direkt in PathWise mit gleichem Erscheinungsbild und Bediengefühl integrieren. Keine gewöhnliche Ordnerauflistung von $Recycle.Bin verwenden.
+- Kontextmenü für Ordner: „An Schnellzugriff anheften“. Dieselben Windows-Anheftungen in Windows Explorer und PathWise verwenden: Anheften in einer Anwendung soll sich in beiden widerspiegeln. Die bisherigen fest vorgegebenen PathWise-Favoriten vollständig ersetzen: ausschließlich die Windows-Anheftungen verwenden. Benutzerordner bleiben unter „Dieser PC“; in Favoriten nur bei tatsächlicher Anheftung anzeigen. Favoriten-Startort und Toolbarbutton ebenfalls auf die gemeinsame Liste umstellen; keine automatische Ersatzliste bei fehlenden Anheftungen. Änderungen aus Windows müssen beim Aktualisieren bzw. bei geeigneten Shell-Benachrichtigungen übernommen werden.
+- Vom Nutzer bestätigt: „Von Schnellzugriff lösen“ für bereits angeheftete Ordner ebenfalls anbieten. Angeheftete Ordner von automatisch häufig/zuletzt verwendeten Elementen unterscheiden.
+- Empfohlene Umsetzung: Papierkorb getrennt prüfen. Beim Schnellzugriff erst tatsächliche Windows-Anheftungen korrekt lesen und anzeigen, danach Anheften/Lösen und wechselseitige Aktualisierung gemeinsam ergänzen. Keine direkten Änderungen an internen AutomaticDestinations-/Jump-List-Dateien.
+- Technische Prüfung offen: Microsoft dokumentiert die allgemeine Ausführung verfügbarer Shell-Kontextbefehle (FolderItem.InvokeVerb); damit ist eine versionsübergreifend garantierte spezielle Schnellzugriff-Schnittstelle noch nicht nachgewiesen. Konkrete Windows-11-Kompatibilität vor Zusage und Aktivierung testen.
+- Nutzer bestätigt: Mit PathWise in seinen OneDrive-Syncordner kopierte Datei wurde erfolgreich durch die OneDrive-App synchronisiert. Dies ist eine praktische Nutzerrückmeldung, kein vollständiger Cloud-Integrationstest.
+- Diese Vormerkung ändert ausschließlich Projektdokumentation. Noch keine neue Programmversion und kein Upload.
+
+Referenzen zur späteren Umsetzung:
+- https://learn.microsoft.com/en-us/windows/win32/shell/folderitem-invokeverb
+- https://learn.microsoft.com/en-us/windows/win32/shell/knownfolderid
+- https://support.microsoft.com/en-au/windows/experience/fileexplorer/file-explorer-in-windows
+
+## Frühere Planung: fünf Ansichten rechts (durch acht Windows-Ansichten unten ersetzt)
+
+Nutzer weist darauf hin, dass die ursprünglich vereinbarten fünf Ansichten weiterhin fehlen: kleine Symbole, große Symbole, kleine Vorschau, große Vorschau und Details. Codeprüfung bestätigt: Contents verwendet derzeit fest ein GridView ohne Ansichtsumschalter; nur Details ist implementiert.
+
+Für die nächste Umsetzung vormerken:
+- Ansichtsumschalter für den rechten Bereich; links und Mitte bleiben unverändert. Gewählte Ansicht gemäß vorhandener Anforderung lokal speichern.
+- Kleine/große Symbole verwenden Windows-Dateitypsymbole. Kleine/große Vorschau zeigen Inhaltsminiaturen, kein separates Vorschaufenster. Dateiendungen immer anzeigen.
+- Vorhandene Auswahl, Sortierung, Dateiaktionen, Tastaturbedienung, Kontextmenüs und Drag-and-drop in allen Ansichten erhalten. Die Begrenzung auf Informationsspalten betrifft die Detailsansicht; Symbolansichten erhalten passende Kachelflächen.
+- Miniaturen asynchron und möglichst in sichtbarer Listenreihenfolge laden. Vorhandene Windows-Thumbnailanbieter bevorzugen; ohne verfügbare Miniatur Dateisymbol zeigen. Erste Seite/Folie bzw. erstes Videobild bleibt das Ziel, ist mit allgemeinen Windows-Thumbnailanbietern aber nicht für jeden Dateityp garantiert.
+- Cloudverhalten vor Miniaturumsetzung festlegen; keine ungefragten Downloads von Online-Dateien. Mögliche Startregel zur Abstimmung: bei Online-Platzhaltern nur bereits lokal verfügbare Miniaturen, sonst Dateisymbol.
+- Empfohlene technische Teilung: zunächst Ansichtsumschaltung/Symbolgrößen und gespeicherte Auswahl, danach Inhaltsminiaturen und deren Cloud-/Providerverhalten. Zusammenhängend planbar, getrennt prüfen.
+- Noch keine Codeänderung; Teil der laufenden Sammlung für die nächste Version.
+
+
+## Planung: Einstellungen und Ordneransichten (15.11.2026)
+
+Nutzer schlägt globale Vorgaben im Menü „Einstellungen“ und automatisch gemerkte Abweichungen je Ordner vor. Empfohlen: gemeinsam mit dem Ansichtsumschalter umsetzen; Sortierung einschließlich Richtung, Anzeigeart und globales Fensterdesign. Rechts angezeigter Pfad ist der Schlüssel für Ordneransichten. Nur geänderte Werte lokal speichern; globale Änderungen nicht über gespeicherte Abweichungen legen. Als Bedienergänzung wird ein Zurücksetzen des aktuellen Ordners auf globale Vorgaben empfohlen. Keine Dateien in Nutzerordner schreiben. Private gespeicherte Pfade gehören nicht ins Repository.
+
+Versteckte/Systemdateien bleiben gemäß ursprünglicher Anforderung eine Sitzungseinstellung und werden beim nächsten Programmstart wieder ausgeblendet.
+
+Cloudminiaturen vom Nutzer ausdrücklich gewünscht: zunächst Dateisymbol, danach bei Verfügbarkeit Miniatur im selben Eintrag. Die bisher vorgeschlagene reine Cachebeschränkung ist keine getroffene Nutzerentscheidung. Die anfängliche binäre Downloadfrage wurde durch den unten präzisierten Auftrag zur Nutzung der Windows-/Cloud-Miniaturdienste ersetzt. Kein pauschaler Voll-Download-Fallback freigegeben.
+
+Weiterhin ausschließlich Planung/Dokumentation; kein Programmcode geändert.
+
+
+## Zwischenstand: acht Windows-Ansichten (unten auf fünf eingeschränkt)
+
+Nutzer ersetzt die bisherigen fünf Ansichten ausdrücklich durch die acht Windows-Explorer-Ansichten aus seinem Screenshot: Extra große Symbole, Große Symbole, Mittelgroße Symbole, Kleine Symbole, Liste, Details, Kacheln, Inhalt. Globale Vorgaben und gespeicherte Ordnerabweichungen verwenden diese acht Modi. Die älteren Fünf-Modi-Abschnitte sind insoweit überholt.
+
+Cloudminiaturen: Ein vollständiger Dateidownload ist nicht grundsätzlich nötig. Windows unterstützt Miniaturanbieter für Cloud-Platzhalter; vorhandene Miniaturen können aus dem Shell-Cache oder vom Provider stammen. Frühere Frage „Voll-Download oder nur lokaler Cache“ war zu eng. Ziel: Vorschaubilder wie Windows abrufen, zunächst Icon und danach verfügbare Miniatur, keine eigenen Massendownloads von Originalen. Standard-GetImage/Extraktion ist jedoch kein verlässlicher Ausschluss von Hydrierung für beliebige Provider. Vor Implementierung tatsächliche Verfügbarkeit und Downloadverhalten auf dem Zielsystem mit eigenen Testdateien untersuchen. Durch spätere Nutzerkorrektur überholt: Bei „Kleine Symbole“ ausdrücklich keine Foto-Miniaturen anzeigen.
+
+Zur Wiederverwendung evaluieren: IShellItemImageFactory/GetImage, IThumbnailCache und registrierte Thumbnailanbieter; alternativ Windows-Shell-Ansicht per IExplorerBrowser einbetten. Die Einbettung ist eine zu bewertende Option, keine beschlossene Umstellung. Vorab Designintegration, Navigationsereignisse, Auswahl/Drag-and-drop, eigene Dateiaktionen und Ordnerspeicherung prüfen. Keine Bibliotheken oder Beispielquellen übernommen.
+
+Offizielle Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage
+- https://learn.microsoft.com/en-us/windows/win32/api/thumbcache/ne-thumbcache-wts_flags
+- https://learn.microsoft.com/en-us/uwp/schemas/appxpackage/uapmanifestschema/element-cloudfiles-thumbnailproviderhandler
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-iexplorerbrowser
+
+Nur Dokumentation geändert; Umsetzung steht aus.
+
+
+## Verbindliche Einschränkung der Ansichten (15.11.2026)
+
+Nutzer streicht ausdrücklich Liste, Kacheln und Inhalt. Verbleibende Ansichten rechts: Extra große Symbole, Große Symbole, Mittelgroße Symbole, Kleine Symbole, Details. Diese Auswahl ersetzt den vorherigen Acht-Modi-Plan und gilt für Ansichtsumschalter, globale Vorgaben und gespeicherte Ordnerabweichungen. Frühere getrennte Vorschau-Modi bleiben verworfen. Miniaturverhalten und bevorzugte Wiederverwendung der Windows-Dienste bleiben unverändert geplant.
+
+Ausschließlich Dokumentation angepasst; kein Programmcode geändert.
+
+
+## Korrektur zum Miniaturverhalten (15.11.2026)
+
+Maßgebliche Nutzerpräzisierung: Windows-Explorer-Verhalten für die fünf ausgewählten Ansichten übernehmen. „Kleine Symbole“ ohne Foto-Vorschau, nur Dateitypsymbole. „Mittelgroße Symbole“, „Große Symbole“ und „Extra große Symbole“ zeigen verfügbare Inhaltsminiaturen; bis zur Verfügbarkeit bzw. bei fehlender Miniatur Dateitypsymbol. „Details“ bleibt tabellarisch mit kleinen Dateitypsymbolen. Frühere Forderung nach Foto-Miniaturen bereits bei kleinen Symbolen ist aufgehoben. Liste, Kacheln und Inhalt bleiben ausgeschlossen. Globale Vorgaben und Ordnerabweichungen bleiben vorgesehen.
+
+Nur Planungsdokumentation geändert.

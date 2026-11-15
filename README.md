@@ -2,7 +2,17 @@
 
 Kostenloser, künftig quelloffener Datei-Explorer für Windows 11 mit drei Bereichen.
 
-## Stand 0.3.0 – Windows-Design und Bedienung
+## Stand 0.4.0 – Windows-Papierkorb
+
+Links gibt es den eigenen Eintrag **Papierkorb** mit dem Windows-Papierkorbsymbol. Ein Klick öffnet den nativen Windows-Papierkorb in einem eigenen Fenster. Im Kontextmenü steht „Öffnen“. Die bisherige Ordneransicht und Navigation in PathWise bleiben erhalten. Der Eintrag ist kein gewöhnlicher Dateiordner und nimmt keine Datei-Drops an.
+
+Die Papierkorbinhalte selbst werden in dieser Version ausschließlich im Windows-Fenster bedient. Eine spätere Einbettung in PathWise ist vorgesehen.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Build ohne Warnungen/Fehler; 35 Kern- und 91 Fenster-/Integrationsprüfungen erfolgreich (126 insgesamt, einschließlich des ausdrücklich aktivierten echten Windows-Papierkorb-Aufrufs). Die automatisierten Tests leeren den Windows-Papierkorb nicht und verändern seine Inhalte nicht.
+
+Reihenfolge der nächsten Etappen: **0.5.0 gemeinsamer Windows-Schnellzugriff**, danach **0.6.0 Einstellungen und Ansichten**. Beide Etappen beginnen erst, nachdem der Nutzer 0.4.0 getestet und die Fortsetzung freigegeben hat. Die bisherigen Favoriten und die Detailsansicht bleiben in 0.4.0 deshalb auf dem bisherigen Stand.
+
+## Vorheriger Stand 0.3.0 – Windows-Design und Bedienung
 
 Erstellt mit **OpenAI Codex (GPT-6)**. Diese Angabe bezeichnet die für Version 0.3.0 ausgewiesene Modellfamilie; eine genauere Modellvariante oder Build-ID ist in dieser Sitzung nicht verlässlich verfügbar.
 

@@ -21,3 +21,5 @@ Ab Version 0.2.4 werden Navigationsicons zusätzlich über SHParseDisplayName un
 Ab 0.3.0 wird das vom Nutzer freigegebene, mit Bildgenerierung erstellte Logo ohne Schrift als PNG/ICO mitgeliefert. Es wurden dafür keine Windows-, Office- oder Fremdprogramm-Icons kopiert. Die konkrete Lizenzierung des Gesamtprojekts einschließlich dieses Assets ist weiterhin vor öffentlicher Veröffentlichung festzulegen.
 
 WPF-Fluent ist Teil der installierten .NET-10-WPF-Plattform; keine zusätzlichen Pakete. Cloudprovider-Icons werden ausschließlich aus den auf dem Zielrechner registrierten Ressourcen zur Laufzeit abgefragt und nicht im Archiv verteilt. Ergänzende Windows-Schnittstelle: SHDefExtractIcon.
+
+Ab 0.4.0 wird der Windows-Papierkorb als virtueller bekannter Ordner über SHGetKnownFolderIDList und ShellExecuteEx geöffnet; die von Windows erzeugte PIDL wird mit ILFree freigegeben. Keine zusätzliche Bibliothek und keine übernommenen Quelltexte. Das Papierkorbsymbol wird zur Laufzeit über die vorhandene Windows-Shell-Abfrage geladen.

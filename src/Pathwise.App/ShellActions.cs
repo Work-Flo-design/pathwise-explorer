@@ -142,6 +142,27 @@ internal static class ShellActions
         finally { Marshal.ReleaseComObject(link); }
     });
 
+    public static Task OpenRecycleBinAsync(nint owner) => StaAsync(() =>
+    {
+        // FOLDERID_RecycleBinFolder is a virtual Shell folder, not a filesystem path.
+        var folder = new Guid("B7534046-3ECB-4C18-BE4E-64CD4CB7D6AC");
+        nint pidl = 0;
+        try
+        {
+            Marshal.ThrowExceptionForHR(SHGetKnownFolderIDList(ref folder, 0, 0, out pidl));
+            var info = new ShellExecuteInfo
+            {
+                Size = Marshal.SizeOf<ShellExecuteInfo>(), Mask = 0x4u | 0x400u,
+                Owner = owner, Verb = "open", IdList = pidl, Show = 1
+            };
+            if (!ShellExecuteEx(ref info)) throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            return true;
+        }
+        finally { if (pidl != 0) ILFree(pidl); }
+    });
+
+    [DllImport("shell32.dll")] private static extern int SHGetKnownFolderIDList(ref Guid folder, uint flags, nint token, out nint pidl);
+    [DllImport("shell32.dll")] private static extern void ILFree(nint pidl);
     public static void Properties(string path, nint owner)
     {
         var info = new ShellExecuteInfo { Size = Marshal.SizeOf<ShellExecuteInfo>(), Mask = 0xC, Owner = owner, Verb = "properties", File = path, Show = 1 };

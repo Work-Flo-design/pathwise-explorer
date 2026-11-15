@@ -107,6 +107,7 @@ public partial class MainWindow : Window
             foreach (var place in known) local.Items.Add(CreateNode(place.Name, place.Path));
             SetNavigationIcon(local, null, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
             AddSource(local, "local");
+            AddRecycleBinSource();
             if (history.Current == null) await NavigateAsync(null);
             knownLocationsLoaded.TrySetResult();
             if (extraDiscoveryGate != null) await extraDiscoveryGate;
@@ -209,6 +210,12 @@ public partial class MainWindow : Window
     private async void Location_Selected(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         if (!ready || suppressTreeSelection || Locations.SelectedItem is not TreeViewItem { Tag: string path }) return;
+        if (path == RecycleBinTag)
+        {
+            recycleBinPreviousSelection = e.OldValue as TreeViewItem;
+            if (!suppressRecycleBinOpen) await OpenRecycleBinAsync();
+            return;
+        }
         await NavigateAsync(path == "@favorites" ? null : path);
     }
 
@@ -523,6 +530,7 @@ public partial class MainWindow : Window
             }
             await RunInteractionChecksAsync(fixture, Assert);
             await RunReleaseChecksAsync(fixture, Assert);
+            await RunRecycleBinChecksAsync(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Favoriten", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

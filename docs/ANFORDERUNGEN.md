@@ -35,7 +35,7 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 
 - Beim Überfahren eines Ordnersymbols mit der Maus rekursive Anzahl von Unterordnern und Dateien getrennt anzeigen, z. B. „5 Unterordner, 10 Dateien“.
 - Im Hintergrund zählen; währenddessen „Wird ermittelt …“ anzeigen. Oberfläche muss bedienbar bleiben.
-- Ansichten rechts: kleine Symbole, große Symbole, kleine Vorschau, große Vorschau, Details.
+- Ansichten rechts in Anlehnung an Windows Explorer: Extra große Symbole, Große Symbole, Mittelgroße Symbole, Kleine Symbole und Details. Liste, Kacheln und Inhalt sind auf ausdrücklichen Nutzerwunsch ausgeschlossen. Keine separaten Ansichtsarten „kleine/große Vorschau“.
 - Vorschauen sind Miniaturansichten, kein separates Vorschaufenster.
 - Miniaturen in Listenreihenfolge von oben nach unten laden, soweit für den Dateityp möglich.
 - Dokumente wie Word, PDF und PowerPoint: erste Seite bzw. erste Folie. Video: möglichst erstes Bild. Tatsächliche Verfügbarkeit hängt von Windows und installierten Komponenten ab; bei fehlender Miniatur Dateisymbol anzeigen.
@@ -101,3 +101,41 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Ergänzung 15.11.2026 / 0.3.0: Links Namen mit … kürzen statt horizontal zu scrollen; rechts Auswahl bei freiem Klick aufheben.
 - Ergänzung 15.11.2026 / 0.3.0: Unbeschriftetes freigegebenes Logo v3 mit grünem Lämpchen als App- und Programmicon.
 - Ergänzung 15.11.2026 / 0.3.0: In GitHub-Beschreibung und README Erstellung mit OpenAI Codex (GPT-6) nennen. Programmversion und Modellfamilie unterscheiden.
+
+
+## Für die nächste Änderung vorgemerkt – Papierkorb und gemeinsamer Schnellzugriff
+
+- Windows-Papierkorb als eigenes Objekt links anzeigen. Vorerst das native Windows-Papierkorbfenster öffnen. Später den Papierkorb mit gleichem Erscheinungsbild und Bediengefühl direkt in PathWise integrieren.
+- Ordner-Kontextmenü um „An Schnellzugriff anheften“ erweitern.
+- Windows Explorer und PathWise sollen dieselben angehefteten Ordner verwenden und Änderungen aus beiden Richtungen berücksichtigen. Keine getrennte PathWise-Anheftungsliste. Die bisher fest vorgegebenen Favoriten vollständig durch diese Windows-Anheftungen ersetzen; keine automatische Verdopplung der unter „Dieser PC“ aufgeführten Benutzerordner. Auch der Favoriten-Startort und Favoriten-Button verwenden künftig diese Anheftungen. Eine leere Liste bleibt leer, bis Ordner angeheftet sind.
+- „Von Schnellzugriff lösen“ für bereits angeheftete Ordner ist ebenfalls ausdrücklich gewünscht.
+- Die technische Unterstützung auf Windows 11 ist vor Umsetzung zu prüfen; keine direkte Bearbeitung interner Windows-Schnellzugriffsdateien.
+
+## Vorgemerkt: globale Vorgaben und Einstellungen je Ordner (15.11.2026)
+
+- Menüpunkt „Einstellungen“ für globale Standards: Sortiermerkmal und Richtung, rechte Ansicht (Extra große Symbole, Große Symbole, Mittelgroße Symbole, Kleine Symbole, Details) und Fensterdesign (System übernehmen, Hell, Dunkel, Kontrastreich).
+- Für einen Ordner gelten zunächst die globalen Vorgaben. Wird dort Sortierung oder Ansicht geändert, diese Abweichung pro Ordner lokal über Programmneustarts hinweg speichern und bei erneutem Anzeigen wiederherstellen. Maßgeblich ist der rechts tatsächlich angezeigte Ordner, auch bei einfacher Auswahl in der Mitte.
+- Änderungen globaler Standards wirken auf Ordner ohne eigene Abweichung. Vorgeschlagene Ergänzung: Aktion „Für diesen Ordner auf globale Vorgaben zurücksetzen“.
+- Versteckte und Systemdateien über Einstellungen einblendbar. Die bestehende Anforderung bleibt: nur für die laufende Sitzung; bei jedem Programmstart beide wieder ausblenden. Diese Schalter nicht als dauerhafte Ordnerabweichung speichern.
+- Cloudquellen sollen ebenfalls Miniaturansichten erhalten. Zunächst Dateitypsymbol zeigen, dann asynchron durch verfügbare Inhaltsminiatur ersetzen. Falls keine Miniatur erzeugt werden kann, Dateitypsymbol behalten.
+- Präzisierung des Nutzers: Windows-Miniaturdienste und vorhandene Cloudprovider-Miniaturen verwenden, damit für ein Vorschaubild möglichst kein vollständiger Dateiinhalt heruntergeladen werden muss. Die frühere binäre Rückfrage „Datei herunterladen oder nur Cache“ greift zu kurz und ist durch diese technische Prüfung ersetzt. Kein pauschaler Voll-Download-Fallback freigegeben.
+- Technische Empfehlung: Nur tatsächliche Ordnerabweichungen in lokaler Benutzerkonfiguration speichern; keine Zusatzdateien in besuchten Ordnern, kein Synchronisieren oder Committen privater Pfadlisten.
+
+
+## Präzisierung: Windows-Ansichten und Cloud-Miniaturen (15.11.2026)
+
+- Die fünf ausgewählten Windows-Ansichten gelten sowohl für globale Vorgaben als auch für gespeicherte Abweichungen je Ordner. Liste, Kacheln und Inhalt entfallen ausdrücklich.
+- Windows liefert Icon oder Inhaltsminiatur passend zur unterstützten Darstellung/Größe; zunächst Dateisymbol anzeigen und bei Verfügbarkeit asynchron durch Miniatur ersetzen. Vom Nutzer korrigiert: „Kleine Symbole“ zeigt Dateitypsymbole ohne Foto-Miniaturen. „Mittelgroße Symbole“, „Große Symbole“ und „Extra große Symbole“ zeigen verfügbare Inhaltsminiaturen entsprechend Windows Explorer; „Details“ bleibt die tabellarische Ansicht mit kleinen Dateitypsymbolen.
+- Windows-Shell-Miniaturcache und registrierte Thumbnailanbieter bevorzugen. Cloudanbieter können Miniaturen für Platzhalter liefern, ohne die ganze Originaldatei lokal vorzuhalten. Abruf und Speicherung kleiner Vorschaudaten sind von Download des vollständigen Originals zu unterscheiden.
+- Technische Kandidaten: IShellItemImageFactory.GetImage und IThumbnailCache; reine Cache-Abfrage allein deckt noch nicht separat vom Provider abrufbare Miniaturen ab. Gewöhnliche Extraktion ist keine Garantie gegen Hydrierung. Vor Freigabe Cloudzustand/Datentransfer mit eigens angelegten Cloud-Testdateien prüfen; ohne nachgewiesenen geeigneten Weg Dateisymbol beibehalten.
+- Zusätzlich prüfen, ob eine eingebettete Windows-Shell-Ansicht über IExplorerBrowser besser geeignet ist als eigene WPF-Layouts. Keine Vorabentscheidung zum Austausch des rechten Bereichs: Zusammenspiel mit Drei-Bereiche-Navigation, gespeicherten Ansichten, Design, Auswahl und Dateiaktionen zuerst bewerten. C#/WPF/.NET 10 bleiben gesetzt.
+- Keine zusätzlichen Bibliotheken oder fremden Beispielcode ohne konkrete Lizenzprüfung übernehmen.
+
+
+## Verbindliche Etappen und Freigabe (15.11.2026)
+
+1. Version 0.4.0: Papierkorb als eigener Eintrag links; zunächst natives Windows-Papierkorbfenster öffnen. In 0.4.0 umgesetzt; Nutzertest steht aus.
+2. Version 0.5.0: gemeinsamer Windows-Schnellzugriff mit Anheften/Lösen und Ablösung der bisherigen Favoriten.
+3. Version 0.6.0: Einstellungen, die fünf ausgewählten Windows-Ansichten, gespeicherte Abweichungen je Ordner und Miniaturen.
+- Mit 0.5.0 und 0.6.0 ausdrücklich warten, bis der Nutzer 0.4.0 getestet und die Fortsetzung freigegeben hat.
+- Die spätere Integration des Papierkorbinhalts direkt in PathWise bleibt ein gesonderter zukünftiger Schritt.
