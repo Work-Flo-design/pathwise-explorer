@@ -1,4 +1,22 @@
-# PathWise Explorer – Stand 0.6.1
+# PathWise Explorer – Stand 0.6.2
+
+Die vorgemerkten Bedienungsänderungen sind umgesetzt:
+
+- Bei .exe-Dateien steht **Als Administrator ausführen** direkt unter **Öffnen mit …**.
+- **Strg + Mausrad** im rechten Bereich wechselt zwischen Details, Kleinen, Mittelgroßen, Großen und Extra großen Symbolen. Nach oben vergrößern, nach unten verkleinern; die Ansicht wird wie die manuelle Auswahl je Ordner gespeichert. Normales Scrollen bleibt erhalten.
+- In Details scrollen Spaltenköpfe und Zeilen horizontal gemeinsam. Der Scrollbalken erscheint nur, wenn die tatsächliche Spaltenbreite den sichtbaren Bereich überschreitet; unnötige anfängliche Scrollstrecken werden entfernt.
+- Tooltips in allen vier Symbolansichten zeigen den vollständigen Namen, Dateigröße und Änderungsdatum. Bei Bildern kommt die Originalauflösung hinzu, wenn Windows sie bereitstellt. Bei Ordnern wird keine erfundene Dateigröße angezeigt.
+- **Darstellung nur unter Einstellungen:** Die doppelte Designauswahl in der Kopfleiste wurde entfernt. System, Hell, Dunkel und Kontrastreich bleiben im Einstellungsfenster verfügbar.
+
+Bildauflösung wird beim Öffnen des Tooltips im Hintergrund aus Windows-Dateieigenschaften gelesen. Für Cloud-Pfade ausschließlich schnell verfügbare Metadaten abfragen, ohne Originaldownload; fehlen sie, zeigt der Tooltip die Basisangaben. Originalauflösung und Miniaturgröße werden nicht verwechselt. Keine neue Bibliothek.
+
+**Release-Build: 0 Warnungen, 0 Fehler. 41 Kern- und 206 WPF-/Integrationsprüfungen bestanden (247).** Vollständiger Lauf einschließlich nativer Schnellzugriff-/Papierkorbprüfungen. Dateiaktionen ausschließlich mit eigenen Testdaten; vorhandene Anheftungen wiederhergestellt. Kein vollständiges Sicherheitsaudit.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Frühere Versionsabschnitte beschreiben den Verlauf und werden durch den aktuellen Stand ergänzt.
+
+---
+
+# Vorheriger Stand 0.6.1
 
 **Korrektur für große Ordner:** Symbolansichten laden beim Scrollen wieder weitere Einträge und Miniaturen. Wiederverwendete Einträge werden zuverlässig mit der sichtbaren Liste verbunden; Bildabrufe starten nach dem Einblenden erneut.
 

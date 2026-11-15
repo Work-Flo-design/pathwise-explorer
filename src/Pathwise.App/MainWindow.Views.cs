@@ -15,6 +15,8 @@ public partial class MainWindow
 
     private void InitializeViews()
     {
+        Contents.PreviewMouseWheel += Contents_ViewWheel;
+        Contents.LayoutUpdated += (_, _) => RefreshDetailsScrolling();
         detailsView = (GridView)Contents.View;
         detailsView.ColumnHeaderContainerStyle = (Style)Application.Current.Resources[typeof(GridViewColumnHeader)];
         detailsRowStyle = Contents.ItemContainerStyle;
@@ -57,6 +59,9 @@ public partial class MainWindow
             row.Setters.Add(new Setter(FrameworkElement.HeightProperty, height - 4));
             row.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(2)));
             row.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4)));
+            row.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(".") { Converter = EntryInfoTipConverter.Instance }));
+            row.Setters.Add(new Setter(ToolTipService.InitialShowDelayProperty, 500));
+            row.Setters.Add(new Setter(ToolTipService.ShowDurationProperty, 30000));
             Contents.ItemContainerStyle = row;
             var panel = new FrameworkElementFactory(typeof(VirtualizingIconPanel));
             panel.SetValue(VirtualizingPanel.IsVirtualizingProperty, true);
@@ -88,7 +93,6 @@ public partial class MainWindow
         stack.AppendChild(icon);
         var name = new FrameworkElementFactory(typeof(TextBlock));
         name.SetBinding(TextBlock.TextProperty, new Binding(nameof(BrowserEntry.Name)));
-        name.SetBinding(FrameworkElement.ToolTipProperty, new Binding(nameof(BrowserEntry.Name)));
         name.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         name.SetValue(TextBlock.TextWrappingProperty, small ? TextWrapping.NoWrap : TextWrapping.Wrap);
         name.SetValue(TextBlock.TextAlignmentProperty, small ? TextAlignment.Left : TextAlignment.Center);

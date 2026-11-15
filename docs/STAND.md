@@ -1,4 +1,39 @@
-# Aktueller Stand 0.6.1 – Große Ordner scrollen, scharfe Dateitypsymbole (15.11.2026)
+# Aktueller Stand 0.6.2 – Vorgemerkte Bedienungsänderungen (15.11.2026)
+
+Alle Vormerkungen wurden vom Nutzer ausdrücklich zur Umsetzung freigegeben; die früheren Hinweise „noch nicht umsetzen“ sind damit aufgehoben. Während der Umsetzung zusätzlich beauftragt: doppelte Designauswahl aus der Kopfleiste entfernen und ausschließlich unter Einstellungen behalten.
+
+## Umsetzung
+
+1. EXE-Kontextmenü: „Als Administrator ausführen“ unmittelbar nach „Öffnen mit …“. Nur Reihenfolge geändert; native Adminausführung und UAC unverändert.
+2. Strg + Mausrad ausschließlich im rechten Bereich: PreviewMouseWheel übernimmt bei gehaltenem Strg die Ansichtsauswahl. Größenreihenfolge Details -> Klein -> Mittelgroß -> Groß -> Extra groß; Mausrad nach oben vergrößert. Ganze und mehrere Rastschritte, akkumulierte Teilrasten und Grenzen berücksichtigen. Ohne Strg normales Scrollen. Auswahl erhalten und bestehende Ordnerpräferenz speichern. Keine Zoomaktion während Dateiaktionen/laufender Navigation.
+3. Details-Scrollen: Nach Layout-/Templatewechsel tatsächlichen äußeren ScrollViewer und den der Kopfzeile ermitteln. Headeroffset an Zeilenoffset angleichen, Kopfzeilen-Viewport um vertikale Scrollleiste bereinigen. Sichtbarkeit aus tatsächlicher Spaltengesamtbreite und verfügbarem Viewport ableiten; bei passenden Spalten horizontal deaktivieren und alten Offset nullen. Bei Symbolansichten die ScrollChanged-Kopplung entfernen. Vorhandene Windows/WPF-Controls, Header und Gripper beibehalten; keine fremde ControlTemplate kopiert.
+4. Tooltip auf dem ganzen Symbol-Listeneintrag statt nur Dateiname auf dem Text. Vollständiger Name, Dateigröße, Änderungsdatum; Ordner als Ordner ohne rekursive Größenberechnung. Nach Öffnen verfügbare Originalbildauflösung asynchron ergänzen. Schließen bricht wartende Anfrage ab. Designressourcen/Systemschrift und 500-ms-Anfangsverzögerung verwenden.
+5. ThemePicker und „Darstellung“-Text vollständig aus der Kopfleiste entfernt, keine versteckte Ersatz-ComboBox. SettingsWindow bleibt einzige Designauswahl. Lade-/Speicher-/Testlogik greift direkt auf das bestehende Designmodell zu.
+
+## Originalbildauflösung
+
+Eigene Deklarationen für SHGetPropertyStoreFromParsingName/IPropertyStore und die UInt32-Eigenschaften System.Image.HorizontalSize/VerticalSize. PROPVARIANT nach Lesen freigeben. Eigene bestehende STA-Ausführung wiederverwenden; maximal zwei gleichzeitige Abrufe und begrenzter positiver Metadatencache.
+
+Auf registrierten Cloud-Pfaden oder bei Online-/Recall-Attributen ausschließlich GPS_FASTPROPERTIESONLY | GPS_BESTEFFORT: keinen Propertyhandler laden und keine Datei-/Netzwerkinhalte zur Auflösung lesen. Fehlende Cloudwerte bleiben aus; kein Stream-/Originaldownload-Fallback. Lokal GPS_BESTEFFORT, ohne GPS_OPENSLOWITEM; Windows liest verfügbare Bildeigenschaften. Normale Dateigröße/Datum kommen bereits aus der Ordnerliste. Es wird niemals die Thumbnailauflösung als Originalauflösung ausgegeben.
+
+## Verifikation
+
+**Release-Build: 0 Warnungen, 0 Fehler. 41 Kern- und 206 WPF-/Integrationsprüfungen bestanden (247).** Vollständiger Lauf einschließlich nativer Schnellzugriff-/Papierkorbprüfungen. Dateiaktionen ausschließlich mit eigenen Testdaten; vorhandene Anheftungen wiederhergestellt. Kein vollständiges Sicherheitsaudit.
+
+Gezielte Tests: EXE-Reihenfolge und fehlender Adminpunkt bei anderem Typ; Strg-Mausrad in beide Richtungen, Grenzen, Teilrasten, mehrere Schritte, Auswahlerhalt und Ordnerpräferenz; unverändertes normales Scrollen. Echte Windows-Metadaten eines selbst erzeugten 640x480-PNG und echter geöffneter Tooltip; Basisangaben/Tooltip auf allen vier Symbolansichten; Fast-Only-Cloudvertrag und Abbruch.
+
+Layoutprüfungen ohne manuelles erstes Vergrößern: passende Spalten ohne Scrollbalken/Leerstrecke, überbreite Spalte mit Scrollbalken, reale Header-/Zeilenkoordinaten bei Offset 240 (Abweichung 1 Pixel), rechter Endanschlag mit vertikaler Scrollleiste, kleiner werdende Spalten mit Reset beider Offsets, Bereichsverkleinerung und Wechsel Symbol/Details. Zusätzlich kein ThemePicker im Hauptfenster und alle vier Designoptionen weiter im Einstellungsfenster.
+
+Manuelle visuelle Kontrolle über Computer-Use-Skill mit isoliertem --preview-Prozess, ohne Benutzereinstellungen: aufgeräumte Kopfleiste, dunkle große Symbolansicht mit eigenem Testbild und großer Windows-Dateitypgrafik. Preview anschließend geschlossen. Test-Ordner/Test-Ordner.zip nicht verwendet. Keine neue externe Komponente und keine Änderung der Repository-Sichtbarkeit. Projektlizenz weiterhin vor öffentlicher Veröffentlichung festlegen.
+
+Offizielle Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-shgetpropertystorefromparsingname
+- https://learn.microsoft.com/en-us/windows/win32/api/propsys/ne-propsys-getpropertystoreflags
+- https://learn.microsoft.com/en-us/windows/win32/properties/props-system-image-horizontalsize
+
+---
+
+# Vorheriger Stand 0.6.1 – Große Ordner scrollen, scharfe Dateitypsymbole (15.11.2026)
 
 Nutzer meldet: persönlicher OneDrive-Ordner mit über 7500 Fotos, alle vier Symbolansichten werden nach wenig Scrollen leer; Details funktioniert. Zusätzlich unscharfe stark vergrößerte Dateitypsymbole bei fehlender Vorschau. Gewünscht ist die bestmögliche Windows-Darstellung.
 
@@ -29,6 +64,9 @@ Offizielle API-Referenzen:
 - https://learn.microsoft.com/en-us/windows/win32/api/commoncontrols/nf-commoncontrols-iimagelist-geticon
 
 ---
+
+
+Vorgemerkt, noch nicht freigegeben: Bei .exe-Dateien „Als Administrator ausführen“ im Kontextmenü direkt unter „Öffnen mit …“ setzen. Nutzer wünscht aktuell ausschließlich Vormerken; keine Umsetzung/Version dafür starten.
 
 # Vorheriger Stand 0.6.0 – Ansichten, Einstellungen und Fenstergrößen (15.11.2026)
 
@@ -345,3 +383,29 @@ Ausschließlich Dokumentation angepasst; kein Programmcode geändert.
 Maßgebliche Nutzerpräzisierung: Windows-Explorer-Verhalten für die fünf ausgewählten Ansichten übernehmen. „Kleine Symbole“ ohne Foto-Vorschau, nur Dateitypsymbole. „Mittelgroße Symbole“, „Große Symbole“ und „Extra große Symbole“ zeigen verfügbare Inhaltsminiaturen; bis zur Verfügbarkeit bzw. bei fehlender Miniatur Dateitypsymbol. „Details“ bleibt tabellarisch mit kleinen Dateitypsymbolen. Frühere Forderung nach Foto-Miniaturen bereits bei kleinen Symbolen ist aufgehoben. Liste, Kacheln und Inhalt bleiben ausgeschlossen. Globale Vorgaben und Ordnerabweichungen bleiben vorgesehen.
 
 Nur Planungsdokumentation geändert.
+
+## Weitere Vormerkung für die nächste Anpassung (15.11.2026)
+
+- Im rechten Dateibereich mit Strg (Ctrl) + Mausrad die Ansichtsgröße ändern.
+- Ausschließlich vormerken; noch nicht im Programm umsetzen. Die vorherige Vormerkung zur Position von „Als Administrator ausführen“ bleibt bestehen.
+
+## Vorgemerkt: horizontales Scrollen in der rechten Detailsansicht (15.11.2026)
+
+- Nutzer meldet in 0.6.1: Horizontales Scrollen verschiebt die Datei-/Ordnerzeilen, während die Spaltenüberschriften stehen bleiben.
+- Für die nächste Anpassung korrigieren: Spaltenüberschriften und Zeilen horizontal synchron bewegen, sodass die Werte unter den zugehörigen Überschriften bleiben.
+- Horizontalen Scrollbalken nur anzeigen, wenn die tatsächliche Spaltengesamtbreite den verfügbaren sichtbaren Bereich überschreitet. Keine unnötige horizontale Scrollstrecke, wenn alle Spalten hineinpassen.
+- Ausschließlich vorgemerkt; Nutzer hat noch keine Umsetzung beauftragt. Bisherige Vormerkungen (Position von „Als Administrator ausführen“ und Strg + Mausrad zur Ansichtsgröße) bleiben bestehen.
+
+### Ergänzende Beobachtung zum horizontalen Scrollbalken (15.11.2026)
+
+- Der zunächst unnötige horizontale Scrollbalken verschwindet, sobald der Nutzer die Bereichsbreite verändert.
+- Anschließend verhält sich seine Sichtbarkeit korrekt: Beim Verkleinern des rechten Bereichs bleibt er ausgeblendet, solange alle Spalten noch Platz haben.
+- Bei der späteren Fehlersuche daher insbesondere die anfängliche Berechnung/Aktualisierung von Inhalts- und Viewportbreite sowie den durch Größenänderung ausgelösten Layoutabgleich prüfen. Dies ist eine Prüfrichtung, noch keine bestätigte Ursache.
+- Die vorgemerkte Synchronisierung von Spaltenüberschriften und Zeilen bleibt erforderlich. Weiterhin nur dokumentieren, noch nicht umsetzen.
+
+## Vorgemerkt: Detail-Tooltips in Symbolansichten (15.11.2026)
+
+- Im rechten Bereich bei allen Ansichten außer Details beim Mouseover Dateigröße und Änderungsdatum anzeigen.
+- Bei Bildern nach Möglichkeit zusätzlich die originale Bildauflösung (Breite × Höhe in Pixeln) anzeigen, sofern dies mit geringem Aufwand über verfügbare Metadaten möglich ist.
+- Falls die Bildauflösung unverhältnismäßigen Aufwand erfordert oder dafür ein Cloud-Original zusätzlich heruntergeladen werden müsste, Dateigröße und Änderungsdatum genügen lassen. Die Größe des Miniaturbilds nicht als Originalauflösung ausgeben.
+- Gehört zu den vorgemerkten Anpassungen; noch keine Umsetzung starten. Bisherige Vormerkungen bleiben bestehen.

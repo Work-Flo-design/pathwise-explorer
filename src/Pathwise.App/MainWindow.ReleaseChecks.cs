@@ -10,11 +10,9 @@ public partial class MainWindow
 {
     private async Task RunReleaseChecksAsync(string fixture, Action<bool, string> check)
     {
-        var darkItem = ThemePicker.Items.OfType<ComboBoxItem>().Single(x => (string)x.Content == "Dunkel");
-        var lightItem = ThemePicker.Items.OfType<ComboBoxItem>().Single(x => (string)x.Content == "Hell");
-        ThemePicker.SelectedItem = lightItem;
+        theme = "Hell"; ApplyTheme();
         var light = ((SolidColorBrush)Application.Current.Resources["CanvasBrush"]).Color;
-        ThemePicker.SelectedItem = darkItem;
+        theme = "Dunkel"; ApplyTheme();
         var dark = ((SolidColorBrush)Application.Current.Resources["CanvasBrush"]).Color;
         check(dark.R + dark.G + dark.B < light.R + light.G + light.B, "Windows Fluent resources switch to genuinely dark surfaces");
 #pragma warning disable WPF0001
@@ -23,7 +21,7 @@ public partial class MainWindow
         SystemMetrics_Changed(null, new System.ComponentModel.PropertyChangedEventArgs("HighContrast"));
         await Dispatcher.InvokeAsync(() => { });
         check(theme == "Dunkel", "System notifications preserve an explicit theme override");
-        ThemePicker.SelectedIndex = 0;
+        theme = "System übernehmen"; ApplyTheme();
 #pragma warning disable WPF0001
         check(ThemeMode == System.Windows.ThemeMode.System, "System mode delegates light/dark changes to Windows");
 #pragma warning restore WPF0001

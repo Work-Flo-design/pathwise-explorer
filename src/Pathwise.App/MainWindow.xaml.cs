@@ -422,12 +422,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Theme_Changed(object sender, SelectionChangedEventArgs e)
-    {
-        if (!ready) return;
-        theme = (ThemePicker.SelectedItem as ComboBoxItem)?.Content as string ?? "System übernehmen";
-        ApplyTheme();
-    }
     private void SystemPreference_Changed(object sender, UserPreferenceChangedEventArgs e)
     {
         if (!closing) Dispatcher.BeginInvoke(() => { if (!closing) ApplyTheme(); });
@@ -471,6 +465,7 @@ public partial class MainWindow : Window
             if (Environment.GetCommandLineArgs().Contains("--appearance-only"))
             {
                 await RunAppearanceChecksAsync(fixture, Assert);
+                await RunViewPolishChecksAsync(fixture, Assert);
                 report.Add($"{report.Count} window checks passed.");
                 return;
             }
@@ -517,7 +512,7 @@ public partial class MainWindow : Window
             Assert(Address.Text == alpha.FullPath && Status.Text.StartsWith("Ordner konnte"), "Invalid path preserves current location and reports an error");
             foreach (var value in new[] { "Hell", "Dunkel", "Kontrastreich", "System übernehmen" })
             {
-                ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>().Single(item => (string)item.Content == value);
+                theme = value; ApplyTheme();
                 Assert(theme == value && Application.Current.Resources["TextBrush"] is SolidColorBrush, "Theme applies: " + value);
             }
             await RunInteractionChecksAsync(fixture, Assert);
@@ -525,6 +520,7 @@ public partial class MainWindow : Window
             await RunReleaseChecksAsync(fixture, Assert);
             await RunRecycleBinChecksAsync(fixture, Assert);
             await RunAppearanceChecksAsync(fixture, Assert);
+            await RunViewPolishChecksAsync(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

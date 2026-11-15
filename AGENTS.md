@@ -16,3 +16,5 @@
 - Seit 0.3.0 umgesetzt und beizubehalten: Rechts hebt ein Klick auf freie Fläche neben den Zeilen die Datei-/Ordnerauswahl vollständig auf; kein Navigationswechsel. Statusauswahlzahlen aktualisieren, Scrollleisten und Spaltenköpfe ausnehmen.
 
 - Aktuelle Etappenregel: Der Nutzer hat 0.6.0 einschließlich Einstellungen, fünf Ansichten, Miniaturen und gespeicherter Fenster-/Bereichsgrößen freigegeben. Ohne gespeicherte Breiten Standardverhältnis links:Mitte:rechts = 1:1:2. Versteckte/Systemdateien bleiben Sitzungsschalter und werden beim Neustart ausgeblendet.
+
+- Stand 0.6.2: Alle bis dahin vorgemerkten Bedienungsänderungen sind vom Nutzer zur Umsetzung freigegeben. Designauswahl ausschließlich in Einstellungen, keine doppelte Auswahl in der Kopfleiste. Tooltip-Bildauflösung für Cloudpfade ausschließlich aus schnellen Metadaten ohne Originaldownload.

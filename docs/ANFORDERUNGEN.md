@@ -172,3 +172,42 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Symbolansichten müssen auch in Ordnern mit über 7500 Bildern weitere Objekte beim Scrollen sichtbar nachladen; Details funktioniert bereits.
 - Dateien ohne Inhaltsvorschau sollen die bestmöglichen verfügbaren Windows-Dateitypsymbole in passender Auflösung verwenden. Keine Vergrößerung ausschließlich des 16-Pixel-Icons. Keine Umzeichnung fremder Icons in vermeintliche Vektorfassungen.
 - In 0.6.1 korrigiert: visuelle Container-Wiederanbindung, erneuter Ladebeginn recycelter Bilder, native Windows-Typicons bis 256 Pixel. Verifikation mit 8000 synthetischen Einträgen; echte Nutzerbilder nicht für Tests verwenden.
+
+## Vorgemerkt für die nächste Anpassung – noch nicht umsetzen (15.11.2026)
+
+- Bei .exe-Dateien im Kontextmenü „Als Administrator ausführen“ direkt unter „Öffnen mit …“ einordnen.
+- Nutzer hat ausdrücklich nur das Vormerken beauftragt. Jetzt keine Codeänderung, keinen Build und keine neue Programmversion dafür erstellen.
+
+## Weitere Vormerkung für die nächste Anpassung (15.11.2026)
+
+- Im rechten Dateibereich mit Strg (Ctrl) + Mausrad die Ansichtsgröße ändern.
+- Ausschließlich vormerken; noch nicht im Programm umsetzen. Die vorherige Vormerkung zur Position von „Als Administrator ausführen“ bleibt bestehen.
+
+## Vorgemerkt: horizontales Scrollen in der rechten Detailsansicht (15.11.2026)
+
+- Nutzer meldet in 0.6.1: Horizontales Scrollen verschiebt die Datei-/Ordnerzeilen, während die Spaltenüberschriften stehen bleiben.
+- Für die nächste Anpassung korrigieren: Spaltenüberschriften und Zeilen horizontal synchron bewegen, sodass die Werte unter den zugehörigen Überschriften bleiben.
+- Horizontalen Scrollbalken nur anzeigen, wenn die tatsächliche Spaltengesamtbreite den verfügbaren sichtbaren Bereich überschreitet. Keine unnötige horizontale Scrollstrecke, wenn alle Spalten hineinpassen.
+- Ausschließlich vorgemerkt; Nutzer hat noch keine Umsetzung beauftragt. Bisherige Vormerkungen (Position von „Als Administrator ausführen“ und Strg + Mausrad zur Ansichtsgröße) bleiben bestehen.
+
+### Ergänzende Beobachtung zum horizontalen Scrollbalken (15.11.2026)
+
+- Der zunächst unnötige horizontale Scrollbalken verschwindet, sobald der Nutzer die Bereichsbreite verändert.
+- Anschließend verhält sich seine Sichtbarkeit korrekt: Beim Verkleinern des rechten Bereichs bleibt er ausgeblendet, solange alle Spalten noch Platz haben.
+- Bei der späteren Fehlersuche daher insbesondere die anfängliche Berechnung/Aktualisierung von Inhalts- und Viewportbreite sowie den durch Größenänderung ausgelösten Layoutabgleich prüfen. Dies ist eine Prüfrichtung, noch keine bestätigte Ursache.
+- Die vorgemerkte Synchronisierung von Spaltenüberschriften und Zeilen bleibt erforderlich. Weiterhin nur dokumentieren, noch nicht umsetzen.
+
+## Vorgemerkt: Detail-Tooltips in Symbolansichten (15.11.2026)
+
+- Im rechten Bereich bei allen Ansichten außer Details beim Mouseover Dateigröße und Änderungsdatum anzeigen.
+- Bei Bildern nach Möglichkeit zusätzlich die originale Bildauflösung (Breite × Höhe in Pixeln) anzeigen, sofern dies mit geringem Aufwand über verfügbare Metadaten möglich ist.
+- Falls die Bildauflösung unverhältnismäßigen Aufwand erfordert oder dafür ein Cloud-Original zusätzlich heruntergeladen werden müsste, Dateigröße und Änderungsdatum genügen lassen. Die Größe des Miniaturbilds nicht als Originalauflösung ausgeben.
+- Gehört zu den vorgemerkten Anpassungen; noch keine Umsetzung starten. Bisherige Vormerkungen bleiben bestehen.
+
+## Freigabe und Umsetzung aller Vormerkungen in 0.6.2 (15.11.2026)
+
+- Nutzer hat alle vorgemerkten Anpassungen ausdrücklich zur Umsetzung in der nächsten Version freigegeben. Frühere „noch nicht umsetzen“-Hinweise sind für diese Punkte aufgehoben.
+- Umgesetzt: Adminpunkt bei .exe direkt unter Öffnen mit; Strg + Mausrad ändert die rechte Ansicht in der bestehenden fünfstufigen Größenreihenfolge; gemeinsame horizontale Bewegung von Kopfzeile und Inhalt mit Scrollbalken nur bei tatsächlichem Überstand; Detail-Tooltips in Symbolansichten mit Größe/Änderungsdatum und verfügbarer Originalbildauflösung.
+- Zusätzlich während Umsetzung freigegeben und umgesetzt: Darstellung-Dropdown aus der Kopfleiste vollständig entfernen; Designauswahl ausschließlich im Einstellungsmenü erhalten.
+- Bildauflösung bei Cloudpfaden nur aus schnell verfügbaren Windows-Metadaten, kein Originaldownload. Fehlende Auflösung verhindert den Tooltip mit Basisangaben nicht.
+- Version 0.6.2. Verifikation und Bedienungsdetails siehe aktueller Stand in STAND.md.

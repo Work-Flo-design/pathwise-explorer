@@ -37,3 +37,8 @@ Ab 0.6.1 verwendet die Anwendung SHGetImageList und eine eigene IImageList-Schni
 Referenzen:
 - https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetimagelist
 - https://learn.microsoft.com/en-us/windows/win32/api/commoncontrols/nf-commoncontrols-iimagelist-geticon
+
+Ab 0.6.2 werden Windows-Dateieigenschaften über eigene SHGetPropertyStoreFromParsingName/IPropertyStore-/PROPVARIANT-Deklarationen gelesen. Installierte Windows-Propertyhandler werden nicht mitgeliefert; für Cloudpfade werden sie durch GPS_FASTPROPERTIESONLY nicht geladen. Tooltips/Scrollkopplung/Strg-Mausrad sind eigene Erweiterungen vorhandener WPF-Controls, ohne übernommene ControlTemplates oder neue Pakete. Keine neue Drittanbieter-Abhängigkeit.
+Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-shgetpropertystorefromparsingname
+- https://learn.microsoft.com/en-us/windows/win32/api/propsys/ne-propsys-getpropertystoreflags

@@ -141,6 +141,7 @@ public partial class MainWindow
             Add(pinned ? "Von Schnellzugriff lösen" : "An Schnellzugriff anheften", pinned ? "quick-unpin" : "quick-pin", !quickAccessBusy);
         }
         Add("Öffnen mit …", "openwith", one && !selected[0].IsDirectory);
+        if (one && Path.GetExtension(selected[0].Name).Equals(".exe", StringComparison.OrdinalIgnoreCase)) Add("Als Administrator ausführen", "admin", true);
         menu.Items.Add(new Separator());
         Add("Ausschneiden", "cut", mutable); Add("Kopieren", "copy", mutable);
         Add("Einfügen", "paste", destination != null && HasClipboardFiles());
@@ -150,7 +151,6 @@ public partial class MainWindow
         Add("Als ZIP komprimieren …", "zip", mutable);
         Add("Pfad kopieren", "path", any);
         Add("Eigenschaften", "properties", one);
-        if (one && Path.GetExtension(selected[0].Name).Equals(".exe", StringComparison.OrdinalIgnoreCase)) Add("Als Administrator ausführen", "admin", true);
         return menu;
     }
     private static bool HasClipboardFiles()

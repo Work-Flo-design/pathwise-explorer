@@ -58,7 +58,7 @@ public partial class MainWindow
                 folderPreferences[pair.Key == "@favorites" ? pair.Key : Path.TrimEndingDirectorySeparator(Path.GetFullPath(pair.Key))] = pair.Value;
         showHidden = showSystem = false; // Never restore session visibility from disk.
         if (value.Maximized) WindowState = WindowState.Maximized;
-        ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>().First(x => (string)x.Content == theme);
+        if (ready) ApplyTheme();
     }
 
     private SavedSettings CaptureSettings()
@@ -135,7 +135,6 @@ public partial class MainWindow
         defaultSort = dialog.SortChoice;
         defaultDescending = dialog.DescendingChoice;
         theme = dialog.ThemeChoice;
-        ThemePicker.SelectedItem = ThemePicker.Items.OfType<ComboBoxItem>().First(x => (string)x.Content == theme);
         ApplyTheme();
         bool visibilityChanged = showHidden != dialog.HiddenChoice || showSystem != dialog.SystemChoice;
         showHidden = dialog.HiddenChoice; showSystem = dialog.SystemChoice;

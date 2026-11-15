@@ -99,7 +99,7 @@ internal static class WindowsThumbnails
         }
     }
 
-    private static Task<T> OnStaAsync<T>(Func<Task<T>> action)
+    internal static Task<T> OnStaAsync<T>(Func<Task<T>> action)
     {
         var completion = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
