@@ -211,3 +211,13 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Zusätzlich während Umsetzung freigegeben und umgesetzt: Darstellung-Dropdown aus der Kopfleiste vollständig entfernen; Designauswahl ausschließlich im Einstellungsmenü erhalten.
 - Bildauflösung bei Cloudpfaden nur aus schnell verfügbaren Windows-Metadaten, kein Originaldownload. Fehlende Auflösung verhindert den Tooltip mit Basisangaben nicht.
 - Version 0.6.2. Verifikation und Bedienungsdetails siehe aktueller Stand in STAND.md.
+
+## Vorgemerkt nach 0.6.2: Hilfemenü und Über-Fenster – noch nicht umsetzen (15.11.2026)
+
+- Rechts neben „Einstellungen“ einen Menüpunkt „Hilfe“ ergänzen.
+- Darunter die Auswahl „Hilfe“ und „Über PathWise Explorer“ anbieten. Etablierte Schreibweise des Programms beibehalten.
+- Im Über-Fenster die installierte Programmversion und einen anklickbaren GitHub-Link zur Quelle der aktuellen Version anzeigen.
+- Nutzer fragt zusätzlich nach Erkennung einer neueren Version. Technisch über GitHub-Releases möglich. Empfehlung: zunächst manuell ausgelöste Prüfung mit Zuständen aktuell/neue Version verfügbar/nicht prüfbar. Offline-/API-/Zugriffsfehler niemals als „aktuell“ ausgeben. Noch keine abschließende Entscheidung zur automatischen/manuellen Auslösung.
+- Veröffentlichte Releases als verlässliche Versionsquelle planen; Commit-Sicherung im Repository ist noch kein Release. Bei privatem Repository ist für die Abfrage Zugriff erforderlich. Keine Zugangsdaten in die Anwendung einbauen. Keine Veröffentlichung oder Sichtbarkeitsänderung damit beauftragt.
+- Ausschließlich vormerken. Gehört nicht zur fertig geprüften Implementierung 0.6.2; noch keinen Code dafür schreiben.
+- Referenz: https://docs.github.com/en/rest/releases/releases#get-the-latest-release

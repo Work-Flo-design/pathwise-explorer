@@ -409,3 +409,13 @@ Nur Planungsdokumentation geändert.
 - Bei Bildern nach Möglichkeit zusätzlich die originale Bildauflösung (Breite × Höhe in Pixeln) anzeigen, sofern dies mit geringem Aufwand über verfügbare Metadaten möglich ist.
 - Falls die Bildauflösung unverhältnismäßigen Aufwand erfordert oder dafür ein Cloud-Original zusätzlich heruntergeladen werden müsste, Dateigröße und Änderungsdatum genügen lassen. Die Größe des Miniaturbilds nicht als Originalauflösung ausgeben.
 - Gehört zu den vorgemerkten Anpassungen; noch keine Umsetzung starten. Bisherige Vormerkungen bleiben bestehen.
+
+## Vorgemerkt nach 0.6.2: Hilfemenü und Über-Fenster – noch nicht umsetzen (15.11.2026)
+
+- Rechts neben „Einstellungen“ einen Menüpunkt „Hilfe“ ergänzen.
+- Darunter die Auswahl „Hilfe“ und „Über PathWise Explorer“ anbieten. Etablierte Schreibweise des Programms beibehalten.
+- Im Über-Fenster die installierte Programmversion und einen anklickbaren GitHub-Link zur Quelle der aktuellen Version anzeigen.
+- Nutzer fragt zusätzlich nach Erkennung einer neueren Version. Technisch über GitHub-Releases möglich. Empfehlung: zunächst manuell ausgelöste Prüfung mit Zuständen aktuell/neue Version verfügbar/nicht prüfbar. Offline-/API-/Zugriffsfehler niemals als „aktuell“ ausgeben. Noch keine abschließende Entscheidung zur automatischen/manuellen Auslösung.
+- Veröffentlichte Releases als verlässliche Versionsquelle planen; Commit-Sicherung im Repository ist noch kein Release. Bei privatem Repository ist für die Abfrage Zugriff erforderlich. Keine Zugangsdaten in die Anwendung einbauen. Keine Veröffentlichung oder Sichtbarkeitsänderung damit beauftragt.
+- Ausschließlich vormerken. Gehört nicht zur fertig geprüften Implementierung 0.6.2; noch keinen Code dafür schreiben.
+- Referenz: https://docs.github.com/en/rest/releases/releases#get-the-latest-release
