@@ -1,0 +1,23 @@
+# Komponentenstand des Prototyps
+
+Der Quellcode des Prototyps enthält keine übernommenen Drittanbieter-Bibliotheken aus fremden Softwareprodukten kopierten Grafikdateien. Es werden keine zusätzlichen NuGet-Pakete bezogen.
+
+Verwendete Plattform: .NET 10, WPF und Windows-Schnittstellen. Die Programmversion wird frameworkabhängig ausgeliefert und verwendet das auf dem Zielrechner installierte .NET Windows Desktop Runtime. Die Runtime wird diesem Archiv nicht beigelegt.
+
+Einzelne Oberflächensymbole verwenden unter Windows installierte Systemschriftarten; Schriftdateien werden nicht mitgeliefert. Ab Version 0.2.1 werden Dateityp- und Ordnersymbole zur Laufzeit über SHGetFileInfo mit SHGFI_USEFILEATTRIBUTES bezogen. Es werden keine aus Windows oder anderen Anwendungen kopierten Grafikressourcen mitgeliefert. Einfache Rückfallsymbole sind eigene WPF-Geometrien.
+
+Ab Version 0.2.0 werden die dokumentierten Windows-Shell-Schnittstellen IFileOperation, IShellLinkW/IPersistFile, SHOpenWithDialog und ShellExecuteEx über eigene Schnittstellendeklarationen verwendet. Es wird keine externe Shell-Bibliothek eingebunden. Referenzen:
+
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ifileoperation
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ifileoperation-setoperationflags
+- https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nn-shobjidl_core-ishelllinkw
+- https://learn.microsoft.com/en-us/windows/win32/shell/datascenarios
+- https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetfileinfow
+
+Für spätere zusätzliche Komponenten müssen vor Übernahme konkrete Version, Herkunft, Lizenz, Abhängigkeiten und notwendige Lizenzhinweise dokumentiert werden. Die Lizenz des eigenen Projekts ist vor Veröffentlichung noch festzulegen.
+Ab Version 0.2.4 werden Navigationsicons zusätzlich über SHParseDisplayName und SHGetFileInfo mit PIDL bzw. registriertem Ordnerpfad bezogen. Es werden weiterhin keine kopierten Icondateien oder zusätzlichen Bibliotheken mitgeliefert.
+
+
+Ab 0.3.0 wird das vom Nutzer freigegebene, mit Bildgenerierung erstellte Logo ohne Schrift als PNG/ICO mitgeliefert. Es wurden dafür keine Windows-, Office- oder Fremdprogramm-Icons kopiert. Die konkrete Lizenzierung des Gesamtprojekts einschließlich dieses Assets ist weiterhin vor öffentlicher Veröffentlichung festzulegen.
+
+WPF-Fluent ist Teil der installierten .NET-10-WPF-Plattform; keine zusätzlichen Pakete. Cloudprovider-Icons werden ausschließlich aus den auf dem Zielrechner registrierten Ressourcen zur Laufzeit abgefragt und nicht im Archiv verteilt. Ergänzende Windows-Schnittstelle: SHDefExtractIcon.

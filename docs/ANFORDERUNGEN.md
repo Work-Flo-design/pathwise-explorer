@@ -23,6 +23,13 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Zurück, Vorwärts, eine Ebene höher, bearbeitbare Adressleiste.
 - Mehrfachauswahl, Drag-and-drop und übliche Tastenkürzel.
 - Tabs können später folgen.
+- Ergänzung 15.11.2026: Der Favoriten-Button soll nur die Markierung des vorher ausgewählten Knotens links entfernen. Links keinen anderen Knoten automatisch markieren.
+- Ergänzung 15.11.2026: Mitte enthält immer oben einen „..“-Eintrag für die Navigation eine Ebene höher.
+- Ergänzung 15.11.2026: Drag-and-drop mit Windows-Zusatztasten: Strg kopiert, Umschalt verschiebt, Alt oder Strg+Umschalt erstellt eine Verknüpfung.
+- Ergänzung 15.11.2026: Nach Dateiaktionen Auswahl in der Mitte und zugehörigen rechten Inhalt erhalten. Nach „..“ den zuletzt verlassenen Ordner in der Mitte markieren.
+- Ergänzung 15.11.2026: Klick auf eine freie Stelle der mittleren Liste entfernt die Auswahl und zeigt rechts wieder den Inhalt des aktuellen mittleren Navigationsortes. Scrollleisten verändern die Auswahl nicht.
+- Ergänzung 15.11.2026: Verschieben in den eigenen Ordner soll wirkungslos sein; Kopieren in denselben Ordner erzeugt nummerierte Kopien mit (1), (2) usw. vor der Dateiendung.
+- Ergänzung 15.11.2026: Lokal verfügbare Windows-Dateitypsymbole verwenden, ohne Grafikdateien von Windows oder Drittanbietern mitzuliefern.
 
 ## Zählung und Darstellung
 
@@ -79,3 +86,18 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Exakte Suchsyntax, Sortierreihenfolge und Details-Spalten.
 - Umgang mit Namenskonflikten, Drag-and-drop zwischen Laufwerken und dauerhaftem Löschen.
 - Automatische Aktualisierung und Veröffentlichungsformat.
+- Ergänzung 15.11.2026: Ein einfacher linker Klick auf .. behält die vorherige Mittelmarkierung und rechten Inhalt bei; nur Doppelklick/Enter navigiert.
+- Ergänzung 15.11.2026: Hover- und Auswahlrückmeldung in allen drei Bereichen wie in der Mitte vereinheitlichen.
+- Ergänzung 15.11.2026: Status zeigt Dateigesamtgrösse des angezeigten Ordners, bei ausgewählten Dateien zusätzlich Anzahl und Gesamtgrösse der Auswahl.
+- Ergänzung 15.11.2026: Nach einer Sekunde Hover in der Mitte rekursive Anzahl von Unterordnern und Dateien ohne Größen anzeigen. Unvollständige Zählungen kenntlich machen, Cloud-Dateiinhalte nicht herunterladen.
+- Ergänzung 15.11.2026: Links Drag-and-drop nur zum Umordnen vollständiger oberster Quellen, insbesondere Laufwerke als Gruppe und einzelne OneDrive-/SharePoint-Quellen. Keine Datei-Drops links und keine einzeln verschiebbaren Laufwerke.
+- Ergänzung 15.11.2026: Rechts Zeilen-/Hoverfläche auf Ende der letzten Spalte begrenzen; manuelles Spaltenziehen erhalten.
+- Ergänzung 15.11.2026: Bereichstrenner müssen Mindestbreiten auf beiden Seiten und Fenstergrenzen respektieren. Zeilenabstand in allen Bereichen kompakter.
+- Ergänzung 15.11.2026: Ordner-Hoverzählung nach 0,5 Sekunden; links vor Beschriftungen lokal verfügbare Windows-Symbole anzeigen.
+
+- Ergänzung 15.11.2026 / 0.3.0: Im Systemmodus Änderungen der Windows-Personalisierung während der Laufzeit übernehmen; explizite Designwahl bleibt möglich. Systemschrift, Systemschriftgröße, Fensterrahmen und verfügbare Fluent-Farben verwenden.
+- Ergänzung 15.11.2026 / 0.3.0: Beim Laden kein Aufblitzen durch deaktivierte oder vorzeitig geleerte Listen.
+- Ergänzung 15.11.2026 / 0.3.0: Geschäftliche OneDrive-/SharePoint-Quellen mit registrierten Windows-Symbolen, soweit verfügbar.
+- Ergänzung 15.11.2026 / 0.3.0: Links Namen mit … kürzen statt horizontal zu scrollen; rechts Auswahl bei freiem Klick aufheben.
+- Ergänzung 15.11.2026 / 0.3.0: Unbeschriftetes freigegebenes Logo v3 mit grünem Lämpchen als App- und Programmicon.
+- Ergänzung 15.11.2026 / 0.3.0: In GitHub-Beschreibung und README Erstellung mit OpenAI Codex (GPT-6) nennen. Programmversion und Modellfamilie unterscheiden.

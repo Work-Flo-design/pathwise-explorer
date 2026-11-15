@@ -1,23 +1,96 @@
 # Pathwise Explorer
 
-Ein geplanter kostenloser, quelloffener Datei-Explorer für Windows 11 mit drei nebeneinanderliegenden Bereichen.
+Kostenloser, künftig quelloffener Datei-Explorer für Windows 11 mit drei Bereichen.
 
-Status: Projektvorbereitung. Es gibt noch keine ausführbare Anwendung.
+## Stand 0.3.0 – Windows-Design und Bedienung
 
-## Aufbau
+Erstellt mit **OpenAI Codex (GPT-6)**. Diese Angabe bezeichnet die für Version 0.3.0 ausgewiesene Modellfamilie; eine genauere Modellvariante oder Build-ID ist in dieser Sitzung nicht verlässlich verfügbar.
 
-- Links: Baumstruktur und Speicherorte.
-- Mitte: Ordner im aktuellen Navigationsort.
-- Rechts: Dateien und Ordner des ausgewählten Ortes.
+Neu in 0.3.0:
 
-Die abgestimmten Anforderungen stehen in [docs/ANFORDERUNGEN.md](docs/ANFORDERUNGEN.md).
+- „System übernehmen“ verwendet das Windows-Fluent-Design und reagiert auf Änderungen der Windows-Personalisierung, einschließlich Hell/Dunkel, Akzent und Kontrast. Hell, Dunkel und Kontrastreich bleiben ausdrücklich auswählbar. Systemschrift und Systemschriftgröße werden über dynamische WPF-Systemressourcen bezogen. Nicht jede Windows-/Explorer-spezifische Anpassung ist als allgemeine Systemvorgabe verfügbar.
+- Beim Laden bleiben die bisherigen Inhalte mit ihren aktiven Designfarben sichtbar. Dateiaktionen auf diesen alten Inhalten sind bis zum Abschluss gesperrt.
+- OneDrive-/SharePoint-Quellen verwenden, soweit vorhanden, die registrierten Windows-Namespace-/Providericons. Es werden keine fremden Icondateien mitgeliefert und keine Dokumentinhalte heruntergeladen.
+- Links kein horizontaler Scrollbalken; lange Namen enden mit Auslassungspunkten.
+- Ein Klick auf freie Fläche rechts hebt die Auswahl auf. Spaltenköpfe und Scrollleisten behalten ihre Funktion.
+- Freigegebenes Logo ohne Schrift mit grünem Lämpchen als Oberflächen-, Fenster- und EXE-Icon.
 
-## Technische Richtung
+Validierung: Release-Build ohne Warnungen/Fehler; **35 Kernprüfungen und 82 WPF-/Integrationsprüfungen bestanden (117 insgesamt)**. Dateiaktionen wurden ausschließlich mit eigens erzeugten Testdaten geprüft. Echte Personalisierungswechsel während der Benutzung und die konkreten Business-/SharePoint-Registrierungen sollten zusätzlich auf dem Zielrechner geprüft werden. Kein vollständiges Sicherheitsaudit.
 
-Geplant: C#, WPF und .NET 10 LTS. Vorhandene Windows-Schnittstellen und geeignete Bibliotheken sollen Eigenentwicklungen ersetzen, soweit Funktion und Lizenz passen.
+Bereits umgesetzt:
 
-## Veröffentlichung und Lizenz
+- Links: Baumstruktur mit Favoriten, bekannten Benutzerordnern und Laufwerken. Registrierte OneDrive-/SharePoint-Synchronisierungsordner werden, soweit ermittelbar, hinzugefügt.
+- Mitte: nur Unterordner des aktuellen Ortes.
+- Rechts: Ordner und Dateien mit vollständiger Dateiendung, Typ, Größe und Änderungsdatum.
+- Einfachklick in der Mitte zeigt Inhalt rechts; Doppelklick navigiert in den Ordner.
+- Doppelklick rechts öffnet einen Ordner oder eine Datei mit dem Windows-Standardprogramm.
+- Zurück, Vorwärts, eine Ebene höher, bearbeitbare Adressleiste und Aktualisieren.
+- Start bei den Favoriten; zunächst Desktop, Dokumente, Downloads, Bilder, Musik und Videos, soweit vorhanden. Die angehefteten Favoriten des Windows Explorers werden noch nicht übernommen.
+- Mehrfachauswahl rechts; veränderbare Bereichsbreiten.
+- Versteckte und Systemdateien bleiben ausgeblendet. Das Einblenden folgt später.
+- System-, helles, dunkles und kontrastreiches Farbschema; Fenstergröße, Bereichsbreiten und Design werden lokal gespeichert.
+- Ordnerlesen im Hintergrund mit Schutz vor veralteten Ergebnissen bei schneller Navigation.
+- Der Favoriten-Button entfernt nur die bisherige Markierung links und zeigt Favoriten in Mitte und rechts.
+- In der Mitte steht immer zuerst „..“. Doppelklick oder Enter navigiert zum übergeordneten Ordner; am Laufwerksstamm zu den Favoriten.
+- Rechts sortieren nach Name, Dateityp, Größe, Erstellungs- oder Änderungsdatum; auf-/absteigend. Bedienung über Spaltenköpfe oder Auswahl oben. Ordner bleiben vor Dateien.
+- Kontextmenüs für Öffnen, Öffnen mit, Ausschneiden, Kopieren, Einfügen, Löschen, Umbenennen, neuer Ordner, ZIP, Pfad kopieren und Eigenschaften. Bei EXE-Dateien zusätzlich als Administrator ausführen.
+- Schnellaktionen und Tastenkürzel: Strg+C/X/V, F2, Entf, Umschalt+Entf, Strg+Umschalt+N und Alt+Enter.
+- Drag-and-drop von Dateisystemobjekten zwischen Mitte/rechts und kompatiblen Windows-Anwendungen: Strg kopiert, Umschalt verschiebt, Alt oder Strg+Umschalt erzeugt echte Verknüpfungen. Ohne Zusatztaste: gleiche Laufwerks-/Freigabewurzel verschiebt, unterschiedliche kopiert.
+- Dateiaktionen erfolgen über die Windows-Shell mit ihren Konflikt-, Fortschritts- und Abbruchdialogen. Löschen fragt zunächst in der App nach. Normalerweise Papierkorb, Umschalt+Entf endgültig. Laufwerkswurzeln sind für Dateiaktionen gesperrt.
+- Nach Dateiaktionen bleiben die Auswahl in der Mitte, der rechte Vorschauort und aufgeklappte Baumknoten erhalten. „..“ markiert nach dem Hochgehen den gerade verlassenen Ordner in der Mitte.
+- Ein Klick auf eine freie Stelle in der mittleren Liste entfernt die Auswahl und zeigt rechts wieder den aktuellen Ordnerinhalt. Scrollleisten sind davon ausgenommen.
+- Verschieben in denselben Ordner ist eine wirkungslose Aktion ohne Überschreibdialog. Kopieren in denselben Ordner erzeugt Namen wie „Datei (1).jpg“, „Datei (2).jpg“ und erhält die vorhandenen Dateien.
+- Datei- und Ordnersymbole stammen aus der lokal registrierten Windows-Shell-Zuordnung. Sie werden im Hintergrund pro Dateityp geladen und zwischengespeichert, ohne Dokumentinhalte zu lesen. Individuelle eingebettete EXE-Symbole, Verknüpfungsziel-Symbole und benutzerdefinierte Ordnersymbole sind noch nicht enthalten.
 
-Die Anwendung soll kostenlos und als Open Source veröffentlicht werden. Eine konkrete Projektlizenz wurde noch nicht ausgewählt. Vor öffentlicher Veröffentlichung muss sie festgelegt und als LICENSE ergänzt werden. Bis dahin wird keine Nutzungserlaubnis durch eine Open-Source-Lizenz behauptet.
+Noch nicht umgesetzt: Such-/Filterfunktionen, weitere Ansichten, Miniaturansichten, frei verwaltbare Favoriten, OneDrive-Status und Cloud-Aktionen, vollständige Netzwerk-/Shell-Integration, eigener Rückgängig-Button, Installer und Updates. Cloud-Spezialfunktionen und Zugänglichkeit benötigen weitere Tests auf dem Zielsystem.
+
+Einschränkungen: Virtuelle Drag-and-drop-Objekte ohne Dateisystempfad werden nicht übernommen. Bei ungewöhnlichen Volume-Mountpoints oder mehreren Namen für dasselbe Laufwerk kann die automatisch gewählte Aktion abweichen; die Zusatztasten bestimmen die Aktion explizit. ZIP-Erstellung überschreibt keine vorhandenen Archive und folgt nicht rekursiv in umgeleitete Verzeichnisse. Eigenschaften und Öffnen mit sind bislang auf eine ausgewählte Datei bzw. einen Ordner beschränkt. Die Interaktion mit externen Programmen, die Papierkorb-Fallbackdialoge und UAC brauchen noch manuelle Zielsystemtests.
+
+## Starten
+
+Das Programmarchiv vollständig entpacken und PathwiseExplorer.exe doppelklicken. Dateien im entpackten Ordner zusammen lassen. Die Anwendung benötigt die .NET 10 Windows Desktop Runtime; bei Installation des passenden SDK/Visual Studio ist diese normalerweise bereits vorhanden.
+
+## Entwickeln
+
+Windows 11 und .NET 10 SDK 10.0.404 oder ein kompatibles Patchupdate sind erforderlich. PathwiseExplorer.sln in Visual Studio öffnen und Pathwise.App als Startprojekt verwenden.
+
+Alternativ:
+
+```powershell
+dotnet restore PathwiseExplorer.sln --configfile NuGet.Config
+dotnet build PathwiseExplorer.sln -c Release --no-restore
+dotnet run --project src/Pathwise.App --no-restore
+```
+
+NuGet.Config enthält absichtlich keine Paketquellen: Der Prototyp benötigt keine zusätzlichen NuGet-Pakete. Bei späterer Bibliotheksauswahl Quellen und Lizenzprüfung gezielt ergänzen.
+
+## Prüfungen
+
+```powershell
+dotnet run --project tests/Pathwise.Checks -c Release
+```
+
+Das erzeugte Programm kann mit --self-test gestartet werden. Es prüft sein Fenster und native Dateiaktionen anhand eigener Testdaten in einem eindeutig benannten Unterordner von work neben der EXE, schreibt window-checks.txt neben die EXE und schließt sich anschließend. Löschtests erfolgen ausschließlich an zuvor erstellten Kopien; die ursprüngliche Testdatei wird auf unveränderten Inhalt geprüft. Bei einem Fehler wird ein Exitcode ungleich null gesetzt. --smoke-test prüft ausschließlich den Fensterstart. Beide Testmodi speichern keine Benutzereinstellungen.
+
+Weitere Details: docs/ANFORDERUNGEN.md und docs/STAND.md.
+
+## Lizenz und Komponenten
+
+Die konkrete Projektlizenz ist noch offen. Vor öffentlicher Veröffentlichung muss eine passende Open-Source-Lizenz ergänzt werden. Keine zusätzlichen Bibliotheken sind eingebunden; Plattformkomponenten werden über das installierte .NET/WPF genutzt. Siehe THIRD_PARTY_NOTICES.md.
 
 Repository: https://github.com/Work-Flo-design/pathwise-explorer
+
+
+
+## Bedienungsergänzungen 0.2.3
+
+Ein einfacher linker Mausklick auf .. ändert weder die bisherige Mittelmarkierung noch den rechten Inhalt. Doppelklick navigiert nach oben. Hover- und Auswahlfarben sind für Baum und beide Listen vereinheitlicht, einschliesslich inaktiver Auswahl. Die Statusleiste zeigt direkte Dateigesamtgrössen und bei Dateiauswahl zusätzlich Anzahl und Auswahlgrösse. Ordnerauswahl wird getrennt genannt; Verzeichnisgrössen werden nicht als Dateigrösse ausgegeben.
+
+Nach einer halben Sekunde Verweilen auf einem normalen Ordner in der Mitte erscheint eine rekursive Zählung, ohne Grössen. Die Hintergrundzählung ist abbrechbar, auf zwei gleichzeitige Läufe begrenzt und besitzt ein kooperatives Zeitbudget. Versteckte/Systemeinträge und umgeleitete Verzeichnisse werden nicht durchlaufen; unvollständige Ergebnisse werden ausdrücklich gekennzeichnet. Es werden keine Dateiinhalte gelesen oder Cloud-Dateidownloads angefordert.
+
+
+## Quellen und Layout 0.2.4
+
+Links dient Drag-and-drop ausschliesslich dem Umordnen kompletter Hauptquellen. Favoriten, Dieser PC, Laufwerke als Gruppe, Netzwerkadressen sowie einzelne OneDrive-/SharePoint-Hauptquellen lassen sich vor/nach anderen Hauptquellen einordnen. Unterordner und einzelne Laufwerke sind keine Dragquellen. Dateisystem-Drops werden links nicht angenommen. Die Reihenfolge wird in lokalen Einstellungen gespeichert.
+
+Die rechte Zeilenfläche endet an der letzten Informationsspalte und folgt manuellen sowie automatischen Breitenänderungen. Spaltenköpfe und ihre Ziehgriffe können keinen Datei-Drag mehr starten. Drei proportionale Inhaltsbereiche mit expliziten Mindestbreiten halten die Trennlinien im Fenster. Kompakte Zeilen mit drei Pixeln oberem/unterem Innenabstand. Navigationssymbole werden für bekannte Ordner, Laufwerke und registrierte Quellen asynchron von Windows geladen; bei fehlender Shell-Ausgabe bleibt ein Rückfallsymbol.

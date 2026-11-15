@@ -16,3 +16,4 @@ outputs/
 !.env.example
 *.pfx
 *.p12
+/Test-Ordner

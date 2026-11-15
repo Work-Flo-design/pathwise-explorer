@@ -8,5 +8,9 @@
 - Vor Übernahme einer externen Komponente deren konkrete Lizenz und die ihrer Abhängigkeiten prüfen. Bei Unklarheit nicht übernehmen. Quellen, Versionen, Lizenztexte und erforderliche Hinweise dokumentieren. Keine Lizenzkompatibilität ohne Prüfung behaupten.
 - Keine Zugangsdaten, privaten Dateien, lokalen Benutzerpfade oder Testdaten aus Nutzerbeständen ins Repository übernehmen.
 - Dateiverändernde Funktionen nur mit eigens angelegten Testdaten überprüfen. Keine echten Nutzerdateien für Lösch- oder Verschiebetests verwenden.
+- Der Nutzer hat Test-Ordner im Projekt für Anzeige- und Navigationstests freigegeben. Vor Löschtests immer zuerst eine Kopie des benötigten Materials anlegen und ausschließlich diese Kopie löschen. Originale unverändert lassen. Testdateien und ihre Inhalte niemals in GitHub oder Auslieferungsarchive übernehmen.
 - Cloud-Dateien für Zählung oder Miniaturansichten nicht ungefragt massenhaft herunterladen; Verhalten vor Umsetzung festlegen.
 - Keine Veröffentlichung oder Änderung der Repository-Sichtbarkeit ohne entsprechende Nutzeranweisung.
+- Verbindliche Logoauswahl: Pathwise-Explorer-Logo-v3.png OHNE Schrift, MIT grünem Lämpchen. Beschriftete Fassung nicht verwenden. Seit 0.3.0 als Oberflächensymbol und Programmicon integriert.
+- Seit 0.3.0 umgesetzt und beizubehalten: Links horizontalen Scrollbalken deaktivieren und zu lange Ordner-/Quellennamen bei schmalem Bereich mit … am Ende kürzen; Icons/Expander sichtbar halten. Als vom Nutzer gewünschte Erprobung behandeln.
+- Seit 0.3.0 umgesetzt und beizubehalten: Rechts hebt ein Klick auf freie Fläche neben den Zeilen die Datei-/Ordnerauswahl vollständig auf; kein Navigationswechsel. Statusauswahlzahlen aktualisieren, Scrollleisten und Spaltenköpfe ausnehmen.

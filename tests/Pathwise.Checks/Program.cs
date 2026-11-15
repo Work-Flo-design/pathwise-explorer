@@ -1,0 +1,87 @@
+using Pathwise.Core;
+
+int checks = 0;
+void Check(bool success, string label) { if (!success) throw new Exception("FAILED: " + label); checks++; Console.WriteLine("PASS: " + label); }
+var history = new NavigationHistory();
+Check(history.Current == null && !history.CanBack && !history.CanForward, "Start at Favorites");
+history.Visit(@"C:\Alpha"); history.Visit(@"C:\Alpha\Child"); history.Back();
+Check(history.Current == @"C:\Alpha" && history.CanForward, "Back preserves forward history");
+history.Forward();
+Check(history.Current == @"C:\Alpha\Child", "Forward restores location");
+history.Back(); history.Visit(@"C:\Beta");
+Check(!history.CanForward && history.BackTarget == @"C:\Alpha", "New branch removes forward history");
+history.Visit(@"c:\beta"); history.Back();
+Check(history.Current == @"C:\Alpha", "Same path does not duplicate history");
+history.Visit(null);
+Check(history.Current == null && history.CanBack, "Favorites participates in history");
+
+var fixture = Path.Combine(Path.GetTempPath(), "pathwise-check-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(fixture);
+try
+{
+    Directory.CreateDirectory(Path.Combine(fixture, "Beta"));
+    Directory.CreateDirectory(Path.Combine(fixture, "Alpha"));
+    File.WriteAllText(Path.Combine(fixture, "example.report.txt"), "sample");
+    File.WriteAllText(Path.Combine(fixture, "hidden.txt"), "hidden");
+    File.SetAttributes(Path.Combine(fixture, "hidden.txt"), FileAttributes.Hidden);
+    File.WriteAllText(Path.Combine(fixture, "system.txt"), "system");
+    File.SetAttributes(Path.Combine(fixture, "system.txt"), FileAttributes.System);
+    var snapshot = DirectoryReader.Read(fixture);
+    Check(snapshot.Entries.Count == 3, "Hidden and system files excluded");
+    Check(snapshot.Entries.Select(x => x.Name).SequenceEqual(new[] { "Alpha", "Beta", "example.report.txt" }), "Folders first and sorted; full extension retained");
+    Check(snapshot.Entries.Count(x => x.IsDirectory) == 2, "Middle pane can contain directories only");
+    Check(snapshot.Entries.Last().Length == 6, "File size metadata is correct");
+    bool cancelled = false;
+    try { DirectoryReader.Read(fixture, new CancellationToken(true)); } catch (OperationCanceledException) { cancelled = true; }
+    Check(cancelled, "Cancelled enumeration stops");
+    bool missing = false;
+    try { DirectoryReader.Read(Path.Combine(fixture, "missing")); } catch (DirectoryNotFoundException) { missing = true; }
+    Check(missing, "Unavailable folder reports error instead of fake empty result");
+    Directory.CreateDirectory(Path.Combine(fixture, "Alpha", "Nested"));
+    File.WriteAllText(Path.Combine(fixture, "Alpha", "nested.txt"), "nested");
+    var count = FolderCounter.Count(fixture);
+    Check(count.Folders == 3 && count.Files == 2 && !count.IsPartial, "Recursive folder count includes descendants but excludes hidden/system entries");
+    bool countCancelled = false;
+    try { FolderCounter.Count(fixture, new CancellationToken(true)); } catch (OperationCanceledException) { countCancelled = true; }
+    Check(countCancelled, "Recursive count supports cancellation");
+    Check(FolderCounter.Count(fixture, budget: TimeSpan.Zero).TimedOut, "Recursive count reports a partial result on its time budget");
+    Check(FolderCounter.Count(Path.Combine(fixture, "missing")).IsPartial, "Unreadable counting target is labelled incomplete");
+}
+finally
+{
+    // Only remove files created in this uniquely named fixture directory.
+    var resolved = Path.GetFullPath(fixture);
+    if (!resolved.StartsWith(Path.GetFullPath(Path.GetTempPath()), StringComparison.OrdinalIgnoreCase) || !Path.GetFileName(resolved).StartsWith("pathwise-check-", StringComparison.Ordinal)) throw new Exception("Unexpected fixture path");
+    foreach (var file in Directory.GetFiles(resolved)) File.SetAttributes(file, FileAttributes.Normal);
+    Directory.Delete(resolved, true);
+}
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt"], @"C:\target", false, false, false) == TransferAction.Move, "Same drive defaults to Move");
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt"], @"D:\target", false, false, false) == TransferAction.Copy, "Different drive defaults to Copy");
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt"], @"C:\target", true, false, false) == TransferAction.Copy, "Ctrl forces Copy");
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt"], @"D:\target", false, true, false) == TransferAction.Move, "Shift forces Move");
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt"], @"C:\target", false, false, true) == TransferAction.Link, "Alt creates Link");
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt"], @"C:\target", true, true, false) == TransferAction.Link, "Ctrl+Shift creates Link");
+Check(InteractionRules.ResolveTransfer([@"C:\target\source.txt"], @"c:\target\", false, false, false) == TransferAction.None, "Dropping into the existing parent is a no-op move");
+Check(InteractionRules.ResolveTransfer([@"C:\target\source.txt"], @"C:\target", true, false, false) == TransferAction.Copy, "Ctrl still copies inside the same directory");
+Check(InteractionRules.ResolveTransfer([@"C:\source.txt", @"D:\other.txt"], @"C:\target", false, false, false) == TransferAction.Copy, "Mixed source drives default to Copy");
+Check(InteractionRules.ResolveTransfer([@"\\server\share\source.txt"], @"\\server\share\target", false, false, false) == TransferAction.Move, "Same UNC share defaults to Move");
+Check(InteractionRules.ResolveTransfer([@"\\server\share\source.txt"], @"\\server\other\target", false, false, false) == TransferAction.Copy, "Different UNC shares default to Copy");
+Check(InteractionRules.IsInsideOrSame(@"C:\Data\Child", @"C:\Data") && !InteractionRules.IsInsideOrSame(@"C:\Database", @"C:\Data"), "Self-copy guard respects directory boundaries");
+Check(InteractionRules.IsRoot(@"C:\") && InteractionRules.IsRoot(@"\\server\share\") && !InteractionRules.IsRoot(@"C:\Folder"), "Drive and share roots are recognized for destructive-action protection");
+var sorting = new[] { new BrowserEntry("b.txt", @"C:\b.txt", false, 20, null, new DateTime(2026, 2, 2)), new BrowserEntry("c.bin", @"C:\c.bin", false, 3, null, new DateTime(2026, 1, 1)), new BrowserEntry("Folder", @"C:\Folder", true, null, null) };
+Check(InteractionRules.Sort(sorting, SortField.Kind, false).Select(e => e.Name).SequenceEqual(new[] { "Folder", "c.bin", "b.txt" }), "Type sorting retains folders first");
+Check(InteractionRules.Sort(sorting, SortField.Size, true).Select(e => e.Name).SequenceEqual(new[] { "Folder", "b.txt", "c.bin" }), "Size sorting uses numeric values, descending");
+Check(InteractionRules.Sort(sorting, SortField.Created, false).Select(e => e.Name).SequenceEqual(new[] { "Folder", "c.bin", "b.txt" }), "Creation date sorts chronologically");
+Check(InteractionRules.Sort(sorting.Append(new("..", @"C:\", true, null, null, IsParent: true)), SortField.Name, true)[0].IsParent, "Parent stays first regardless of sort direction");
+var summary = StatusSummary.Text(sorting, [sorting[0], sorting[1]]);
+Check(summary.Contains("23 B gesamt") && summary.Contains("2 Dateien ausgewählt") && summary.EndsWith("23 B"), "Status shows total and selected direct file sizes");
+Check(!StatusSummary.Text(sorting, []).Contains("ausgewählt") && StatusSummary.Text(sorting, []).Contains("23 B gesamt"), "Unselected status retains total file size without a selection count");
+Console.WriteLine($"{checks} checks passed.");
+if (args.Length == 1)
+{
+    // User-authorized read-only inspection: metadata only, no opening documents or executables.
+    var snapshot = DirectoryReader.Read(args[0]);
+    Check(snapshot.Entries.All(e => (File.GetAttributes(e.FullPath) & (FileAttributes.Hidden | FileAttributes.System)) == 0), "Authorized sample folder: hidden/system excluded");
+    Check(snapshot.Entries.Where(e => !e.IsDirectory).All(e => e.Name == Path.GetFileName(e.FullPath)), "Authorized sample folder: complete file names retained");
+    Console.WriteLine($"Sample folder: {snapshot.Entries.Count(e => e.IsDirectory)} folders; {snapshot.Entries.Count(e => !e.IsDirectory)} files; {snapshot.Entries.Where(e => !e.IsDirectory).Select(e => Path.GetExtension(e.Name).ToLowerInvariant()).Distinct().Count()} file extensions. No file contents read or changed.");
+}

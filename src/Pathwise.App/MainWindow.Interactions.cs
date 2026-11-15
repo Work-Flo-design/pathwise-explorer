@@ -1,0 +1,517 @@
+using System.Collections.Specialized;
+using System.Diagnostics;
+using System.IO;
+using System.IO.Compression;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using Pathwise.Core;
+
+namespace Pathwise.App;
+
+public partial class MainWindow
+{
+    private IReadOnlyList<BrowserEntry> rightEntries = Array.Empty<BrowserEntry>();
+    private SortField sortField;
+    private bool sortDescending;
+    private bool fileOperationBusy;
+    private FrameworkElement? activePane;
+    private Point dragStart;
+    private bool canStartDrag;
+    private bool dragInProgress;
+    private ListViewItem? deferredSelection;
+
+    private void InitializeInteractions()
+    {
+        SortPicker.SelectedIndex = (int)sortField;
+        SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        foreach (var pane in new FrameworkElement[] { Folders, Contents, Locations })
+        {
+            pane.AllowDrop = true;
+            pane.ContextMenu = new ContextMenu();
+            pane.ContextMenuOpening += Pane_ContextMenuOpening;
+            pane.PreviewMouseRightButtonDown += Pane_RightClick;
+            pane.PreviewMouseLeftButtonDown += Pane_MouseDown;
+            pane.PreviewMouseLeftButtonUp += Pane_MouseUp;
+            pane.PreviewMouseMove += Pane_MouseMove;
+            pane.PreviewKeyDown += Pane_ActionKey;
+            pane.DragOver += Pane_DragOver;
+            pane.Drop += Pane_Drop;
+            pane.GotKeyboardFocus += (_, _) => activePane = pane;
+        }
+        activePane = Contents;
+        Contents.SelectionChanged += (_, _) => UpdateSummary();
+        Folders.MouseMove += FolderHover_Move;
+        Folders.MouseLeave += (_, _) => CancelFolderHover();
+        InitializeColumnMetrics();
+    }
+
+    private void ApplySort()
+    {
+        var selected = Contents.SelectedItems.OfType<BrowserEntry>().Select(x => x.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Contents.ItemsSource = InteractionRules.Sort(rightEntries, sortField, sortDescending);
+        foreach (var entry in Contents.Items.OfType<BrowserEntry>().Where(e => selected.Contains(e.FullPath))) Contents.SelectedItems.Add(entry);
+    }
+    private void Sort_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (SortPicker.SelectedIndex < 0) return;
+        sortField = (SortField)SortPicker.SelectedIndex;
+        if (ready) ApplySort();
+    }
+    private void SortDirection_Click(object sender, RoutedEventArgs e)
+    {
+        sortDescending = !sortDescending;
+        SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        ApplySort();
+    }
+    private void Column_Click(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not GridViewColumnHeader { Column: not null } header) return;
+        var field = (header.Column.Header as string) switch { "Typ" => SortField.Kind, "Grösse" => SortField.Size, "Erstellt" => SortField.Created, "Geändert" => SortField.Modified, _ => SortField.Name };
+        if (sortField == field) sortDescending = !sortDescending;
+        else { sortField = field; sortDescending = false; }
+        SortPicker.SelectedIndex = (int)sortField;
+        SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        ApplySort();
+    }
+
+    private BrowserEntry[] SelectedEntries(FrameworkElement pane)
+    {
+        if (pane is ListView list) return list.SelectedItems.OfType<BrowserEntry>().Where(e => !e.IsParent).ToArray();
+        if (pane == Locations && Locations.SelectedItem is TreeViewItem { Tag: string path } node && !path.StartsWith('@')) return [new((string)node.Header, path, true, null, null)];
+        return [];
+    }
+    private static T? ClosestContainer<T>(DependencyObject? source) where T : DependencyObject
+    {
+        for (var node = source; node != null; node = node is Visual or Visual3D ? VisualTreeHelper.GetParent(node) : node is FrameworkContentElement content ? content.Parent : LogicalTreeHelper.GetParent(node))
+            if (node is T match) return match;
+        return null;
+    }
+    private string? ContainerPath(FrameworkElement pane) => pane == Contents ? rightPath : pane == Folders ? history.Current : Locations.SelectedItem is TreeViewItem { Tag: string path } && !path.StartsWith('@') ? path : null;
+    private void Pane_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        activePane = (FrameworkElement)sender;
+        if (sender is ListView list)
+        {
+            var item = ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) as ListViewItem;
+            if (item == null) list.UnselectAll();
+            else if (!item.IsSelected) { list.UnselectAll(); item.IsSelected = true; }
+        }
+        else if (sender == Locations && ClosestContainer<TreeViewItem>(e.OriginalSource as DependencyObject) is { } node) node.IsSelected = true;
+    }
+    private void Pane_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        var pane = (FrameworkElement)sender;
+        pane.ContextMenu = BuildContextMenu(pane, pane.ContextMenu);
+    }
+    private ContextMenu BuildContextMenu(FrameworkElement pane, ContextMenu? existing = null)
+    {
+        var selected = SelectedEntries(pane);
+        var destination = selected is [{ IsDirectory: true } folder] ? folder.FullPath : ContainerPath(pane);
+        var menu = existing ?? new ContextMenu();
+        menu.Items.Clear();
+        void Add(string label, string command, bool enabled)
+        {
+            var item = new MenuItem { Header = label, IsEnabled = enabled && !fileOperationBusy };
+            item.Click += async (_, _) => await ExecuteCommandAsync(command, selected, destination);
+            menu.Items.Add(item);
+        }
+        bool any = selected.Length > 0;
+        bool one = selected.Length == 1;
+        bool mutable = any && selected.All(x => !InteractionRules.IsRoot(x.FullPath));
+        Add("Öffnen", "open", any);
+        Add("Öffnen mit …", "openwith", one && !selected[0].IsDirectory);
+        menu.Items.Add(new Separator());
+        Add("Ausschneiden", "cut", mutable); Add("Kopieren", "copy", mutable);
+        Add("Einfügen", "paste", destination != null && HasClipboardFiles());
+        Add("Löschen", "delete", mutable); Add("Umbenennen", "rename", one && mutable);
+        Add("Neuer Ordner …", "new", destination != null);
+        menu.Items.Add(new Separator());
+        Add("Als ZIP komprimieren …", "zip", mutable);
+        Add("Pfad kopieren", "path", any);
+        Add("Eigenschaften", "properties", one);
+        if (one && Path.GetExtension(selected[0].Name).Equals(".exe", StringComparison.OrdinalIgnoreCase)) Add("Als Administrator ausführen", "admin", true);
+        return menu;
+    }
+    private static bool HasClipboardFiles()
+    {
+        try { return Clipboard.ContainsFileDropList(); }
+        catch (System.Runtime.InteropServices.ExternalException) { return false; }
+    }
+
+    private async void Toolbar_Action(object sender, RoutedEventArgs e)
+    {
+        var pane = activePane ?? Contents;
+        await ExecuteCommandAsync((string)((Button)sender).Tag, SelectedEntries(pane), ContainerPath(pane));
+    }
+    private async void Pane_ActionKey(object sender, KeyEventArgs e)
+    {
+        string? command = null;
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (Keyboard.Modifiers == ModifierKeys.Control) command = key switch { Key.C => "copy", Key.X => "cut", Key.V => "paste", _ => null };
+        else if (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.N) command = "new";
+        else if (key == Key.Delete) command = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? "delete-permanent" : "delete";
+        else if (key == Key.F2) command = "rename";
+        else if (key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Alt) command = "properties";
+        if (command == null) return;
+        e.Handled = true;
+        var pane = (FrameworkElement)sender;
+        await ExecuteCommandAsync(command, SelectedEntries(pane), ContainerPath(pane));
+    }
+
+    private async Task ExecuteCommandAsync(string command, BrowserEntry[] selected, string? destination)
+    {
+        if (IsLoadingView) { Status.Text = "Bitte warten, der Ordnerinhalt wird geladen."; return; }
+        if (fileOperationBusy) { Status.Text = "Eine Dateiaktion läuft bereits."; return; }
+        try
+        {
+            var owner = new WindowInteropHelper(this).Handle;
+            switch (command)
+            {
+                case "open": foreach (var entry in selected) await OpenEntryAsync(entry); break;
+                case "openwith": if (selected.Length == 1) ShellActions.OpenWith(selected[0].FullPath, owner); break;
+                case "properties": if (selected.Length == 1) ShellActions.Properties(selected[0].FullPath, owner); break;
+                case "admin": if (selected.Length == 1) Process.Start(new ProcessStartInfo(selected[0].FullPath) { UseShellExecute = true, Verb = "runas" }); break;
+                case "path": if (selected.Length > 0) Clipboard.SetText(string.Join(Environment.NewLine, selected.Select(x => x.FullPath))); break;
+                case "copy": case "cut":
+                    if (selected.Length == 0) break;
+                    var data = new DataObject();
+                    var paths = new StringCollection(); paths.AddRange(selected.Select(x => x.FullPath).ToArray());
+                    data.SetFileDropList(paths);
+                    data.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(command == "cut" ? 2 : 1)));
+                    Clipboard.SetDataObject(data, true);
+                    Status.Text = command == "cut" ? "Auswahl zum Verschieben vorgemerkt." : "Auswahl kopiert.";
+                    break;
+                case "paste":
+                    if (destination == null || !Clipboard.ContainsFileDropList()) break;
+                    var clipboard = Clipboard.GetDataObject();
+                    var sources = Clipboard.GetFileDropList().Cast<string>().ToArray();
+                    var effect = clipboard?.GetData("Preferred DropEffect") as MemoryStream;
+                    bool cut = effect != null && effect.Length >= 4 && BitConverter.ToInt32(effect.ToArray()) == 2;
+                    bool pasted = await TransferAsync(sources, destination, cut ? TransferAction.Move : TransferAction.Copy);
+                    if (pasted && clipboard != null) SetTransferOutcome(clipboard, cut ? TransferAction.Move : TransferAction.Copy, true);
+                    if (pasted && cut && Clipboard.ContainsFileDropList() && Clipboard.GetFileDropList().Cast<string>().SequenceEqual(sources, StringComparer.OrdinalIgnoreCase)) Clipboard.Clear();
+                    break;
+                case "new":
+                    if (destination == null) break;
+                    var name = AskName("Neuer Ordner", "Ordnername", "Neuer Ordner");
+                    if (name != null) await RunFileOperation(() => ShellActions.NewFolderAsync(destination, name, owner), [destination]);
+                    break;
+                case "rename":
+                    if (selected.Length != 1) break;
+                    var newName = AskName("Umbenennen", "Name inklusive Dateiendung", selected[0].Name);
+                    if (newName != null && newName != selected[0].Name)
+                    {
+                        var source = selected[0].FullPath;
+                        var parent = Path.GetDirectoryName(source)!;
+                        await RunFileOperation(() => ShellActions.RenameAsync(source, newName, owner), [parent], source.Equals(history.Current, StringComparison.OrdinalIgnoreCase) ? Path.Combine(parent, newName) : null);
+                    }
+                    break;
+                case "delete": case "delete-permanent":
+                    if (selected.Length == 0) break;
+                    bool permanent = command == "delete-permanent";
+                    var prompt = permanent ? "Die Auswahl endgültig löschen? Dies kann nicht über den Papierkorb rückgängig gemacht werden." : "Die Auswahl in den Papierkorb verschieben? Falls das am Speicherort nicht möglich ist, fragt Windows vor endgültigem Löschen nach.";
+                    if (MessageBox.Show(this, $"{selected.Length} Element(e)\n\n{prompt}", "Löschen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) break;
+                    string? fallback = selected.Any(x => x.FullPath.Equals(history.Current, StringComparison.OrdinalIgnoreCase)) ? Path.GetDirectoryName(history.Current!) : null;
+                    await RunFileOperation(() => ShellActions.DeleteAsync(selected.Select(x => x.FullPath).ToArray(), permanent, owner), selected.Select(x => Path.GetDirectoryName(x.FullPath)!), fallback);
+                    break;
+                case "zip":
+                    if (selected.Length == 0) break;
+                    var archiveParent = Path.GetDirectoryName(selected[0].FullPath)!;
+                    var zipName = AskName("Als ZIP komprimieren", "Archivname", selected.Length == 1 ? selected[0].Name + ".zip" : "Archiv.zip");
+                    if (zipName == null) break;
+                    if (!zipName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) zipName += ".zip";
+                    var archivePath = Path.Combine(archiveParent, zipName);
+                    await RunFileOperation(async () => { await Task.Run(() => CreateArchive(selected, archivePath)); return true; }, [archiveParent]);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.ExternalException or NotSupportedException or System.Security.SecurityException)
+        {
+            Status.Text = "Aktion nicht abgeschlossen: " + ex.Message;
+            MessageBox.Show(this, ex.Message, "Dateiaktion nicht abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private string? AskName(string title, string caption, string initial)
+    {
+        var dialog = new Window { Title = title, Owner = this, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var panel = new StackPanel { Margin = new Thickness(20) };
+        var input = new TextBox { Text = initial, Margin = new Thickness(0, 8, 0, 16) };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        var cancel = new Button { Content = "Abbrechen", IsCancel = true };
+        var ok = new Button { Content = "OK", IsDefault = true };
+        ok.Click += (_, _) =>
+        {
+            string name = input.Text.Trim();
+            if (name.Length == 0 || name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.EndsWith('.') || name.EndsWith(' ')) { MessageBox.Show(dialog, "Bitte einen gültigen Namen ohne Pfad eingeben."); return; }
+            dialog.DialogResult = true;
+        };
+        buttons.Children.Add(cancel); buttons.Children.Add(ok);
+        panel.Children.Add(new TextBlock { Text = caption }); panel.Children.Add(input); panel.Children.Add(buttons); dialog.Content = panel;
+        dialog.Loaded += (_, _) => { input.Focus(); input.SelectAll(); };
+        return dialog.ShowDialog() == true ? input.Text.Trim() : null;
+    }
+
+    private async Task<bool> RunFileOperation(Func<Task<bool>> action, IEnumerable<string> changedParents, string? navigateAfter = null)
+    {
+        if (fileOperationBusy) return false;
+        fileOperationBusy = true;
+        Status.Text = "Dateiaktion wird ausgeführt …";
+        try
+        {
+            bool complete = await action();
+            await RefreshTreeParentsAsync(changedParents.ToHashSet(StringComparer.OrdinalIgnoreCase));
+            if (navigateAfter != null && complete) await NavigateAsync(navigateAfter); else await RefreshAsync();
+            Status.Text = complete ? "Dateiaktion abgeschlossen." : "Dateiaktion abgebrochen oder nur teilweise ausgeführt. Ansicht aktualisiert.";
+            return complete;
+        }
+        catch { await RefreshAsync(); throw; }
+        finally { fileOperationBusy = false; }
+    }
+    private async Task RefreshTreeParentsAsync(HashSet<string> paths)
+    {
+        var nodes = new List<TreeViewItem>();
+        void Collect(TreeViewItem node)
+        {
+            nodes.Add(node);
+            foreach (var child in node.Items.OfType<TreeViewItem>().ToArray()) Collect(child);
+        }
+        foreach (var node in Locations.Items.OfType<TreeViewItem>().ToArray()) Collect(node);
+        foreach (var node in nodes)
+        {
+            if (node.Tag is not string path || !paths.Any(p => InteractionRules.SamePath(p, path)) || loadingNodes.Contains(node)) continue;
+            try
+            {
+                if (!node.IsExpanded)
+                {
+                    node.Items.Clear();
+                    node.Items.Add(new TreeViewItem { Header = "Wird geladen …", Tag = "@placeholder" });
+                    continue;
+                }
+                var snapshot = await Task.Run(() => DirectoryReader.Read(path));
+                if (closing) return;
+                var existing = node.Items.OfType<TreeViewItem>().Where(c => c.Tag is string value && !value.StartsWith('@')).ToDictionary(c => (string)c.Tag, StringComparer.OrdinalIgnoreCase);
+                var desired = snapshot.Entries.Where(e => e.IsDirectory).Select(e => existing.TryGetValue(e.FullPath, out var child) ? child : CreateNode(e.Name, e.FullPath)).ToArray();
+                suppressTreeSelection = true;
+                try
+                {
+                    foreach (var obsolete in node.Items.OfType<TreeViewItem>().Where(c => !desired.Contains(c)).ToArray()) node.Items.Remove(obsolete);
+                    for (int index = 0; index < desired.Length; index++)
+                    {
+                        var child = desired[index];
+                        if (index < node.Items.Count && ReferenceEquals(node.Items[index], child)) continue;
+                        bool selected = child.IsSelected;
+                        node.Items.Remove(child);
+                        node.Items.Insert(index, child);
+                        if (selected) child.IsSelected = true;
+                    }
+                }
+                finally { suppressTreeSelection = false; }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { Status.Text = "Baum konnte nicht vollständig aktualisiert werden: " + ex.Message; }
+        }
+    }
+    private async Task<bool> TransferAsync(string[] sources, string destination, TransferAction action)
+    {
+        if (IsLoadingView || action == TransferAction.None || sources.Length == 0) return false;
+        if (!Path.IsPathFullyQualified(destination) || sources.Any(p => !Path.IsPathFullyQualified(p))) throw new IOException("Für Dateiaktionen sind vollständige Dateipfade erforderlich.");
+        if (action == TransferAction.Move && sources.All(p => InteractionRules.SamePath(Path.GetDirectoryName(p), destination))) { Status.Text = "Die Auswahl befindet sich bereits in diesem Ordner."; return true; }
+        nint owner = new WindowInteropHelper(this).Handle;
+        return await RunFileOperation(() => ShellActions.TransferAsync(sources, destination, action, owner), sources.Select(p => Path.GetDirectoryName(p)!).Append(destination));
+    }
+
+    private static void CreateArchive(BrowserEntry[] entries, string destination)
+    {
+        if (entries.Any(e => InteractionRules.IsRoot(e.FullPath))) throw new IOException("Bitte einzelne Ordner oder Dateien statt einer ganzen Laufwerkswurzel archivieren.");
+        var temporary = Path.Combine(Path.GetDirectoryName(destination)!, ".pathwise-" + Guid.NewGuid().ToString("N") + ".zip");
+        try
+        {
+            using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write))
+            using (var archive = new ZipArchive(output, ZipArchiveMode.Create))
+            {
+                void Add(string path, string name, int depth)
+                {
+                    if (depth > 128) throw new IOException("Die Ordnerstruktur ist für dieses Archiv zu tief.");
+                    var attributes = File.GetAttributes(path);
+                    if ((attributes & FileAttributes.Directory) != 0)
+                    {
+                        if ((attributes & FileAttributes.ReparsePoint) != 0) throw new NotSupportedException("Verknüpfte Verzeichnisse und Cloud-Ordner mit Umleitung werden noch nicht rekursiv archiviert.");
+                        archive.CreateEntry(name + "/");
+                        foreach (var child in Directory.EnumerateFileSystemEntries(path)) Add(child, name + "/" + Path.GetFileName(child), depth + 1);
+                    }
+                    else archive.CreateEntryFromFile(path, name, CompressionLevel.Optimal);
+                }
+                foreach (var entry in entries) Add(entry.FullPath, entry.Name, 0);
+            }
+            File.Move(temporary, destination, false);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    private async void Pane_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        activePane = (FrameworkElement)sender;
+        dragStart = e.GetPosition(activePane);
+        canStartDrag = true;
+        deferredSelection = null;
+        sourceDragCandidate = sender == Locations ? ClosestContainer<TreeViewItem>(e.OriginalSource as DependencyObject) : null;
+        if (!CanStartFileDrag(e.OriginalSource as DependencyObject))
+        {
+            canStartDrag = false;
+            sourceDragCandidate = null;
+            return;
+        }
+        if (sender == Folders)
+        {
+            CancelFolderHover();
+            if (ClosestContainer<ListViewItem>(e.OriginalSource as DependencyObject)?.DataContext is BrowserEntry { IsParent: true })
+            {
+                e.Handled = true;
+                canStartDrag = false;
+                await ParentMouseActivationAsync(e.ClickCount);
+                return;
+            }
+        }
+        if (sender == Contents && ClosestContainer<ListViewItem>(e.OriginalSource as DependencyObject) == null)
+        {
+            e.Handled = true;
+            canStartDrag = false;
+            Contents.UnselectAll();
+            return;
+        }
+        if (sender == Folders && ClosestContainer<ListViewItem>(e.OriginalSource as DependencyObject) == null && ClosestContainer<ScrollBar>(e.OriginalSource as DependencyObject) == null && ClosestContainer<Thumb>(e.OriginalSource as DependencyObject) == null)
+        {
+            e.Handled = true;
+            canStartDrag = false;
+            await ClearFolderPreviewAsync();
+            return;
+        }
+        if (sender is ListView list && ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) is ListViewItem item && item.IsSelected && list.SelectedItems.Count > 1 && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            deferredSelection = item;
+            list.Focus();
+            e.Handled = true;
+        }
+    }
+    private static bool CanStartFileDrag(DependencyObject? original) => ClosestContainer<GridViewColumnHeader>(original) == null && ClosestContainer<Thumb>(original) == null && ClosestContainer<ScrollBar>(original) == null && ClosestContainer<ToggleButton>(original) == null;
+    private Task ParentMouseActivationAsync(int clicks) => clicks >= 2 ? NavigateUpAsync() : Task.CompletedTask;
+    private async Task ClearFolderPreviewAsync()
+    {
+        Folders.UnselectAll();
+        var current = history.Current;
+        await LoadRightAsync(new BrowserEntry(current == null ? "Favoriten" : DisplayName(current), current ?? "@favorites", true, null, null));
+    }
+    private void Pane_MouseUp(object sender, MouseButtonEventArgs e)
+    {
+        canStartDrag = false;
+        if (deferredSelection != null && !dragInProgress && sender is ListView list) { list.UnselectAll(); deferredSelection.IsSelected = true; }
+        deferredSelection = null;
+    }
+    private async void Pane_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!canStartDrag || dragInProgress || fileOperationBusy || e.LeftButton != MouseButtonState.Pressed) return;
+        var pane = (FrameworkElement)sender;
+        var position = e.GetPosition(pane);
+        if (Math.Abs(position.X - dragStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(position.Y - dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+        canStartDrag = false;
+        if (pane == Locations)
+        {
+            if (sourceDragCandidate is not { } root || !sourceKeys.TryGetValue(root, out var key) || !Locations.Items.Contains(root)) return;
+            dragInProgress = true;
+            try { DragDrop.DoDragDrop(Locations, new DataObject(SourceFormat, sourceDragSession + "\n" + key), DragDropEffects.Move); }
+            finally { dragInProgress = false; sourceDragCandidate = null; }
+            return;
+        }
+        var selected = SelectedEntries(pane);
+        if (selected.Length == 0) return;
+        dragInProgress = true;
+        deferredSelection = null;
+        try
+        {
+            var data = new DataObject(DataFormats.FileDrop, selected.Select(x => x.FullPath).ToArray());
+            int before = refreshVersion;
+            DragDrop.DoDragDrop(pane, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+            if (before == refreshVersion) await RefreshAsync();
+        }
+        catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.COMException) { Status.Text = "Drag-and-drop nicht abgeschlossen: " + ex.Message; }
+        finally { dragInProgress = false; }
+    }
+    private string? DropDestination(FrameworkElement pane, DependencyObject? original)
+    {
+        if (pane == Locations) return null; // navigation sources never receive file drops
+        if (pane is ListView list && ItemsControl.ContainerFromElement(list, original) is ListViewItem { DataContext: BrowserEntry entry }) return entry.IsDirectory && !entry.FullPath.StartsWith('@') ? entry.FullPath : null;
+        return pane == Locations ? null : ContainerPath(pane);
+    }
+    private (string[] Sources, string? Destination, TransferAction Action, DragDropEffects Effect) DropInfo(FrameworkElement pane, DragEventArgs e)
+    {
+        var sources = e.Data.GetData(DataFormats.FileDrop) as string[] ?? [];
+        var destination = DropDestination(pane, e.OriginalSource as DependencyObject);
+        var action = fileOperationBusy || IsLoadingView ? TransferAction.None : InteractionRules.ResolveTransfer(sources, destination, e.KeyStates.HasFlag(DragDropKeyStates.ControlKey), e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey), e.KeyStates.HasFlag(DragDropKeyStates.AltKey));
+        if (action == TransferAction.Move && destination != null && sources.All(p => InteractionRules.SamePath(Path.GetDirectoryName(p), destination))) action = TransferAction.None;
+        var effect = action switch { TransferAction.Copy => DragDropEffects.Copy, TransferAction.Move => DragDropEffects.Move, TransferAction.Link => DragDropEffects.Link, _ => DragDropEffects.None };
+        if ((effect & e.AllowedEffects) == 0) { effect = DragDropEffects.None; action = TransferAction.None; }
+        return (sources, destination, action, effect);
+    }
+    private void Pane_DragOver(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (sender == Locations) { SourceDragOver(e); return; }
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) { e.Effects = DragDropEffects.None; return; }
+        try
+        {
+            var info = DropInfo((FrameworkElement)sender, e);
+            e.Effects = info.Effect;
+            if (info.Destination != null && info.Action != TransferAction.None) Status.Text = (info.Action == TransferAction.Copy ? "Kopieren nach " : info.Action == TransferAction.Move ? "Verschieben nach " : "Verknüpfung in ") + info.Destination;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException or System.Security.SecurityException) { e.Effects = DragDropEffects.None; }
+    }
+    private static void SetTransferOutcome(IDataObject data, TransferAction action, bool pasted = false)
+    {
+        int logical = action == TransferAction.Copy ? 1 : action == TransferAction.Move ? 2 : action == TransferAction.Link ? 4 : 0;
+        try
+        {
+            // Native IFileOperation already removes the source on a move. Tell external
+            // sources not to delete it again (optimized Shell move protocol).
+            data.SetData("Performed DropEffect", new MemoryStream(BitConverter.GetBytes(action == TransferAction.Move ? 0 : logical)));
+            data.SetData("Logical Performed DropEffect", new MemoryStream(BitConverter.GetBytes(logical)));
+            if (pasted) data.SetData("Paste Succeeded", new MemoryStream(BitConverter.GetBytes(logical)));
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.ExternalException or NotSupportedException) { /* Some external sources expose read-only data objects. */ }
+    }
+    private void Pane_Drop(object sender, DragEventArgs e)
+    {
+        e.Handled = true;
+        if (sender == Locations) { SourceDrop(e); return; }
+        try
+        {
+            var info = DropInfo((FrameworkElement)sender, e);
+            e.Effects = DragDropEffects.None;
+            if (info.Destination == null || info.Action == TransferAction.None) return;
+            // Keep OLE Drop alive until the native operation is complete. A nested
+            // dispatcher frame still allows progress, cancellation and repainting.
+            var transfer = TransferAsync(info.Sources, info.Destination, info.Action);
+            if (!transfer.IsCompleted)
+            {
+                var frame = new System.Windows.Threading.DispatcherFrame();
+                transfer.GetAwaiter().OnCompleted(() => Dispatcher.BeginInvoke(() => frame.Continue = false));
+                System.Windows.Threading.Dispatcher.PushFrame(frame);
+            }
+            if (transfer.GetAwaiter().GetResult())
+            {
+                SetTransferOutcome(e.Data, info.Action);
+                e.Effects = info.Action == TransferAction.Move ? DragDropEffects.None : info.Effect;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
+        {
+            e.Effects = DragDropEffects.None;
+            Status.Text = "Drag-and-drop nicht abgeschlossen: " + ex.Message;
+            MessageBox.Show(this, ex.Message, "Dateiaktion nicht abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+}
