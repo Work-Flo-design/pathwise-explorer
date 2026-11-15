@@ -1,4 +1,18 @@
-# Aktueller Stand 0.5.0 – Gemeinsamer Windows-Schnellzugriff (15.11.2026)
+# Aktueller Stand 0.5.1 – Papierkorb-Korrektur (15.11.2026)
+
+Nutzer meldet: Beim Ansetzen einer Ziehaktion auf den Papierkorb öffnet bereits der native Papierkorb; Umordnen dadurch nicht möglich. Beschlossene Umsetzung anhand der vom Nutzer genannten Alternativen: Öffnen erst per Doppelklick. Ein einfacher Klick markiert den Eintrag, Drag-and-drop ordnet ihn wie andere Hauptquellen um, Loslassen öffnet kein Fenster. Enter und Kontextmenü-Öffnen bleiben erhalten.
+
+Ursache waren der Öffnungsaufruf in Location_Selected und der besondere MouseDown-Zweig für einen bereits markierten Papierkorb, der canStartDrag ausschaltete. Beide Öffnungspfade entfernt. MouseDoubleClick öffnet nur beim linken Mausknopf am Papierkorb-Eintrag und nicht während eines laufenden Drags. Frühere Unterdrückungsvariable für Rechtsklick ist nicht mehr nötig. Tooltip/Status erklären die Bedienung. Ansicht und Navigation bleiben erhalten.
+
+Verifikation: Release-Build 0 Warnungen/0 Fehler. 35 Kern- und 108 WPF-/Integrationsprüfungen erfolgreich (143), Lauf mit --self-test --test-recycle-bin-open. Neue Regressionen prüfen ausbleibendes Öffnen bei Auswahl und MouseDown, aktiven Quell-Dragkandidaten bei bereits ausgewähltem Papierkorb, Umordnen ohne Öffnen, MouseUp ohne Öffnen, Doppelklick, wiederholtes Öffnen, Enter und Kontextmenü. Test-Quellenreihenfolge danach wiederhergestellt. Native Papierkorböffnung erneut erfolgreich. Keine Papierkorbeinträge verändert und kein Papierkorb geleert. Physische Mausführung beim Ziehen soll der Nutzer noch bestätigen. Die separaten realen Schnellzugriff-Pin-/Unpin-Tests von 0.5.0 wurden nicht wiederholt; deren UI-Regressionen sind im Testlauf enthalten.
+
+Lokales Nutzer-Testarchiv zusätzlich in .gitignore ausgeschlossen; weder geöffnet noch verändert oder in Auslieferung/Commit übernommen.
+
+Diese Version gehört zur freigegebenen 0.5.x-Etappe. **0.6.0 nicht beginnen, bis der Nutzer die aktuelle Version getestet und die Fortsetzung ausdrücklich freigegeben hat.**
+
+---
+
+# Vorheriger Stand 0.5.0 – Gemeinsamer Windows-Schnellzugriff (15.11.2026)
 
 Nutzer hat Papierkorb 0.4.0 erfolgreich getestet und 0.5.0 freigegeben. Ausschließlich Schnellzugriff implementiert. **0.6.0 bleibt bis zum Nutzertest von 0.5.0 und ausdrücklicher Fortsetzungsfreigabe zurückgestellt.**
 

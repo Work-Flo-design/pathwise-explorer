@@ -2,7 +2,17 @@
 
 Kostenloser, künftig quelloffener Datei-Explorer für Windows 11 mit drei Bereichen.
 
-## Stand 0.5.0 – Gemeinsamer Windows-Schnellzugriff
+## Stand 0.5.1 – Papierkorb umordnen ohne Öffnen
+
+Ein einfacher Klick auf „Papierkorb“ markiert den Eintrag. Mit gedrückter linker Maustaste lässt er sich in der Quellenliste umordnen; das Loslassen öffnet kein Fenster. Öffnen erfolgt erst per **Doppelklick**, **Enter** oder **„Öffnen“ im Kontextmenü**. Mitte/rechts behalten ihren bisherigen Ordnerinhalt.
+
+Korrigiert wurde das vorzeitige Öffnen bereits beim Auswählen bzw. Drücken auf den Eintrag, das den Beginn einer Ziehaktion verhinderte.
+
+Release-Build ohne Warnungen/Fehler; **35 Kern- und 108 WPF-/Integrationsprüfungen bestanden (143)**. Geprüft wurden Auswahl, MouseDown/Up, Umordnungsfunktion, Doppelklick, Enter, Kontextmenü und der echte Windows-Papierkorb-Aufruf. Vorhandene Papierkorbinhalte bleiben unverändert. Die zusätzlichen nativen Schnellzugriff-Anheftungstests von 0.5.0 wurden für diese Papierkorbkorrektur nicht erneut aktiviert.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. 0.6.0 bleibt bis zum Nutzertest der aktuellen 0.5.x-Version und ausdrücklicher Freigabe zurückgestellt.
+
+## Vorheriger Stand 0.5.0 – Gemeinsamer Windows-Schnellzugriff
 
 Die bisherigen fest vorgegebenen Favoriten sind vollständig durch den **Windows-Schnellzugriff** ersetzt. PathWise zeigt nur tatsächlich angeheftete Dateisystemordner an. Häufig/zuletzt verwendete Einträge werden nicht als Anheftungen übernommen. Die üblichen Benutzerordner bleiben zusätzlich unter „Dieser PC“ erreichbar; im Schnellzugriff erscheinen sie nur bei tatsächlicher Windows-Anheftung.
 

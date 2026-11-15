@@ -17,3 +17,5 @@ outputs/
 *.pfx
 *.p12
 /Test-Ordner
+
+/Test-Ordner.zip

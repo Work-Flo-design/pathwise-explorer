@@ -212,7 +212,7 @@ public partial class MainWindow : Window
         if (path == RecycleBinTag)
         {
             recycleBinPreviousSelection = e.OldValue as TreeViewItem;
-            if (!suppressRecycleBinOpen) await OpenRecycleBinAsync();
+            Status.Text = "Papierkorb: Doppelklick oder Enter öffnet das Windows-Fenster. Ziehen ändert die Reihenfolge.";
             return;
         }
         if (path == "@favorites")

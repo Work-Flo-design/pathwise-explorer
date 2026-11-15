@@ -147,3 +147,11 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Gemeinsamer Windows-Schnellzugriff in 0.5.0 umgesetzt; feste PathWise-Favoriten entfernt. Startansicht und Button heißen entsprechend „Schnellzugriff“.
 - Anheften/Lösen eines einzelnen Ordners verwendet Windows-Anheftungen; Änderungen aus Windows werden per Aktivierung, F5 und periodischem Abgleich im aktiven Fenster übernommen.
 - 0.6.0 ausdrücklich noch nicht beginnen: erst nach Nutzertest von 0.5.0 und Freigabe fortsetzen. Diese Anweisung ersetzt die frühere Warteschranke vor 0.5.0.
+
+
+## Papierkorb-Bedienung korrigiert in 0.5.1 (15.11.2026)
+
+- Einfachklick markiert den Papierkorb, ohne ihn zu öffnen.
+- Ziehen mit gedrückter linker Maustaste ändert ausschließlich die Reihenfolge der Hauptquellen. Auch beim Loslassen kein Papierkorbfenster öffnen.
+- Doppelklick, Enter oder Kontextmenü „Öffnen“ öffnen den nativen Windows-Papierkorb.
+- Diese Vorgabe ersetzt das zuvor implementierte Öffnen bei Einzelklick. 0.6.0 bleibt bis zum Test der aktuellen 0.5.x-Version und Freigabe zurückgestellt.

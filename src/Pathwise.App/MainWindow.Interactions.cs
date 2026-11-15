@@ -101,12 +101,7 @@ public partial class MainWindow
             if (item == null) list.UnselectAll();
             else if (!item.IsSelected) { list.UnselectAll(); item.IsSelected = true; }
         }
-        else if (sender == Locations && ClosestContainer<TreeViewItem>(e.OriginalSource as DependencyObject) is { } node)
-        {
-            suppressRecycleBinOpen = true;
-            try { node.IsSelected = true; }
-            finally { suppressRecycleBinOpen = false; }
-        }
+        else if (sender == Locations && ClosestContainer<TreeViewItem>(e.OriginalSource as DependencyObject) is { } node) node.IsSelected = true;
     }
     private void Pane_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
@@ -386,13 +381,6 @@ public partial class MainWindow
         {
             canStartDrag = false;
             sourceDragCandidate = null;
-            return;
-        }
-        if (sender == Locations && ClosestContainer<TreeViewItem>(e.OriginalSource as DependencyObject) is { IsSelected: true, Tag: RecycleBinTag })
-        {
-            e.Handled = true;
-            canStartDrag = false;
-            await OpenRecycleBinAsync();
             return;
         }
         if (sender == Folders)

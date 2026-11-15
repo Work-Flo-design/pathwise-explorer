@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace Pathwise.App;
 
@@ -19,28 +20,49 @@ public partial class MainWindow
         var middle = Folders.ItemsSource;
         var right = Contents.ItemsSource;
         var opener = recycleBinOpener;
+        var oldOrder = sourceOrder;
+        var sources = Locations.Items.OfType<TreeViewItem>().Where(sourceKeys.ContainsKey).ToArray();
+        int index = Array.IndexOf(sources, bin);
+        var neighbor = sources[index > 0 ? index - 1 : index + 1];
+        bool originallyAfter = index > 0;
         int opens = 0;
+        void MouseEvent(RoutedEvent routedEvent) => bin.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = routedEvent, Source = bin });
         try
         {
             recycleBinOpener = _ => { opens++; return Task.CompletedTask; };
             bin.IsSelected = true;
-            check(opens == 1 && ReferenceEquals(Locations.SelectedItem, previous) && history.Current == fixture && ReferenceEquals(middle, Folders.ItemsSource) && ReferenceEquals(right, Contents.ItemsSource), "Recycle Bin selection dispatches a native-window request without changing panes or navigation");
+            check(opens == 0 && ReferenceEquals(Locations.SelectedItem, bin) && history.Current == fixture && ReferenceEquals(middle, Folders.ItemsSource) && ReferenceEquals(right, Contents.ItemsSource), "Single Recycle Bin selection leaves the native window closed and preserves both panes");
+            MouseEvent(Mouse.PreviewMouseDownEvent);
+            check(opens == 0 && canStartDrag && ReferenceEquals(sourceDragCandidate, bin), "Pressing an already selected Recycle Bin permits source dragging without opening");
+            check(ReorderSource(bin, neighbor, !originallyAfter) && opens == 0 && ReferenceEquals(Locations.SelectedItem, bin) && history.Current == fixture, "Reordering the selected Recycle Bin does not open a window or navigate");
+            MouseEvent(Mouse.PreviewMouseUpEvent);
+            check(opens == 0 && !canStartDrag, "Releasing the mouse after Recycle Bin reorder does not open the native window");
+            MouseEvent(Control.MouseDoubleClickEvent);
+            check(opens == 1 && ReferenceEquals(Locations.SelectedItem, previous), "Double-click opens the Recycle Bin and restores previous selection");
             bin.IsSelected = true;
-            check(opens == 2, "Recycle Bin can be activated repeatedly");
-            suppressRecycleBinOpen = true;
-            try { bin.IsSelected = true; } finally { suppressRecycleBinOpen = false; }
+            MouseEvent(Control.MouseDoubleClickEvent);
+            check(opens == 2, "Recycle Bin double-click can be repeated");
+            bin.IsSelected = true;
             var menu = BuildContextMenu(Locations);
             check(opens == 2 && menu.Items.Count == 1 && (string)((MenuItem)menu.Items[0]).Header == "Öffnen", "Recycle Bin context selection does not launch and offers only Open");
             check(SelectedEntries(Locations).Length == 0 && ContainerPath(Locations) == null && DropDestination(Locations, bin) == null, "Recycle Bin is excluded from filesystem commands and incoming file drops");
             ((MenuItem)menu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             check(opens == 3 && ReferenceEquals(Locations.SelectedItem, previous), "Recycle Bin context Open restores previous selection");
+            bin.IsSelected = true;
+            bin.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(this)!, Environment.TickCount, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent, Source = bin });
+            check(opens == 4 && ReferenceEquals(Locations.SelectedItem, previous), "Enter still opens the selected Recycle Bin");
             recycleBinOpener = _ => throw new System.ComponentModel.Win32Exception(5);
             bin.IsSelected = true;
+            MouseEvent(Control.MouseDoubleClickEvent);
             check(Status.Text.StartsWith("Windows-Papierkorb konnte nicht") && ReferenceEquals(Locations.SelectedItem, previous) && history.Current == fixture, "Recycle Bin launch failures are reported without closing or navigating the app");
         }
         finally
         {
             recycleBinOpener = opener;
+            ReorderSource(bin, neighbor, originallyAfter);
+            sourceOrder = oldOrder;
+            sourceDragCandidate = null;
+            canStartDrag = false;
             Locations.Items.Remove(previous);
         }
         if (Environment.GetCommandLineArgs().Contains("--test-recycle-bin-open"))

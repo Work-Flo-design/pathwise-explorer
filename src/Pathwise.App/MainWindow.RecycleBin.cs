@@ -11,7 +11,6 @@ public partial class MainWindow
     private const string RecycleBinTag = "@recyclebin";
     private const string RecycleBinNamespace = "::{645FF040-5081-101B-9F08-00AA002F954E}";
     private TreeViewItem? recycleBinPreviousSelection;
-    private bool suppressRecycleBinOpen;
     private bool recycleBinOpening;
     private Func<nint, Task> recycleBinOpener = ShellActions.OpenRecycleBinAsync;
 
@@ -20,7 +19,13 @@ public partial class MainWindow
         var node = new TreeViewItem
         {
             Header = "Papierkorb", Tag = RecycleBinTag,
-            ToolTip = "Windows-Papierkorb in einem eigenen Fenster öffnen"
+            ToolTip = "Doppelklick oder Enter: Windows-Papierkorb öffnen. Ziehen: Reihenfolge ändern."
+        };
+        node.MouseDoubleClick += async (_, e) =>
+        {
+            if (e.ChangedButton != MouseButton.Left || dragInProgress || ClosestContainer<TreeViewItem>(e.OriginalSource as DependencyObject) != node) return;
+            e.Handled = true;
+            await OpenRecycleBinAsync();
         };
         node.PreviewKeyDown += async (_, e) =>
         {
