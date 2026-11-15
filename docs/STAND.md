@@ -474,3 +474,11 @@ Nur Planungsdokumentation geändert.
 - Links und Mitte gilt dies für Ordner; rechts für Ordner und Dateien.
 - Rückfall auf den längsten passenden eingegebenen Präfix: Bei „abc“ zuerst ersten Treffer mit „abc“ wählen; fehlt dieser, Treffer mit „ab“ beibehalten/wählen; fehlt auch dieser, ersten Treffer mit „a“ beibehalten/wählen.
 - Nur vormerken, noch nicht umsetzen. Vorhandene Vormerkungen und die Warteschranke für Updateprüfung/Installer bis zur Veröffentlichungsvorbereitung bleiben bestehen.
+
+### GitHub-Auslieferung 0.6.3 abgeschlossen (16.11.2026)
+
+- Code-Commit 4950e42 als v0.6.3 mit Programm-ZIP bereitgestellt: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.6.3
+- Paketstart erfolgreich; Programmarchiv enthält ausschließlich sieben Auslieferungsdateien.
+- Unabhängiger API-Abgleich bestätigt insgesamt neun Test-/Archiveinträge mit 16 Programm-ZIPs (0.1.0 bis 0.6.3). Aktuelle ZIP erneut nach Größe und SHA-256-Digest mit lokaler Datei verglichen.
+- SHA-256 der Programm-ZIP 0.6.3: d511ff8eb1e9c144936697bd1f98557f6d4590f43a73bb29dace97584af1bd4a.
+- Repository-Sichtbarkeit unverändert privat; keine Zugangsdaten im Repository oder Programm.
