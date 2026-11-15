@@ -83,6 +83,26 @@ Check(InteractionRules.Sort(sorting.Append(new("..", @"C:\", true, null, null, I
 var summary = StatusSummary.Text(sorting, [sorting[0], sorting[1]]);
 Check(summary.Contains("23 B gesamt") && summary.Contains("2 Dateien ausgewählt") && summary.EndsWith("23 B"), "Status shows total and selected direct file sizes");
 Check(!StatusSummary.Text(sorting, []).Contains("ausgewählt") && StatusSummary.Text(sorting, []).Contains("23 B gesamt"), "Unselected status retains total file size without a selection count");
+
+var prefixSearch = new NamePrefixSearch();
+string[] prefixNames = ["alpha", "abacus", "abc-folder", "abcd.txt", "Beta", "Äpfel", "😀bild"];
+Check(prefixSearch.Type(prefixNames, "a", 100, "folder-a") == 0, "Type selection chooses the first displayed prefix match");
+Check(prefixSearch.Type(prefixNames, "b", 200, "folder-a") == 1, "Type selection extends the prefix to ab");
+Check(prefixSearch.Type(prefixNames, "c", 300, "folder-a") == 2, "Type selection extends the prefix to abc");
+Check(prefixSearch.Type(prefixNames, "x", 400, "folder-a") == 2, "Missing abcx falls back to the longest matching prefix abc");
+prefixSearch.Reset();
+Check(prefixSearch.Type(["alpha", "abacus"], "abc", 500, "folder-a") == 1, "Missing abc falls back to ab");
+prefixSearch.Reset();
+Check(prefixSearch.Type(["alpha"], "abc", 600, "folder-a") == 0, "Missing abc and ab fall back to a");
+Check(prefixSearch.Type(prefixNames, "B", 2201, "folder-a") == 4, "Pause starts a new case-insensitive prefix");
+Check(prefixSearch.Type(prefixNames, "a", 2300, "folder-b") == 0, "Changing folder clears the old prefix");
+prefixSearch.Reset();
+Check(prefixSearch.Type(prefixNames, "ä", 2400, "folder-b") == 5, "Type selection handles accented names");
+prefixSearch.Reset();
+Check(prefixSearch.Type(prefixNames, "😀x", 2500, "folder-b") == 6, "Longest-prefix fallback preserves complete Unicode characters");
+prefixSearch.Reset();
+Check(prefixSearch.Type(prefixNames, "zzz", 2600, "folder-b") == -1, "No first-letter match leaves selection unchanged");
+Check(prefixSearch.Type(prefixNames, "\u0003", 2700, "folder-b") == -1, "Control characters do not become a search prefix");
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

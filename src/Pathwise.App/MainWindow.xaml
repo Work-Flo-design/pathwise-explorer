@@ -5,6 +5,12 @@
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"><Border Background="Transparent" CornerRadius="8" Padding="0" Margin="0,0,12,0"><Image Source="Assets/PathWise-Explorer-256.png" Width="38" Height="38"/></Border><StackPanel><TextBlock Text="PathWise Explorer" FontSize="23" FontWeight="SemiBold"/><TextBlock Text="Drei Bereiche. Ein klarer Weg." Foreground="{DynamicResource MutedBrush}" FontSize="12"/></StackPanel></StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
         <Button Content="Einstellungen" Click="Settings_Click"/>
+        <Menu x:Name="HelpMenu" Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center">
+          <MenuItem Header="Hilfe" Padding="12,8" Background="{DynamicResource SurfaceBrush}">
+            <MenuItem Header="Hilfe" Click="Help_Click"/>
+            <MenuItem Header="Über PathWise Explorer" Click="About_Click"/>
+          </MenuItem>
+        </Menu>
       </StackPanel>
     </DockPanel>
     <Grid Grid.Row="1" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -43,6 +49,6 @@
         <TextBlock Grid.Row="1" x:Name="RightEmpty" Text="Dieser Ordner ist leer" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
       </Grid></Border>
     </Grid>
-    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.6.2 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
+    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.6.3 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/></StackPanel>
   </Grid>
 </Window>

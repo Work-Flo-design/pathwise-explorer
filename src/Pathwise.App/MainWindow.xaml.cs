@@ -462,10 +462,17 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--navigation-help-only"))
+            {
+                await RunNavigationHelpChecksAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--appearance-only"))
             {
                 await RunAppearanceChecksAsync(fixture, Assert);
                 await RunViewPolishChecksAsync(fixture, Assert);
+                await RunNavigationHelpChecksAsync(fixture, Assert);
                 report.Add($"{report.Count} window checks passed.");
                 return;
             }
@@ -521,6 +528,7 @@ public partial class MainWindow : Window
             await RunRecycleBinChecksAsync(fixture, Assert);
             await RunAppearanceChecksAsync(fixture, Assert);
             await RunViewPolishChecksAsync(fixture, Assert);
+            await RunNavigationHelpChecksAsync(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

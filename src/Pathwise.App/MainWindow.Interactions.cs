@@ -48,6 +48,7 @@ public partial class MainWindow
         Folders.MouseMove += FolderHover_Move;
         Folders.MouseLeave += (_, _) => CancelFolderHover();
         InitializeColumnMetrics();
+        InitializeNameSelection();
     }
 
     private void ApplySort()
@@ -400,6 +401,7 @@ public partial class MainWindow
         {
             e.Handled = true;
             canStartDrag = false;
+            Contents.Focus();
             Contents.UnselectAll();
             return;
         }
@@ -407,6 +409,7 @@ public partial class MainWindow
         {
             e.Handled = true;
             canStartDrag = false;
+            Folders.Focus();
             await ClearFolderPreviewAsync();
             return;
         }

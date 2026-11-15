@@ -1,4 +1,35 @@
-# Aktueller Stand 0.6.2 – Vorgemerkte Bedienungsänderungen (15.11.2026)
+# Aktueller Stand 0.6.3 – Tastaturauswahl, Aufklapppfeile und Hilfe (16.11.2026)
+
+Nutzer hat die ersten vier vorgemerkten Punkte freigegeben: größere Expander-Klickfläche, Tastaturauswahl nach Namensanfang, Hilfemenü, Über-Fenster. Automatische/manuelle Updateprüfung, integrierter Updater und Installer samt Integrationen bleiben ausdrücklich auf unbestimmte Zeit zurückgestellt. Die frühere Einplanung unmittelbar vor Veröffentlichung ist dadurch ersetzt.
+
+## Umsetzung
+
+- TreeView-Expander 18 × 18 passend zum benachbarten Icon. Transparenter Border im ToggleButton-Template macht das gesamte Quadrat hit-testbar; Pfeil unverändert kompakt. Expanderklicks bleiben von Datei-/Quellen-Drag ausgeschlossen.
+- NamePrefixSearch in Core: Eingabetext sammeln, kulturabhängig ohne Beachtung der Groß-/Kleinschreibung in aktueller Reihenfolge suchen, bei fehlendem Treffer zum längsten passenden Präfix zurückfallen. Unicode-Textzeichen nicht zertrennen. Keine Dateisystemabfragen. 1500-ms-Pause und Ordnerwechsel setzen den Puffer zurück.
+- PreviewTextInput in allen drei Bereichen, bestehende WPF-Standardsuche deaktiviert. Links nur bereits sichtbare Baumknoten durchsuchen; zusammengeklappte Kinder nicht auf Verdacht laden. Mitte nur Ordner ohne „..“, rechts Dateien und Ordner. Auswahl fokussieren und in den sichtbaren Bereich scrollen; keine Datei durch Eingabe öffnen. Mitte behält die vorhandene rechte Vorschaukopplung.
+- Folgeeingaben in der Mitte bleiben während einer älteren laufenden Vorschau möglich; neuere Auswahl gewinnt über vorhandenen Versions-/Abbruchschutz. Textfelder und Tastenkürzel ausnehmen, AltGr-Texte zulassen. Klick/Bereichswechsel/Navigationstasten setzen Suchpuffer zurück. Klick auf freie Fläche fokussiert den entsprechenden Bereich und hebt weiterhin die Auswahl auf.
+- Hilfemenü mit lokaler Hilfe und Über-Fenster. InfoWindow verwendet bestehende Systemdesignressourcen und das freigegebene Icon. Version aus der tatsächlichen App-Assembly, Projekt- und Releases-Link als feste HTTPS-Adressen. Kein Updateaufruf, keine Installationsfunktion, kein Netzabruf beim Öffnen des Fensters. Links öffnen erst auf Klick im Standardbrowser.
+- Keine neuen externen Komponenten.
+
+## Verifikation
+
+Release-Build 0 Warnungen/0 Fehler. **53 Kern- und 227 WPF-/Integrationsprüfungen bestanden (280).** Vollständiger Lauf mit --self-test --test-quick-access --test-recycle-bin-open; vorhandene Windows-Anheftungen wiederhergestellt, Papierkorb nur geöffnet.
+
+Neue Kernprüfungen: erster Treffer, a/ab/abc, längster Rückfall abc/ab/a, Groß-/Kleinschreibung, Pause, Ordnerwechsel, Umlaute/Unicodezeichen, kein Anfangstreffer und keine Steuerzeichen. Neue WPF-Prüfungen: Datei-/Ordnerauswahl rechts ohne Öffnen, echtes geroutetes TextInput, Auswahl/Fokus nach Freiflächenklick, schnelle mittlere Präfixfolge bei absichtlich verzögerter Vorschau, sichtbare Baumknoten, vier Expander-Ecken samt Drag-Ausschluss, IsExpanded-Bindung, Hilfemenü, tatsächliche Versionsangabe/URLs und lokale Anleitung. Optional --navigation-help-only führt diese neue WPF-Gruppe allein aus.
+
+Manuelle visuelle Kontrolle mit eigenem --preview-Prozess: Hilfe rechts neben Einstellungen, aufklappbares Menü und Über-Fenster mit korrekter Version 0.6.3 und lesbaren Links im dunklen Design. Der isolierte Vorschauprozess wurde nach Kontrolle geschlossen; echte Benutzereinstellungen nicht geladen/gespeichert. Computer-Use konnte das Über-Fenster anzeigen, aber dessen getrennte Klick-Zielgeometrie nicht verlässlich zum Schließen adressieren; deshalb ausschließlich den verifizierten eigenen Vorschauprozess beendet. Automatisiertes reguläres Öffnen/Schließen beider Fenster bestand.
+
+## GitHub-Auslieferung
+
+Nutzer beauftragt, ZIP-Programmpakete auch als GitHub-Releases hochzuladen, insbesondere den aktuellen Stand. Repository über vorhandene Anmeldung als privat bestätigt; Sichtbarkeit unverändert. Zuvor keine Releases vorhanden.
+
+Bereits hochgeladen und anhand Dateigröße sowie GitHub-SHA-256-Digest bestätigt: v0.3.0, v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.6.1 und v0.6.2, jeweils mit zugehörigem Quellcode-Commit. Alle als Testversion/prerelease gekennzeichnet. Historische ZIPs 0.1.0 bis 0.2.4 im Eintrag archive-before-0.3.0 gesammelt, da deren Quellcode nicht als Einzelcommit in der erhaltenen Git-Historie vorliegt. Der Archiveintrag erklärt ausdrücklich, dass seine automatisch erzeugten GitHub-Quellcodearchive keine historischen Einzelversionen darstellen.
+
+Auslieferung von 0.6.3 erfolgt nach Commit und Paketprüfung ebenfalls als eigener Test-Release mit geprüfter ZIP. Nur Programm-ZIPs hochladen; keine Nutzerdateien, Testdaten, Arbeitsverzeichnisse, PDBs, Logs oder Einstellungen. Kein GitHub-Zugang in App oder Quellcode eingebaut. Zugang nur im Arbeitsspeicher des Release-Vorgangs über bestehende Git-Anmeldung verwendet.
+
+---
+
+# Vorheriger Stand 0.6.2 – Vorgemerkte Bedienungsänderungen (15.11.2026)
 
 Alle Vormerkungen wurden vom Nutzer ausdrücklich zur Umsetzung freigegeben; die früheren Hinweise „noch nicht umsetzen“ sind damit aufgehoben. Während der Umsetzung zusätzlich beauftragt: doppelte Designauswahl aus der Kopfleiste entfernen und ausschließlich unter Einstellungen behalten.
 
@@ -419,3 +450,27 @@ Nur Planungsdokumentation geändert.
 - Veröffentlichte Releases als verlässliche Versionsquelle planen; Commit-Sicherung im Repository ist noch kein Release. Bei privatem Repository ist für die Abfrage Zugriff erforderlich. Keine Zugangsdaten in die Anwendung einbauen. Keine Veröffentlichung oder Sichtbarkeitsänderung damit beauftragt.
 - Ausschließlich vormerken. Gehört nicht zur fertig geprüften Implementierung 0.6.2; noch keinen Code dafür schreiben.
 - Referenz: https://docs.github.com/en/rest/releases/releases#get-the-latest-release
+
+## Verbindlich vor Veröffentlichung einplanen: Updateprüfung und Installer (15.11.2026)
+
+- Nutzer bestätigt ausdrücklich: nur vormerken, noch nicht umsetzen. Erst in der Vorbereitung der tatsächlichen Veröffentlichung durchführen; keine Veröffentlichung oder Änderung der Repository-Sichtbarkeit damit freigegeben.
+- Updateprüfung entsprechend Empfehlung: In Einstellungen ein-/ausschaltbare Prüfung beim Programmstart. Bei neuer Version wegklickbare Meldung mit „Später“ und Link zur Downloadseite. Zusätzlich manuelle Prüfung im geplanten Über-Fenster. Offline-/API-Fehler nicht als „aktuell“ ausgeben.
+- Versionsquelle sind künftig fertige GitHub-Releases samt installierbarem Programmpaket. Vorerst kein selbsttätiges Überschreiben der laufenden Installation. Ein vollständiger integrierter Updater bleibt eine spätere eigene Erweiterung.
+- Vor Veröffentlichung einen Installer vorsehen: Installation für aktuellen Benutzer; mit Administratorrechten zusätzlich wählbar für alle Benutzer. Gewünschte unterstützte Integrationen einzeln auswählbar, insbesondere Startmenüeintrag und Windows-Kontextmenü (z. B. „Mit PathWise Explorer öffnen“). Keine automatische Ersetzung des Windows-Standardexplorers.
+- Bei Installation für alle Benutzer Programm und gewählte unterstützte Startmenü-/Kontextmenüregistrierungen systemweit einrichten. Einstellungen weiterhin je Benutzer getrennt halten; späteres Update/Deinstallation müssen den Installationsumfang berücksichtigen.
+- An Taskleiste anheften ebenfalls als Nutzerwunsch vormerken, mit Windows-Grenze: Laut Microsoft darf die Taskbar-Pinning-API nicht aus dem Installer aufgerufen werden; sie benötigt eine aktive Anwendung, ausdrückliche Nutzerinteraktion und Zustimmung. Daher unterstütztes Anheftangebot nach Installation/Programmstart für den jeweiligen Benutzer planen. Kein stilles Anheften in fremden Benutzerprofilen und keine Umgehung von Windows-Vorgaben.
+- Installertechnik und etwaige Komponenten später auswählen und deren Lizenzen/Abhängigkeiten vor Übernahme prüfen. Noch kein Installerprojekt, keine Registry- oder Systemänderungen, kein Build für diese Vormerkung.
+- Referenzen: https://learn.microsoft.com/en-us/windows/win32/msi/installation-context und https://learn.microsoft.com/en-us/windows/apps/develop/windows-integration/pin-to-taskbar
+
+## Vorgemerkt: größere Klickfläche für Aufklapppfeile links (16.11.2026)
+
+- Im linken Navigationsbaum soll das gesamte Quadrat um den kleinen Aufklapppfeil vor einem Ordner auf Klick reagieren, nicht nur der Pfeil selbst.
+- Quadratbreite und -höhe ungefähr entsprechend der Höhe des benachbarten Ordnersymbols bemessen. Sichtbaren Pfeil kompakt beibehalten.
+- Nutzer hat ausdrücklich auf „vormerken“ präzisiert. Noch nicht umsetzen; keine Codeänderung oder neue Version dafür erstellen.
+
+## Vorgemerkt: Tastaturauswahl nach Namensanfang im fokussierten Bereich (16.11.2026)
+
+- Im aktuell fokussierten Navigations-/Listenbereich durch aufeinanderfolgende Texteingabe den ersten Eintrag mit passendem Namensanfang markieren und sichtbar machen.
+- Links und Mitte gilt dies für Ordner; rechts für Ordner und Dateien.
+- Rückfall auf den längsten passenden eingegebenen Präfix: Bei „abc“ zuerst ersten Treffer mit „abc“ wählen; fehlt dieser, Treffer mit „ab“ beibehalten/wählen; fehlt auch dieser, ersten Treffer mit „a“ beibehalten/wählen.
+- Nur vormerken, noch nicht umsetzen. Vorhandene Vormerkungen und die Warteschranke für Updateprüfung/Installer bis zur Veröffentlichungsvorbereitung bleiben bestehen.

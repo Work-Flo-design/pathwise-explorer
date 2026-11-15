@@ -1,4 +1,21 @@
-# PathWise Explorer – Stand 0.6.2
+# PathWise Explorer – Stand 0.6.3
+
+- **Größere Klickfläche links:** Das gesamte 18 × 18 große Quadrat um den Aufklapppfeil ist anklickbar; das sichtbare Pfeilsymbol bleibt kompakt.
+- **Tastaturauswahl im fokussierten Bereich:** Einen Namensanfang eingeben, um den ersten passenden Eintrag zu markieren und sichtbar zu machen. Links/Mitte für Ordner, rechts für Ordner und Dateien. Fehlt „abc“, bleibt der längste passende Anfang „ab“ oder „a“. Nach 1,5 Sekunden Pause, einem Mausklick oder Bereichswechsel beginnt eine neue Eingabe.
+- **Hilfe** rechts neben Einstellungen mit einer lokalen Bedienungsanleitung.
+- **Über PathWise Explorer** zeigt die installierte Programmversion und Links zum GitHub-Projekt sowie zu den Versionen und Downloads.
+
+**53 Kern- und 227 Fenster-/Integrationsprüfungen bestanden (280).** Release-Build ohne Warnungen oder Fehler. Dateiaktionen ausschließlich an eigenen Testdaten; kein vollständiges Sicherheitsaudit.
+
+**Updateprüfung und Installer bleiben auf unbestimmte Zeit zurückgestellt.** Hilfe/Über lösen keine automatische Internetabfrage aus. GitHub öffnet erst beim Anklicken eines Links.
+
+Die Programmpakete werden zusätzlich unter https://github.com/Work-Flo-design/pathwise-explorer/releases als Test-Releases bereitgestellt. Pakete ab 0.3.0 gehören zu ihren jeweiligen Quellcode-Commits. Ältere Versionen liegen in einem gekennzeichneten Archiveintrag. Das Repository bleibt vorerst privat; keine Änderung seiner Sichtbarkeit.
+
+Erstellt mit **OpenAI Codex (GPT-6)**.
+
+---
+
+# Vorheriger Stand 0.6.2
 
 Die vorgemerkten Bedienungsänderungen sind umgesetzt:
 

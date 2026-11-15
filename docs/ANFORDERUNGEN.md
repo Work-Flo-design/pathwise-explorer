@@ -221,3 +221,34 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Veröffentlichte Releases als verlässliche Versionsquelle planen; Commit-Sicherung im Repository ist noch kein Release. Bei privatem Repository ist für die Abfrage Zugriff erforderlich. Keine Zugangsdaten in die Anwendung einbauen. Keine Veröffentlichung oder Sichtbarkeitsänderung damit beauftragt.
 - Ausschließlich vormerken. Gehört nicht zur fertig geprüften Implementierung 0.6.2; noch keinen Code dafür schreiben.
 - Referenz: https://docs.github.com/en/rest/releases/releases#get-the-latest-release
+
+## Verbindlich vor Veröffentlichung einplanen: Updateprüfung und Installer (15.11.2026)
+
+- Nutzer bestätigt ausdrücklich: nur vormerken, noch nicht umsetzen. Erst in der Vorbereitung der tatsächlichen Veröffentlichung durchführen; keine Veröffentlichung oder Änderung der Repository-Sichtbarkeit damit freigegeben.
+- Updateprüfung entsprechend Empfehlung: In Einstellungen ein-/ausschaltbare Prüfung beim Programmstart. Bei neuer Version wegklickbare Meldung mit „Später“ und Link zur Downloadseite. Zusätzlich manuelle Prüfung im geplanten Über-Fenster. Offline-/API-Fehler nicht als „aktuell“ ausgeben.
+- Versionsquelle sind künftig fertige GitHub-Releases samt installierbarem Programmpaket. Vorerst kein selbsttätiges Überschreiben der laufenden Installation. Ein vollständiger integrierter Updater bleibt eine spätere eigene Erweiterung.
+- Vor Veröffentlichung einen Installer vorsehen: Installation für aktuellen Benutzer; mit Administratorrechten zusätzlich wählbar für alle Benutzer. Gewünschte unterstützte Integrationen einzeln auswählbar, insbesondere Startmenüeintrag und Windows-Kontextmenü (z. B. „Mit PathWise Explorer öffnen“). Keine automatische Ersetzung des Windows-Standardexplorers.
+- Bei Installation für alle Benutzer Programm und gewählte unterstützte Startmenü-/Kontextmenüregistrierungen systemweit einrichten. Einstellungen weiterhin je Benutzer getrennt halten; späteres Update/Deinstallation müssen den Installationsumfang berücksichtigen.
+- An Taskleiste anheften ebenfalls als Nutzerwunsch vormerken, mit Windows-Grenze: Laut Microsoft darf die Taskbar-Pinning-API nicht aus dem Installer aufgerufen werden; sie benötigt eine aktive Anwendung, ausdrückliche Nutzerinteraktion und Zustimmung. Daher unterstütztes Anheftangebot nach Installation/Programmstart für den jeweiligen Benutzer planen. Kein stilles Anheften in fremden Benutzerprofilen und keine Umgehung von Windows-Vorgaben.
+- Installertechnik und etwaige Komponenten später auswählen und deren Lizenzen/Abhängigkeiten vor Übernahme prüfen. Noch kein Installerprojekt, keine Registry- oder Systemänderungen, kein Build für diese Vormerkung.
+- Referenzen: https://learn.microsoft.com/en-us/windows/win32/msi/installation-context und https://learn.microsoft.com/en-us/windows/apps/develop/windows-integration/pin-to-taskbar
+
+## Vorgemerkt: größere Klickfläche für Aufklapppfeile links (16.11.2026)
+
+- Im linken Navigationsbaum soll das gesamte Quadrat um den kleinen Aufklapppfeil vor einem Ordner auf Klick reagieren, nicht nur der Pfeil selbst.
+- Quadratbreite und -höhe ungefähr entsprechend der Höhe des benachbarten Ordnersymbols bemessen. Sichtbaren Pfeil kompakt beibehalten.
+- Nutzer hat ausdrücklich auf „vormerken“ präzisiert. Noch nicht umsetzen; keine Codeänderung oder neue Version dafür erstellen.
+
+## Vorgemerkt: Tastaturauswahl nach Namensanfang im fokussierten Bereich (16.11.2026)
+
+- Im aktuell fokussierten Navigations-/Listenbereich durch aufeinanderfolgende Texteingabe den ersten Eintrag mit passendem Namensanfang markieren und sichtbar machen.
+- Links und Mitte gilt dies für Ordner; rechts für Ordner und Dateien.
+- Rückfall auf den längsten passenden eingegebenen Präfix: Bei „abc“ zuerst ersten Treffer mit „abc“ wählen; fehlt dieser, Treffer mit „ab“ beibehalten/wählen; fehlt auch dieser, ersten Treffer mit „a“ beibehalten/wählen.
+- Nur vormerken, noch nicht umsetzen. Vorhandene Vormerkungen und die Warteschranke für Updateprüfung/Installer bis zur Veröffentlichungsvorbereitung bleiben bestehen.
+
+## Freigabe und Umsetzung 0.6.3 (16.11.2026)
+
+- Erste vier vorgemerkte Punkte zur Umsetzung freigegeben: größere Klickfläche um linke Aufklapppfeile, Tastaturauswahl mit Präfix-Rückfall, Hilfe-Menü rechts neben Einstellungen, Über-Fenster mit installierter Version und GitHub-Links.
+- In 0.6.3 umgesetzt. Tastaturauswahl verwendet erste passende Einträge in aktueller Reihenfolge und Rückfall auf längsten passenden Anfang. Neue Eingabe nach 1,5 Sekunden Pause, Bereichs-/Ordnerwechsel oder Klick. Bereits sichtbare Baumknoten durchsuchen, keine verborgenen Kinder vorausladen.
+- Updateprüfung (automatisch/manuell), vollständiger Updater und Installer mit Startmenü-/Kontextmenü-/Taskleistenintegration auf unbestimmte Zeit zurückstellen; frühere Veröffentlichungsvorbereitung dafür aufgehoben. Über-Fenster enthält derzeit ausschließlich Versionsangabe und Links, keine Versionsabfrage.
+- Zusätzlich vom Nutzer beauftragt: ZIP-Programmpakete für jeweilige Releases auf GitHub bereitstellen, insbesondere aktuellste Version. Bestehende Sichtbarkeit nicht verändern. Ältere Pakete ohne passenden Quellcode-Commit in gekennzeichnetem Archiv bereitstellen.
