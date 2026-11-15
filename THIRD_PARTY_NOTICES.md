@@ -32,3 +32,8 @@ Referenzen:
 - https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-ishellitemimagefactory-getimage
 - https://learn.microsoft.com/en-us/windows/win32/api/thumbcache/nn-thumbcache-ithumbnailprovider
 - https://learn.microsoft.com/en-us/windows/win32/api/propsys/nn-propsys-iinitializewithitem
+
+Ab 0.6.1 verwendet die Anwendung SHGetImageList und eine eigene IImageList-Schnittstellendeklaration (benötigtes VTable-Präfix) zum ausschließlich lesenden Abruf installierter Windows-Systemicons in 32/48/256 Pixel. Typindex über SHGetFileInfo/SHGFI_USEFILEATTRIBUTES mit synthetischem Namen. app.manifest aktiviert die installierten Common Controls 6. Keine Windows-/Office-Icondateien, Plattformbibliotheken oder fremden Beispielimplementierungen werden mitgeliefert.
+Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetimagelist
+- https://learn.microsoft.com/en-us/windows/win32/api/commoncontrols/nf-commoncontrols-iimagelist-geticon

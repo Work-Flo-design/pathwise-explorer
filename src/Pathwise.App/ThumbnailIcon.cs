@@ -20,7 +20,8 @@ public sealed class ThumbnailIcon : Image
     public ThumbnailIcon()
     {
         Stretch = Stretch.Uniform;
-        Loaded += (_, _) => { LayoutUpdated -= OnLayout; LayoutUpdated += OnLayout; };
+        RenderOptions.SetBitmapScalingMode(this, BitmapScalingMode.HighQuality);
+        Loaded += (_, _) => { LayoutUpdated -= OnLayout; LayoutUpdated += OnLayout; ScheduleCheck(); };
         Unloaded += (_, _) => { LayoutUpdated -= OnLayout; Reset(); };
     }
     private static void Changed(DependencyObject sender, DependencyPropertyChangedEventArgs e) => ((ThumbnailIcon)sender).Reset();
@@ -31,6 +32,14 @@ public sealed class ThumbnailIcon : Image
         version++;
         started = false;
         Source = WindowsIcons.Fallback(Entry?.IsDirectory == true);
+        if (IsLoaded) ScheduleCheck();
+    }
+    private void ScheduleCheck()
+    {
+        // Recycled visuals may load after the last LayoutUpdated notification.
+        // Check again after layout rather than waiting for another user action.
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded,
+            () => { if (IsLoaded) OnLayout(this, EventArgs.Empty); });
     }
     private void OnLayout(object? sender, EventArgs e)
     {
@@ -51,10 +60,10 @@ public sealed class ThumbnailIcon : Image
     {
         try
         {
-            var icon = await WindowsIcons.GetAsync(entry);
+            var icon = await WindowsIcons.GetAsync(entry, size);
             if (request != version || owner.IsCancellationRequested) return;
             if (icon != null) Source = icon;
-            if (size <= 24 && !thumbnails) return;
+            if (entry.IsDirectory || !thumbnails) return;
             for (int attempt = 0; attempt < (thumbnails ? 4 : 1); attempt++)
             {
                 var image = await WindowsThumbnails.GetAsync(entry, size, thumbnails, owner.Token);

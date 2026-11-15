@@ -166,3 +166,9 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Hidden/System getrennt für laufende Sitzung einblenden, nach Neustart aus. Systemschalter umfasst auch kombinierte System-/Hidden-Attribute.
 - Drei größere Symbolansichten mit verfügbaren Windows-Miniaturen; Kleine/Details mit Dateitypsymbolen. Zuerst Icon, dann asynchron Miniatur. Kein vollständiger Cloud-Originaldownload als Rückfall.
 - In 0.6.0 umgesetzt; eigene Online-OneDrive-JPEG-Testkopie blieb bei erfolgreichem Miniaturabruf online-only. Prüfungen/Einschränkungen siehe STAND.md.
+
+## Korrektur und Ergänzung 0.6.1 (15.11.2026)
+
+- Symbolansichten müssen auch in Ordnern mit über 7500 Bildern weitere Objekte beim Scrollen sichtbar nachladen; Details funktioniert bereits.
+- Dateien ohne Inhaltsvorschau sollen die bestmöglichen verfügbaren Windows-Dateitypsymbole in passender Auflösung verwenden. Keine Vergrößerung ausschließlich des 16-Pixel-Icons. Keine Umzeichnung fremder Icons in vermeintliche Vektorfassungen.
+- In 0.6.1 korrigiert: visuelle Container-Wiederanbindung, erneuter Ladebeginn recycelter Bilder, native Windows-Typicons bis 256 Pixel. Verifikation mit 8000 synthetischen Einträgen; echte Nutzerbilder nicht für Tests verwenden.

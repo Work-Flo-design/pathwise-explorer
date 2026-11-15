@@ -48,7 +48,9 @@ public sealed class VirtualizingIconPanel : VirtualizingPanel, IScrollInfo
             for (int index = first; index < end; index++, visualIndex++)
             {
                 var child = (UIElement)generator.GenerateNext(out bool fresh);
-                if (fresh)
+                // A generated container may be recycled but no longer attached.
+                // Realization and visual attachment must both be checked.
+                if (fresh || VisualTreeHelper.GetParent(child) != this)
                 {
                     if (visualIndex >= InternalChildren.Count) AddInternalChild(child);
                     else InsertInternalChild(visualIndex, child);

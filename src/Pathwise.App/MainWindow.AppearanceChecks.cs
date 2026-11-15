@@ -126,6 +126,7 @@ public partial class MainWindow
             Contents.UpdateLayout();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             check(Contents.ItemContainerGenerator.ContainerFromIndex(999) != null && panel.RealizedCount < 150, "Virtual icon scrolling realizes the final row and remains bounded");
+            await RunLargeFolderScrollChecksAsync(photo, check);
             Contents.SelectAll();
             Contents.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = Mouse.PreviewMouseDownEvent, Source = Contents });
             check(Contents.SelectedItems.Count == 0 && history.Current == root, "Blank-space click clears selection in symbol views without navigation");

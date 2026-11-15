@@ -29,7 +29,7 @@ public sealed class ShellIcon : Image
     }
 }
 
-internal static class WindowsIcons
+internal static partial class WindowsIcons
 {
     private static readonly ConcurrentDictionary<string, Lazy<Task<ImageSource?>>> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim NavigationSlots = new(4);
@@ -104,14 +104,16 @@ internal static class WindowsIcons
         }
     }
 
-    internal static Task<ImageSource?> GetAsync(BrowserEntry entry)
+    internal static Task<ImageSource?> GetAsync(BrowserEntry entry, int pixels = 16)
     {
-        string key = entry.IsDirectory ? "@directory" : Path.GetExtension(entry.Name);
+        string type = entry.IsDirectory ? "@directory" : Path.GetExtension(entry.Name);
+        int resolution = pixels <= 16 ? 16 : pixels <= 32 ? 32 : pixels <= 48 ? 48 : 256;
+        string key = "type:" + type + ":" + resolution;
         if (Cache.Count > 512) Cache.Clear();
-        return Cache.GetOrAdd(key, name => new Lazy<Task<ImageSource?>>(() => Task.Run(() => Load(name)))).Value;
+        return Cache.GetOrAdd(key, name => new Lazy<Task<ImageSource?>>(() => Task.Run(() => Load(type, resolution)))).Value;
     }
 
-    private static ImageSource? Load(string key)
+    private static ImageSource? Load(string key, int pixels)
     {
         int apartment = CoInitializeEx(0, 0);
         nint icon = 0;
@@ -120,7 +122,8 @@ internal static class WindowsIcons
             // USEFILEATTRIBUTES asks for the locally registered type icon, without
             // opening the user's document, running an executable or hydrating cloud files.
             bool folder = key == "@directory";
-            var result = SHGetFileInfo(folder ? "folder" : key.Length == 0 ? "file" : "file" + key, folder ? 0x10u : 0x80u, out var info, (uint)Marshal.SizeOf<FileInfo>(), 0x100u | 0x1u | 0x10u);
+            if (pixels > 16 && LoadLargeTypeIcon(key, pixels) is { } large) return large;
+            var result = SHGetFileInfo(folder ? "folder" : key.Length == 0 ? "file" : "file" + key, folder ? 0x10u : 0x80u, out var info, (uint)Marshal.SizeOf<FileInfo>(), 0x100u | (pixels <= 16 ? 0x1u : 0u) | 0x10u);
             icon = info.Icon;
             if (result == 0 || icon == 0) return null;
             var source = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());

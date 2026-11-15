@@ -1,4 +1,16 @@
-# PathWise Explorer – Stand 0.6.0
+# PathWise Explorer – Stand 0.6.1
+
+**Korrektur für große Ordner:** Symbolansichten laden beim Scrollen wieder weitere Einträge und Miniaturen. Wiederverwendete Einträge werden zuverlässig mit der sichtbaren Liste verbunden; Bildabrufe starten nach dem Einblenden erneut.
+
+**Bessere Dateitypsymbole:** Dateien ohne Vorschau und Ordner verwenden die passenden großen Windows-Symbole aus den Systembildlisten (bis 256 Pixel), statt ein 16-Pixel-Bild zu vergrößern. Abfrage nach Dateityp und Größe, ohne das Original zu öffnen. Die Qualität bleibt durch die vom jeweiligen Programm bereitgestellten Iconressourcen begrenzt. Eigene Rückfallsymbole sind skalierbare WPF-Geometrien; fremde Symbole werden nicht kopiert oder umgezeichnet.
+
+Regressionstest mit **8000 synthetischen Bildeinträgen** in allen vier Symbolansichten: Mausrad, wiederholtes Scrollen, Seitenwechsel, Sprünge in die Mitte und ans Ende sowie Zurückscrollen. Geprüft werden tatsächlich sichtbare Einträge und Bildbindungen, nicht nur interne Generatorobjekte. Zusätzlich native 48-/256-Pixel-Icons und die Darstellung ohne Vorschau. Details und alle Einstellungen aus 0.6.0 bleiben erhalten. Release-Build ohne Warnungen/Fehler; **41 Kern- und 178 Fenster-/Integrationsprüfungen bestanden (219)**. Technische Ergebnisse siehe docs/STAND.md.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Kostenloses Projekt; konkrete Open-Source-Lizenz weiterhin vor öffentlicher Veröffentlichung auszuwählen.
+
+---
+
+# Vorheriger Stand 0.6.0
 
 Kostenloser, künftig quelloffener Datei-Explorer für Windows 11. Erstellt mit **OpenAI Codex (GPT-6)**.
 

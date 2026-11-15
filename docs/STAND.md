@@ -1,4 +1,36 @@
-# Aktueller Stand 0.6.0 – Ansichten, Einstellungen und Fenstergrößen (15.11.2026)
+# Aktueller Stand 0.6.1 – Große Ordner scrollen, scharfe Dateitypsymbole (15.11.2026)
+
+Nutzer meldet: persönlicher OneDrive-Ordner mit über 7500 Fotos, alle vier Symbolansichten werden nach wenig Scrollen leer; Details funktioniert. Zusätzlich unscharfe stark vergrößerte Dateitypsymbole bei fehlender Vorschau. Gewünscht ist die bestmögliche Windows-Darstellung.
+
+## Ursache und Korrektur
+
+Der alte Virtualisierungs-Test prüfte nur ContainerFromIndex und die Zahl realisierter Objekte. Ein Generatorobjekt konnte weiterhin existieren, obwohl es nicht mehr am sichtbaren Panel hing. Neuer Test mit echter TransformToAncestor-/Sichtbarkeitsprüfung reproduzierte den Fehler vor der Änderung. MeasureOverride prüft nun zusätzlich den tatsächlichen visuellen Parent und fügt auch bereits generierte, aber abgetrennte Container wieder ein.
+
+Zweiter reproduzierter Fehler: Ein recyceltes ThumbnailIcon war bereits geladen und korrekt gebunden, zeigte aber nach Scrollen weiter das geometrische Rückfallsymbol. Loaded bzw. neue Daten konnten nach der letzten LayoutUpdated-Benachrichtigung eintreffen. Loaded und Reset planen deshalb eine erneute Sichtbarkeitsprüfung nach dem Layout (DispatcherPriority.Loaded). Die bestehenden Abbruch-/Versionsschutzmechanismen bleiben erhalten.
+
+## Dateitypsymbole
+
+WindowsIcons.GetAsync akzeptiert Pixelgröße; Cache trennt Dateityp und Auflösung. SHGetFileInfo mit SHGFI_USEFILEATTRIBUTES | SHGFI_SYSICONINDEX ermittelt den Typindex ausschließlich aus synthetischem Namen/Attributen. SHGetImageList/IImageList.GetIcon liefert passende 32-/48-/256-Pixel-Ressourcen, 16 Pixel bleiben für kleine Ansichten. Kein Zugriff auf Dokumente, EXE-Inhalte oder Cloud-Originale zur Iconextraktion. HICON und COM-Objekte freigeben; Systemlisten nur lesen. Bei fehlender großer Ressource normaler Windows-Iconrückfall.
+
+ThumbnailIcon zeigt das passend aufgelöste Typsymbol bereits vor der Inhaltsminiatur und behält es bei fehlender Miniatur. Ordner erhalten ebenfalls hochaufgelöste Windows-Typicons. HighQuality-Bitmapfilter beim Skalieren. Die Windows-Ressourcen können selbst niedriger aufgelöst sein; keine erfundenen Details oder umgezeichneten fremden Icons. Geometrische eigene Rückfallsymbole bleiben skalierbar.
+
+Eigenes app.manifest mit Common-Controls 6 entsprechend IImageList-Anforderung und unverändert asInvoker/ohne Adminanforderung. Keine zusätzliche Bibliothek oder übernommener Beispielcode.
+
+## Prüfungen
+
+Neue Suite mit 8000 synthetischen Bildeinträgen, die ausschließlich ein selbst erzeugtes lokales PNG wiederverwenden; keine 8000 echten Nutzerbilder, keine Cloud-Downloads. Alle vier Symbolansichten: ScrollOwner, Mausrad, 40 wiederholte Scrollschritte, Seitenwechsel, Mitte, Ende, zurück zum Anfang, tatsächlich sichtbare/korrekt gebundene Container und Bildquelle. Realisierung unter 150 Einträgen. Native 48-/256-Pixel-Dateitypsymbole, 256-Pixel-Ordnersymbol, getrennte Auflösungen und Darstellung eines nicht vorhandenen Dokuments ohne Vorschau. Die bisherigen Details-, Dateiaktions-, Schnellzugriff- und Papierkorbtests bleiben enthalten.
+
+Release-Build ohne Warnungen/Fehler. 41 Kern- und 178 WPF-/Integrationsprüfungen bestanden (219). Vollständiger Lauf mit --self-test --test-quick-access --test-recycle-bin-open; native Anheftungen wiederhergestellt und Papierkorb nur geöffnet. Die neuen 37 Prüfungen ergänzen die 141 aus 0.6.0. Kein vollständiges Sicherheitsaudit.
+
+Cloud-Miniaturabruf aus 0.6.0 nicht verändert; kein erneuter Cloud-Downloadtest nötig. Persönliche 7500 Fotos weder gelesen noch verändert. Nutzer soll anschließend seinen großen OneDrive-Ordner mit der neuen EXE in allen vier Symbolansichten prüfen.
+
+Offizielle API-Referenzen:
+- https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetimagelist
+- https://learn.microsoft.com/en-us/windows/win32/api/commoncontrols/nf-commoncontrols-iimagelist-geticon
+
+---
+
+# Vorheriger Stand 0.6.0 – Ansichten, Einstellungen und Fenstergrößen (15.11.2026)
 
 Der Nutzer hat die gesamte 0.6.0 ausdrücklich freigegeben. Frühere Warteschranken sind aufgehoben.
 
