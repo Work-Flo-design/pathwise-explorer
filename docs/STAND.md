@@ -557,3 +557,10 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
   3. Danach untere rechte Ecke am Zeiger: Kästchen oberhalb und links.
   4. Zuletzt obere rechte Ecke am Zeiger: Kästchen unterhalb und links.
 - Tatsächliche Kästchengröße und verfügbare Bildschirm-Arbeitsfläche bei der Wahl berücksichtigen. Gilt für alle Mouseover-Hinweise, einschließlich Ordnerzählung und Datei-Detailtooltips.
+
+### Auslieferung 0.6.5 bestätigt (16.11.2026)
+
+- Code-Commit 8c290c8, Paketstart und Archivinhaltsprüfung erfolgreich.
+- GitHub-Test-Release mit verifizierter Programm-ZIP: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.6.5
+- SHA-256: 35c8aa76b3ccaba061f07f59ed2735598581189dffb79d1122a1b6bacfb4fc62.
+- Repository weiterhin privat. Vorhandene unversionierte ZIP im Projektwurzelordner blieb unverändert.
