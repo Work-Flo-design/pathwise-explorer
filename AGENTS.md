@@ -22,3 +22,5 @@
 - Updateprüfung und Installer einschließlich Integrationen sind seit Freigabe von 0.6.3 auf unbestimmte Zeit zurückgestellt. Nicht ohne neue Nutzerfreigabe umsetzen.
 
 - Stand 0.6.3: Expander-Klickfläche, Tastaturauswahl, Hilfe/Über freigegeben und umgesetzt. ZIP-Programmpakete auf Nutzeranweisung zusätzlich als GitHub-Test-Releases bereitstellen; keine Sichtbarkeitsänderung. Historische Pakete ohne passenden Git-Commit als Archiv kennzeichnen.
+
+- Stand 0.6.5: unabhängige rekursive Ordnerfilter Mitte/Rechts und gemeinsame Tooltip-Eckenplatzierung freigegeben. Nur sicher dateilose Unterbäume ausblenden; Unknown sichtbar lassen. Prüfung nur Metadaten, keine Cloud-Originale; Junctions/Symlinks nicht verfolgen. Tooltip-Ecken am Zeiger unten links -> oben links -> unten rechts -> oben rechts.

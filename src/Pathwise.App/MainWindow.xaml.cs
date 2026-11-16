@@ -250,6 +250,7 @@ public partial class MainWindow : Window
             else history.Visit(path);
             var parentPath = path == null ? "@favorites" : Directory.GetParent(path)?.FullName ?? "@favorites";
             Folders.ItemsSource = new[] { new BrowserEntry("..", parentPath, true, null, null, IsParent: true) }.Concat(snapshot.Entries.Where(x => x.IsDirectory)).ToArray();
+            StartMiddleFilter();
             MiddleEmpty.Visibility = Visibility.Collapsed;
             MiddleTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
             MiddleTitle.ToolTip = path;
@@ -331,7 +332,7 @@ public partial class MainWindow : Window
         UpdateSummary();
         Status.Text = path == null && quickAccessError != null ? quickAccessError : "Bereit";
     }
-    private void UpdateSummary() => Summary.Text = StatusSummary.Text(rightEntries, Contents.SelectedItems.OfType<BrowserEntry>(), skippedRightEntries);
+    private void UpdateSummary() => Summary.Text = StatusSummary.Text(Contents.Items.OfType<BrowserEntry>(), Contents.SelectedItems.OfType<BrowserEntry>(), skippedRightEntries);
 
     private static string DisplayName(string path) => string.IsNullOrEmpty(Path.GetFileName(Path.TrimEndingDirectorySeparator(path))) ? path : Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
 
@@ -430,6 +431,7 @@ public partial class MainWindow : Window
     {
         if (fileOperationBusy) { e.Cancel = true; Status.Text = "Bitte die laufende Dateiaktion abschliessen oder im Windows-Dialog abbrechen."; return; }
         closing = true;
+        middleFilterCancellation?.Cancel(); rightFilterCancellation?.Cancel();
         CancelFolderHover();
         navigationCancellation?.Cancel();
         previewCancellation?.Cancel();
@@ -462,9 +464,16 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--filter-tips-only"))
+            {
+                await RunFilterTipChecksAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--navigation-help-only"))
             {
                 await RunNavigationHelpChecksAsync(fixture, Assert);
+                await RunFilterTipChecksAsync(fixture, Assert);
                 report.Add($"{report.Count} window checks passed.");
                 return;
             }
@@ -473,6 +482,7 @@ public partial class MainWindow : Window
                 await RunAppearanceChecksAsync(fixture, Assert);
                 await RunViewPolishChecksAsync(fixture, Assert);
                 await RunNavigationHelpChecksAsync(fixture, Assert);
+                await RunFilterTipChecksAsync(fixture, Assert);
                 report.Add($"{report.Count} window checks passed.");
                 return;
             }
@@ -529,6 +539,7 @@ public partial class MainWindow : Window
             await RunAppearanceChecksAsync(fixture, Assert);
             await RunViewPolishChecksAsync(fixture, Assert);
             await RunNavigationHelpChecksAsync(fixture, Assert);
+            await RunFilterTipChecksAsync(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

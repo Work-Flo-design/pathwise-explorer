@@ -1,4 +1,43 @@
-# Aktueller Stand 0.6.4 – Headerkontrast und gleichhohe Hilfe (16.11.2026)
+# Aktueller Stand 0.6.5 – Rekursive Ordnerfilter und Tooltip-Ecken (16.11.2026)
+
+Nutzer hat die beiden vorgemerkten Änderungen zur Umsetzung freigegeben: unabhängige Filter über Mitte/Rechts und einheitliche Priorität der Tooltip-Ecken am Mauszeiger.
+
+## Ordnerfilter
+
+FolderFilePresence.Probe verwendet ausschließlich Verzeichnislisten/Attribute und liefert Empty, ContainsFiles oder Unknown. Erst nach vollständig erfolgreicher Prüfung eines dateilosen Unterbaums Empty melden. Jede Datei zählt, einschließlich Null-Byte-/Hidden-/Systemeinträgen; Darstellung der Dateien folgt weiterhin den vorhandenen Sichtbarkeitsschaltern. Erste gefundene Datei beendet die Suche positiv.
+
+Iterativer Durchlauf ohne feste Standard-Zeitgrenze, damit große lesbare leere Bäume tatsächlich fertig geprüft werden können. Explizites Zeitbudget bleibt für Aufrufer/Tests möglich und ergibt bei Ablauf Unknown. Abbruch zwischen Metadatenabfragen; ein bereits blockierter Windows-/Netzwerkaufruf ist nicht sofort unterbrechbar. Maximal zwei parallele Filterarbeiten auch bei abgebrochenen alten Aufträgen. Keine Dateistreams, Thumbnailabrufe oder expliziten Hydrierungsbefehle.
+
+Reparse-Verzeichnisse über READ_ATTRIBUTES, OPEN_REPARSE_POINT und FILE_ATTRIBUTE_TAG_INFO prüfen. Nur bekannte IO_REPARSE_TAG_CLOUD-Varianten zur Metadatenauflistung zulassen; Junctions, Symlinks und unbekannte Umleitungen nicht verfolgen. Windows-Cloudanbieter können Verzeichnismetadaten aktualisieren. Unbekannte/geschützte/unlesbare Zweige sichtbar lassen und Anzahl als nicht prüfbar nennen. Keine Cloud-Originale gezielt herunterladen.
+
+Mitte verwendet CollectionView-Filter auf unveränderter Ausgangsliste; „..“ bleibt erhalten. Wird die ausgewählte leere Vorschau ausgeblendet, rechts wieder den aktuellen Ordner zeigen. Rechts Filter vor vorhandener Sortierung anwenden; Dateien immer behalten. Rohlisten für Ausschalten erhalten, Status zählt sichtbare Einträge. Snapshot-/Abbruchschutz gegen verspätete Ergebnisse. Navigation, Aktualisieren und Dateiaktions-Refresh prüfen neue Verzeichnisdaten erneut. Linker Baum unverändert. Haken gelten für die Sitzung, Start ausgeschaltet; keine neue Konfigurationspersistenz.
+
+## Tooltips
+
+PointerToolTips registriert ToolTipOpening für FrameworkElement/FrameworkContentElement und bereitet gewöhnliche String-/Objekthinweise vor. Rich-EntryInfoTip und manuell geöffnete Ordnerzählung explizit an dieselbe Policy anschließen. WPF CustomPopupPlacementCallback statt eigener Popupimplementierung.
+
+GetCursorPos, MonitorFromPoint und GetMonitorInfo liefern Pointer und Arbeitsfläche des jeweiligen Monitors. Über die CompositionTarget-DPI-Matrix in Koordinaten des PlacementTarget umrechnen. Priorität der Kästchenecke am Mauszeiger: unten links, oben links, unten rechts, oben rechts. Erste vollständig passende Position wählen. Bei größerem Kästchen als verfügbarer Arbeitsfläche Position begrenzen, statt außerhalb des Monitors zu setzen. Bei Größenänderungen verwendet WPF den Callback erneut. Abgelöste Visuals ohne PresentationSource sicher abfangen.
+
+Keine neuen Bibliotheken oder übernommenen Quelltexte; eigene Deklarationen vorhandener Windows-APIs. Lokale Hilfe ergänzt.
+
+## Verifikation
+
+Release-Build 0 Warnungen/0 Fehler. 61 Kern- und 243 WPF-/Integrationsprüfungen bestanden (304), vollständiger Lauf mit --self-test --test-quick-access --test-recycle-bin-open. Nach Änderung der Standardlaufzeit für große Bäume betroffene Kern-/Filtertests und abschließenden vollständigen Fensterlauf erneut erfolgreich ausgeführt.
+
+Neue Kernprüfungen: kompletter leerer Unterbaum, drei Ebenen tiefe Null-Byte-Datei und Vorfahren, versteckte/Systemdateien, fehlendes Verzeichnis als Unknown, explizites Zeitbudget, Abbruch und Cloudtag-Abgrenzung von Links/Junctions. Neue WPF-Gruppe --filter-tips-only: unabhängige Schalter, unveränderte Dateien/„..“, Auswahlbereinigung, neue Datei nach Refresh, Navigation entlang tiefer Dateikette, verworfene alte Aufträge, vier Eckenprioritäten und negative Monitorkoordinaten, gemeinsame Policy für normale und Rich-Tooltips.
+
+Desktop-Sichtkontrolle konnte nicht ausgeführt werden: normaler Shellstart und Node/Computer-Use-Kernel scheitern an „setup refresh had errors“. Host-Befehle funktionieren über automatisch geprüfte Eskalation. Zwei Desktop-Kernelversuche fehlgeschlagen; keine Umgehung über andere Desktopautomation. Eigener isolierter --preview-Prozess mit eigenen Beispielen wieder geschlossen. Automatisierte echte WPF-Fenster-/Tooltipprüfungen bestanden. Reale Monitor-/DPI-Konstellationen sollte der Nutzer zusätzlich bestätigen.
+
+Keine Nutzerdateien für Tests verwendet oder verändert. Bereits vorhandene unversionierte Programm-ZIP im Projektwurzelordner unangetastet und nicht für die Auslieferung verwendet. Updateprüfung/Installer weiterhin auf unbestimmte Zeit zurückgestellt.
+
+Offizielle Referenzen:
+- https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/how-to-specify-a-custom-popup-position
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_attribute_tag_info
+- https://learn.microsoft.com/en-us/windows/win32/fileio/reparse-point-tags
+
+---
+
+# Vorheriger Stand 0.6.4 – Headerkontrast und gleichhohe Hilfe (16.11.2026)
 
 Nutzer meldet helle Schrift auf hellblauem Hoverhintergrund der Spaltenköpfe und eine deutlich größere Hilfe-Schaltfläche. Gewünscht ausdrücklich nur Darstellungskorrektur ohne erneute umfangreiche Tests.
 
@@ -495,3 +534,26 @@ Nur Planungsdokumentation geändert.
 - Unabhängiger API-Abgleich bestätigt insgesamt neun Test-/Archiveinträge mit 16 Programm-ZIPs (0.1.0 bis 0.6.3). Aktuelle ZIP erneut nach Größe und SHA-256-Digest mit lokaler Datei verglichen.
 - SHA-256 der Programm-ZIP 0.6.3: d511ff8eb1e9c144936697bd1f98557f6d4590f43a73bb29dace97584af1bd4a.
 - Repository-Sichtbarkeit unverändert privat; keine Zugangsdaten im Repository oder Programm.
+
+## Vorgemerkt: rekursiver Ordnerfilter und Tooltip-Positionierung (16.11.2026)
+
+Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung freigegeben.
+
+### Ordnerfilter mit je einem Haken über Mitte und Rechts
+
+- Über dem mittleren und dem rechten Bereich jeweils einen eigenen auswählbaren Haken für den Ordnerfilter anbieten.
+- Ein Ordner bleibt sichtbar, wenn er selbst oder irgendein tieferer Unterordner mindestens eine Datei enthält. Die gesamte Ordnerkette zu einer solchen Datei bleibt sichtbar.
+- Ordner ausblenden, deren kompletter Unterbaum keine Datei enthält, selbst wenn darin beliebig viele weitere leere Unterordner liegen.
+- Beispiel: Liegt eine Datei erst drei Ebenen tiefer, alle zu ihr führenden Ordner anzeigen; benachbarte vollständig dateilose Zweige ausblenden.
+- Filter betrifft die Ordneranzeige im jeweils zugehörigen mittleren/rechten Bereich; kein Löschen oder Verändern von Ordnern. Dateien rechts bleiben als Dateien aufgelistet.
+- Bei späterer Umsetzung ausschließlich Verzeichnis-/Dateimetadaten für Existenzprüfung verwenden, keine Dateiinhalte oder Cloud-Originale herunterladen. Abfragefehler nicht ungeprüft als „leer“ behandeln.
+
+### Position aller Mouseover-Kästchen / Tooltips
+
+- Alle Mouseover-Kästchen sollen relativ zum Mauszeiger positioniert werden, statt den Zeiger zu überdecken.
+- Gewünschte Priorität der Ecke des Kästchens am Mauszeiger:
+  1. Untere linke Ecke am Zeiger: Kästchen oberhalb und rechts des Zeigers.
+  2. Bei Platzmangel obere linke Ecke am Zeiger: Kästchen unterhalb und rechts.
+  3. Danach untere rechte Ecke am Zeiger: Kästchen oberhalb und links.
+  4. Zuletzt obere rechte Ecke am Zeiger: Kästchen unterhalb und links.
+- Tatsächliche Kästchengröße und verfügbare Bildschirm-Arbeitsfläche bei der Wahl berücksichtigen. Gilt für alle Mouseover-Hinweise, einschließlich Ordnerzählung und Datei-Detailtooltips.

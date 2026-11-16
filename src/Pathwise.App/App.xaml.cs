@@ -17,6 +17,7 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, failure) => { if (failure.ExceptionObject is Exception error) SaveFailure(error); };
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("de-CH");
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
+        PointerToolTips.Register();
         base.OnStartup(e);
     }
 

@@ -42,6 +42,7 @@ public partial class MainWindow
             await Task.Delay(500, cancellation.Token);
             if (closing || !ReferenceEquals(item, hoverItem) || dragInProgress) return;
             tip = new ToolTip { Content = "Wird ermittelt …", PlacementTarget = item, Placement = PlacementMode.MousePoint, StaysOpen = true };
+            PointerToolTips.Attach(tip);
             folderTip = tip;
             tip.IsOpen = true;
             await countSlots.WaitAsync(cancellation.Token);

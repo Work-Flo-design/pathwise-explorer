@@ -259,3 +259,34 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - Hilfe-Menü in der Kopfleiste sichtbar genauso hoch wie Einstellungen gestalten; lesbare Beschriftung und bestehendes Untermenü beibehalten.
 - Nutzer wünscht ausdrücklich keine erneute umfangreiche Funktionsprüfung für diese Darstellungskorrektur. Build, kurze Sichtkontrolle und Startprüfung genügen.
 - In 0.6.4 umgesetzt; Details im aktuellen STAND.md.
+
+## Vorgemerkt: rekursiver Ordnerfilter und Tooltip-Positionierung (16.11.2026)
+
+Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung freigegeben.
+
+### Ordnerfilter mit je einem Haken über Mitte und Rechts
+
+- Über dem mittleren und dem rechten Bereich jeweils einen eigenen auswählbaren Haken für den Ordnerfilter anbieten.
+- Ein Ordner bleibt sichtbar, wenn er selbst oder irgendein tieferer Unterordner mindestens eine Datei enthält. Die gesamte Ordnerkette zu einer solchen Datei bleibt sichtbar.
+- Ordner ausblenden, deren kompletter Unterbaum keine Datei enthält, selbst wenn darin beliebig viele weitere leere Unterordner liegen.
+- Beispiel: Liegt eine Datei erst drei Ebenen tiefer, alle zu ihr führenden Ordner anzeigen; benachbarte vollständig dateilose Zweige ausblenden.
+- Filter betrifft die Ordneranzeige im jeweils zugehörigen mittleren/rechten Bereich; kein Löschen oder Verändern von Ordnern. Dateien rechts bleiben als Dateien aufgelistet.
+- Bei späterer Umsetzung ausschließlich Verzeichnis-/Dateimetadaten für Existenzprüfung verwenden, keine Dateiinhalte oder Cloud-Originale herunterladen. Abfragefehler nicht ungeprüft als „leer“ behandeln.
+
+### Position aller Mouseover-Kästchen / Tooltips
+
+- Alle Mouseover-Kästchen sollen relativ zum Mauszeiger positioniert werden, statt den Zeiger zu überdecken.
+- Gewünschte Priorität der Ecke des Kästchens am Mauszeiger:
+  1. Untere linke Ecke am Zeiger: Kästchen oberhalb und rechts des Zeigers.
+  2. Bei Platzmangel obere linke Ecke am Zeiger: Kästchen unterhalb und rechts.
+  3. Danach untere rechte Ecke am Zeiger: Kästchen oberhalb und links.
+  4. Zuletzt obere rechte Ecke am Zeiger: Kästchen unterhalb und links.
+- Tatsächliche Kästchengröße und verfügbare Bildschirm-Arbeitsfläche bei der Wahl berücksichtigen. Gilt für alle Mouseover-Hinweise, einschließlich Ordnerzählung und Datei-Detailtooltips.
+
+## Freigabe und Umsetzung 0.6.5 (16.11.2026)
+
+- Nutzer hat rekursive Ordnerfilter und Tooltip-Positionierung ausdrücklich zur Umsetzung freigegeben.
+- Beide unabhängigen Filter in 0.6.5 umgesetzt; Standard aus, aktuell Sitzungseinstellung. Nur sicher dateilose Unterbäume ausblenden, unklare Zweige sichtbar lassen. Dateien rechts und „..“ in der Mitte erhalten.
+- Alle Dateien einschließlich Null-Byte-/Hidden-/Systemdateien zählen zur Existenzprüfung. Die bestehende Einstellung zum Anzeigen verborgener Dateien bleibt erhalten.
+- Tooltip-Eckenpriorität umgesetzt: unten links, oben links, unten rechts, oben rechts am Zeiger; Arbeitsfläche/DPI und aktuelle Größe berücksichtigen.
+- Metadatenprüfung ohne Originaldateiinhalte; Abbruch und Hintergrundausführung. Keine Veränderung/Löschung von Ordnern oder Dateien. Testergebnisse/Einschränkungen siehe STAND.md.

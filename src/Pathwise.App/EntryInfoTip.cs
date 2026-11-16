@@ -23,6 +23,7 @@ internal sealed class EntryInfoTip : ToolTip
     internal EntryInfoTip(BrowserEntry entry)
     {
         this.entry = entry;
+        PointerToolTips.Attach(this);
         Content = text;
         text.Text = BaseText(entry);
         SetResourceReference(BackgroundProperty, "SurfaceBrush");

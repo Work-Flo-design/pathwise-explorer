@@ -42,3 +42,8 @@ Ab 0.6.2 werden Windows-Dateieigenschaften über eigene SHGetPropertyStoreFromPa
 Referenzen:
 - https://learn.microsoft.com/en-us/windows/win32/api/shobjidl_core/nf-shobjidl_core-shgetpropertystorefromparsingname
 - https://learn.microsoft.com/en-us/windows/win32/api/propsys/ne-propsys-getpropertystoreflags
+
+Ab 0.6.5 werden für Ordnerfilter eigene Windows-Deklarationen zu CreateFile/FILE_ATTRIBUTE_TAG_INFO/GetFileInformationByHandleEx verwendet, ausschließlich für Verzeichnis-/Reparse-Metadaten. Tooltips verwenden vorhandene WPF-CustomPopupPlacementCallback-Funktion sowie eigene GetCursorPos-/MonitorFromPoint-/GetMonitorInfo-Deklarationen. Keine zusätzliche Bibliothek, keine übernommenen Beispielvorlagen, keine mitgelieferten Systemkomponenten.
+Referenzen:
+- https://learn.microsoft.com/en-us/dotnet/desktop/wpf/controls/how-to-specify-a-custom-popup-position
+- https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_attribute_tag_info

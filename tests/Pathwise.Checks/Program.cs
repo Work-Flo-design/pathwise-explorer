@@ -103,6 +103,41 @@ Check(prefixSearch.Type(prefixNames, "😀x", 2500, "folder-b") == 6, "Longest-p
 prefixSearch.Reset();
 Check(prefixSearch.Type(prefixNames, "zzz", 2600, "folder-b") == -1, "No first-letter match leaves selection unchanged");
 Check(prefixSearch.Type(prefixNames, "\u0003", 2700, "folder-b") == -1, "Control characters do not become a search prefix");
+
+var presenceRoot = Path.Combine(Path.GetTempPath(), "pathwise-presence-check-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(presenceRoot);
+try
+{
+    var empty = Path.Combine(presenceRoot, "Empty");
+    Directory.CreateDirectory(Path.Combine(empty, "one", "two", "three"));
+    Check(FolderFilePresence.Probe(empty) == FilePresence.Empty, "An entire fileless subtree is proven empty");
+    var branch = Path.Combine(presenceRoot, "Branch");
+    Directory.CreateDirectory(Path.Combine(branch, "one", "two"));
+    File.WriteAllBytes(Path.Combine(branch, "one", "two", "zero.dat"), []);
+    Check(FolderFilePresence.Probe(branch) == FilePresence.ContainsFiles, "A zero-byte file three levels down keeps its ancestor branch");
+    Check(FolderFilePresence.Probe(Path.Combine(branch, "one")) == FilePresence.ContainsFiles, "Every ancestor on the path to a deep file remains nonempty");
+    var hidden = Path.Combine(presenceRoot, "HiddenOnly");
+    Directory.CreateDirectory(hidden);
+    string secret = Path.Combine(hidden, "hidden.dat");
+    File.WriteAllText(secret, "");
+    File.SetAttributes(secret, FileAttributes.Hidden | FileAttributes.System);
+    Check(FolderFilePresence.Probe(hidden) == FilePresence.ContainsFiles, "Hidden/system files still make their containing folder nonempty");
+    Check(FolderFilePresence.Probe(Path.Combine(presenceRoot, "Missing")) == FilePresence.Unknown, "An unavailable directory is unknown rather than empty");
+    Check(FolderFilePresence.Probe(branch, budget: TimeSpan.Zero) == FilePresence.Unknown, "A time-limited scan never declares an unchecked branch empty");
+    bool presenceCancelled = false;
+    try { FolderFilePresence.Probe(branch, new CancellationToken(true)); }
+    catch (OperationCanceledException) { presenceCancelled = true; }
+    Check(presenceCancelled, "Folder filtering respects cancellation before enumeration");
+    Check(FolderFilePresence.IsCloudTag(0x9000001A) && FolderFilePresence.IsCloudTag(0x9000F01A)
+        && !FolderFilePresence.IsCloudTag(0xA000000C) && !FolderFilePresence.IsCloudTag(0xA0000003),
+        "Cloud placeholder tags are distinguished from symbolic links and junctions");
+}
+finally
+{
+    foreach (var ownFile in Directory.EnumerateFiles(presenceRoot, "*", SearchOption.AllDirectories))
+        File.SetAttributes(ownFile, FileAttributes.Normal);
+    Directory.Delete(presenceRoot, true);
+}
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

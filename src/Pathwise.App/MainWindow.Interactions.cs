@@ -54,8 +54,11 @@ public partial class MainWindow
     private void ApplySort()
     {
         var selected = Contents.SelectedItems.OfType<BrowserEntry>().Select(x => x.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        Contents.ItemsSource = InteractionRules.Sort(rightEntries, sortField, sortDescending);
+        EnsureRightFilter();
+        Contents.ItemsSource = InteractionRules.Sort(rightEntries.Where(e => !e.IsDirectory || !rightEmptyPaths.Contains(e.FullPath)), sortField, sortDescending);
         foreach (var entry in Contents.Items.OfType<BrowserEntry>().Where(e => selected.Contains(e.FullPath))) Contents.SelectedItems.Add(entry);
+        RightEmpty.Visibility = Contents.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSummary();
     }
     private void Sort_Changed(object sender, SelectionChangedEventArgs e)
     {

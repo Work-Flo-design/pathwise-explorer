@@ -1,4 +1,19 @@
-# PathWise Explorer – Stand 0.6.4
+# PathWise Explorer – Stand 0.6.5
+
+- **Je ein Ordnerfilter über Mitte und Rechts:** „Nur Ordner mit Dateien“ blendet ausschließlich Zweige aus, deren kompletter Unterbaum keine Datei enthält. Ordnerketten zu tiefer liegenden Dateien bleiben sichtbar. Dateien rechts und der Navigationsbaum links bleiben erhalten.
+- Beide Haken arbeiten unabhängig und sind beim Programmstart ausgeschaltet. Abschalten zeigt die ursprünglichen Einträge wieder; F5 prüft die Verzeichnisse erneut.
+- Die Prüfung läuft im Hintergrund und lässt sich durch Abschalten oder Navigation abbrechen. Null-Byte-Dateien sowie versteckte/Systemdateien zählen als vorhandene Dateien. Ihre normale Sichtbarkeitseinstellung bleibt davon unberührt. Nicht erreichbare oder nicht sicher prüfbare Zweige bleiben sichtbar.
+- **Einheitliche Tooltip-Position:** Mauszeiger an der unteren linken Kästchenecke; bei Platzmangel obere linke, dann untere rechte und zuletzt obere rechte Ecke. Die Bildschirm-Arbeitsfläche einschließlich mehrerer Monitore und die aktuelle Kästchengröße werden berücksichtigt.
+
+Keine Datei wird durch die Filter verändert. Es werden ausschließlich Verzeichnis-/Dateimetadaten gelesen, keine Originaldateiinhalte oder Thumbnaildaten. Cloudanbieter können dafür Ordnerlisten/Metadaten liefern. Junctions, symbolische Verzeichnislinks und unbekannte Umleitungen werden nicht verfolgt und bleiben als nicht sicher prüfbar sichtbar.
+
+Release-Build ohne Warnungen/Fehler. 61 Kern- und 243 Fenster-/Integrationsprüfungen bestanden (304). Die zusätzliche Desktop-Sichtkontrolle war wegen eines Startfehlers der Automationsumgebung nicht verfügbar; die automatisierten Filter-, Fenster- und Platzierungsprüfungen sind erfolgreich.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Updateprüfung und Installer weiterhin zurückgestellt.
+
+---
+
+# Vorheriger Stand 0.6.4
 
 Kleine Darstellungskorrektur:
 - Spaltenköpfe zeigen beim Hover und Drücken gut lesbare dunkle Schrift auf dem hellen WPF-Hervorhebungshintergrund. Im Kontrastmodus werden Windows-Kontrastfarben verwendet.
