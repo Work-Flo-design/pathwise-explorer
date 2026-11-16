@@ -9,6 +9,7 @@
     <SolidColorBrush x:Key="SelectionBrush" Color="#DDEBFF"/>
     <SolidColorBrush x:Key="SelectionTextBrush" Color="#182334"/>
     <SolidColorBrush x:Key="HoverBrush" Color="#EDF3FC"/>
+    <SolidColorBrush x:Key="HeaderInteractionTextBrush" Color="#000000"/>
     <Style TargetType="Window"><Setter Property="Background" Value="{DynamicResource CanvasBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="FontFamily" Value="{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}"/><Setter Property="FontSize" Value="{DynamicResource {x:Static SystemFonts.MessageFontSizeKey}}"/></Style>
     <Style TargetType="Button">
       <Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,0,6,0"/><Setter Property="MinHeight" Value="34"/>
@@ -48,7 +49,12 @@
         </ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
-    <Style TargetType="GridViewColumnHeader"><Setter Property="Background" Value="{DynamicResource CanvasBrush}"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="Padding" Value="8,9"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/></Style>
+    <Style TargetType="GridViewColumnHeader"><Setter Property="Background" Value="{DynamicResource CanvasBrush}"/><Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/><Setter Property="Padding" Value="8,9"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource HeaderInteractionTextBrush}"/></Trigger>
+        <Trigger Property="IsPressed" Value="True"><Setter Property="Foreground" Value="{DynamicResource HeaderInteractionTextBrush}"/></Trigger>
+      </Style.Triggers>
+    </Style>
     <DataTemplate x:Key="EntryName"><StackPanel Orientation="Horizontal"><local:ShellIcon Entry="{Binding}" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></StackPanel></DataTemplate>
   </Application.Resources>
 </Application>

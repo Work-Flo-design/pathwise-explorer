@@ -1,8 +1,20 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 namespace Pathwise.App;
 public partial class MainWindow
 {
+    private void CompactHelpHeader_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem item) return;
+        // Remove only the native top-level header's decorative spacing.
+        // Keep the original menu template and popup behavior.
+        item.ApplyTemplate();
+        if (item.Template.FindName("Border", item) is Border border) border.Margin = new Thickness(0);
+        if (item.Template.FindName("HeaderPresenter", item) is ContentPresenter presenter
+            && VisualTreeHelper.GetParent(presenter) is Grid grid) grid.Margin = new Thickness(0);
+    }
+
     private void ApplyTheme()
     {
         bool contrast = theme == "Kontrastreich" || (theme == "System übernehmen" && SystemParameters.HighContrast);
@@ -22,6 +34,7 @@ public partial class MainWindow
         Set("SelectionBrush", contrast ? SystemColors.HighlightBrush : Read("AccentFillColorDefaultBrush", SystemColors.HighlightBrush));
         Set("SelectionTextBrush", contrast ? SystemColors.HighlightTextBrush : Read("TextOnAccentFillColorPrimaryBrush", SystemColors.HighlightTextBrush));
         Set("HoverBrush", contrast ? SystemColors.ControlBrush : Read("SubtleFillColorSecondaryBrush", SystemColors.ControlLightBrush));
+        Set("HeaderInteractionTextBrush", contrast ? SystemColors.HighlightTextBrush : Brushes.Black);
     }
     private void SystemMetrics_Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

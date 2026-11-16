@@ -1,4 +1,16 @@
-# PathWise Explorer – Stand 0.6.3
+# PathWise Explorer – Stand 0.6.4
+
+Kleine Darstellungskorrektur:
+- Spaltenköpfe zeigen beim Hover und Drücken gut lesbare dunkle Schrift auf dem hellen WPF-Hervorhebungshintergrund. Im Kontrastmodus werden Windows-Kontrastfarben verwendet.
+- „Hilfe“ hat dieselbe Höhe wie „Einstellungen“. Zusätzliche dekorative Abstände des nativen Menü-Headers werden angeglichen; Menü und Unterpunkte bleiben erhalten.
+
+Prüfung wie vom Nutzer gewünscht begrenzt: Release-Build ohne Warnungen/Fehler und gezielte visuelle Kontrolle der beiden betroffenen Stellen. Keine erneute vollständige Funktionsprüfung. Die folgenden älteren Testzahlen beziehen sich auf ihre jeweilige Version.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Updateprüfung und Installer bleiben zurückgestellt.
+
+---
+
+# Vorheriger Stand 0.6.3
 
 - **Größere Klickfläche links:** Das gesamte 18 × 18 große Quadrat um den Aufklapppfeil ist anklickbar; das sichtbare Pfeilsymbol bleibt kompakt.
 - **Tastaturauswahl im fokussierten Bereich:** Einen Namensanfang eingeben, um den ersten passenden Eintrag zu markieren und sichtbar zu machen. Links/Mitte für Ordner, rechts für Ordner und Dateien. Fehlt „abc“, bleibt der längste passende Anfang „ab“ oder „a“. Nach 1,5 Sekunden Pause, einem Mausklick oder Bereichswechsel beginnt eine neue Eingabe.

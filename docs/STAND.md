@@ -1,4 +1,17 @@
-# Aktueller Stand 0.6.3 – Tastaturauswahl, Aufklapppfeile und Hilfe (16.11.2026)
+# Aktueller Stand 0.6.4 – Headerkontrast und gleichhohe Hilfe (16.11.2026)
+
+Nutzer meldet helle Schrift auf hellblauem Hoverhintergrund der Spaltenköpfe und eine deutlich größere Hilfe-Schaltfläche. Gewünscht ausdrücklich nur Darstellungskorrektur ohne erneute umfangreiche Tests.
+
+- Das weiterhin verwendete native WPF-Header-Template liefert die helle Hoverfläche; die eigene Grundschriftfarbe war für dunkle Flächen ausgelegt. IsMouseOver/IsPressed erhalten nun ausdrücklich HeaderInteractionTextBrush (normal Schwarz, im Kontrastmodus SystemColors.HighlightTextBrush). Native Header-/Gripper-/Sortierlogik bleibt bestehen.
+- Einstellungen-Schaltfläche benannt; Höhe von Hilfe-Menü und oberstem Menüeintrag an deren ActualHeight gebunden. Menü-Padding/Margin null. Das Fluent-Header-Template enthält zusätzlich feste dekorative Border-/Grid-Margins; diese werden ausschließlich am obersten Hilfe-Eintrag beim Laden entfernt. Native Popup-/Untermenüvorlage unverändert, keine fremde Vorlage kopiert.
+- Version auf 0.6.4 angehoben; bestehende About-Versionsprüfung entsprechend aktualisiert. Keine neue Komponente.
+- Release-Build ohne Warnungen/Fehler. Isolierte --preview-Sichtkontrolle im dunklen Design bestätigt gleiche sichtbare Höhe, lesbare schwarze Hoverbeschriftung und weiterhin korrekt geöffnetes Hilfe-Untermenü.
+- Auf ausdrücklichen Nutzerwunsch keine Kern-/Gesamt-Funktionstests erneut ausgeführt. Kurze Startprüfung des Auslieferungspakets vorgesehen. Vorherige umfangreiche Tests gelten als historischer Stand von 0.6.3, nicht als neu ausgeführt.
+- Vorschauprozess nach Kontrolle geschlossen; keine Benutzereinstellungen gespeichert. Keine Nutzerdatei verändert. Updateprüfung und Installer weiterhin auf unbestimmte Zeit zurückgestellt.
+
+---
+
+# Vorheriger Stand 0.6.3 – Tastaturauswahl, Aufklapppfeile und Hilfe (16.11.2026)
 
 Nutzer hat die ersten vier vorgemerkten Punkte freigegeben: größere Expander-Klickfläche, Tastaturauswahl nach Namensanfang, Hilfemenü, Über-Fenster. Automatische/manuelle Updateprüfung, integrierter Updater und Installer samt Integrationen bleiben ausdrücklich auf unbestimmte Zeit zurückgestellt. Die frühere Einplanung unmittelbar vor Veröffentlichung ist dadurch ersetzt.
 

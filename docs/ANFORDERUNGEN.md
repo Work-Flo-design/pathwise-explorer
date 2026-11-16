@@ -252,3 +252,10 @@ Stand: 15. November 2026. Aus dem Planungschat übernommen.
 - In 0.6.3 umgesetzt. Tastaturauswahl verwendet erste passende Einträge in aktueller Reihenfolge und Rückfall auf längsten passenden Anfang. Neue Eingabe nach 1,5 Sekunden Pause, Bereichs-/Ordnerwechsel oder Klick. Bereits sichtbare Baumknoten durchsuchen, keine verborgenen Kinder vorausladen.
 - Updateprüfung (automatisch/manuell), vollständiger Updater und Installer mit Startmenü-/Kontextmenü-/Taskleistenintegration auf unbestimmte Zeit zurückstellen; frühere Veröffentlichungsvorbereitung dafür aufgehoben. Über-Fenster enthält derzeit ausschließlich Versionsangabe und Links, keine Versionsabfrage.
 - Zusätzlich vom Nutzer beauftragt: ZIP-Programmpakete für jeweilige Releases auf GitHub bereitstellen, insbesondere aktuellste Version. Bestehende Sichtbarkeit nicht verändern. Ältere Pakete ohne passenden Quellcode-Commit in gekennzeichnetem Archiv bereitstellen.
+
+## Darstellungskorrektur 0.6.4 (16.11.2026)
+
+- Hover-/Pressed-Beschriftung der rechten Spaltenköpfe kontrastreich darstellen; helle Schrift auf heller WPF-Hoverfläche korrigieren.
+- Hilfe-Menü in der Kopfleiste sichtbar genauso hoch wie Einstellungen gestalten; lesbare Beschriftung und bestehendes Untermenü beibehalten.
+- Nutzer wünscht ausdrücklich keine erneute umfangreiche Funktionsprüfung für diese Darstellungskorrektur. Build, kurze Sichtkontrolle und Startprüfung genügen.
+- In 0.6.4 umgesetzt; Details im aktuellen STAND.md.
