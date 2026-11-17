@@ -656,3 +656,12 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - GitHub-Test-Release mit Programm-ZIP: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.6.6
 - Dateigröße und SHA-256 auf GitHub mit lokalem Paket abgeglichen: 95a83a2804bf40812ef12038db9094894f68ad66ad9bbffd5604be85377eab7a.
 - Keine Testbilder/Benutzereinstellungen in Archiven. Repository weiterhin privat; vorhandene unversionierte ZIP im Projektwurzelordner unverändert.
+
+### Auslieferung 0.6.7 bestätigt (17.11.2026)
+
+- Code-Commit: 889a0440b357718a1617dabc8cf1ac8d09ef2b91.
+- GitHub-Test-Release: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.6.7
+- Programm-ZIP: Pathwise-Explorer-0.6.7.zip, 422728 Bytes, 7 freigegebene Dateien. SHA-256: 668a8e645606752381211321b039f2201008f75eb8e4d1db8dbafb0fbe2ca6eb.
+- Lokales Quellcodearchiv aus dem Code-Commit: 74 Einträge. Keine Nutzer-Testdateien, Konfigurationen, PDBs oder Protokolle in den Archiven.
+- Paketstart erfolgreich; Uploadgröße und GitHub-SHA-256 mit lokalem ZIP verglichen. Repository vor Upload als privat geprüft, Sichtbarkeit unverändert.
+- Die bereits vorhandene lokale ZIP der Version 0.6.4 im Projektwurzelverzeichnis bleibt unberührt und unversioniert.
