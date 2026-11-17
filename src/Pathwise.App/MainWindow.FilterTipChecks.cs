@@ -10,6 +10,7 @@ public partial class MainWindow
 {
     private async Task RunFilterTipChecksAsync(string fixture, Action<bool, string> check)
     {
+        bool savedHidden = showHidden, savedSystem = showSystem;
         string root = Path.Combine(fixture, "FilterTips");
         string empty = Path.Combine(root, "Empty"), branch = Path.Combine(root, "Keep");
         Directory.CreateDirectory(Path.Combine(empty, "nested", "deeper"));
@@ -61,6 +62,42 @@ public partial class MainWindow
             check(Contents.Items.OfType<Pathwise.Core.BrowserEntry>().Any(e => e.Name == "new.txt"),
                 "Cancelled old filter results cannot overwrite a newer folder view");
 
+            string visibilityRoot = Path.Combine(root, "Visibility");
+            foreach (var pair in new[] { ("Hidden", FileAttributes.Hidden), ("System", FileAttributes.System),
+                ("Both", FileAttributes.Hidden | FileAttributes.System) })
+            {
+                string directory = Path.Combine(visibilityRoot, pair.Item1);
+                Directory.CreateDirectory(directory);
+                string file = Path.Combine(directory, "metadata-only.txt");
+                File.WriteAllText(file, "");
+                File.SetAttributes(file, pair.Item2);
+            }
+            await NavigateAsync(visibilityRoot);
+            MiddleFileFilter.IsChecked = true; RightFileFilter.IsChecked = true;
+            foreach (var options in new[] { (false, false), (true, false), (false, true), (true, true), (false, false) })
+            {
+                showHidden = options.Item1; showSystem = options.Item2;
+                await RefreshVisibilityAsync();
+                await MiddleFilterTask; await RightFilterTask;
+                string[] expected = new[] { ("Hidden", showHidden), ("System", showSystem), ("Both", showSystem) }
+                    .Where(p => p.Item2).Select(p => p.Item1).Order().ToArray();
+                check(Folders.Items.OfType<Pathwise.Core.BrowserEntry>().Where(e => !e.IsParent).Select(e => e.Name).Order().SequenceEqual(expected)
+                    && Contents.Items.OfType<Pathwise.Core.BrowserEntry>().Select(e => e.Name).Order().SequenceEqual(expected),
+                    $"Both active filters recompute with visibility hidden={showHidden}, system={showSystem}");
+                check(Directory.GetDirectories(visibilityRoot).All(d =>
+                    (Pathwise.Core.FolderCounter.Count(d, showHidden: showHidden, showSystem: showSystem).Files > 0) == expected.Contains(Path.GetFileName(d))),
+                    "Hover counts agree with the active filters under the chosen visibility");
+            }
+            // A previous visibility scan must never publish after a later change.
+            showHidden = true;
+            var oldVisibility = RefreshVisibilityAsync();
+            showHidden = false;
+            var newVisibility = RefreshVisibilityAsync();
+            await Task.WhenAll(oldVisibility, newVisibility);
+            await MiddleFilterTask; await RightFilterTask;
+            check(!Contents.Items.OfType<Pathwise.Core.BrowserEntry>().Any(),
+                "Rapid visibility changes retain only results for the latest settings");
+
             var work = new Rect(0, 0, 400, 400);
             var size = new Size(80, 40);
             check(PointerToolTips.Choose(new Point(100, 100), size, work) == new Point(100, 60), "Tooltip first anchors its lower-left corner at the pointer");
@@ -80,6 +117,8 @@ public partial class MainWindow
         finally
         {
             MiddleFileFilter.IsChecked = false; RightFileFilter.IsChecked = false;
+            showHidden = savedHidden; showSystem = savedSystem;
+            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
             await NavigateAsync(fixture);
         }
     }

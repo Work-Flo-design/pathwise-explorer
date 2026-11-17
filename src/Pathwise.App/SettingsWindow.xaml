@@ -27,7 +27,7 @@
       <TextBlock Text="Darstellung" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,18"/>
       <TextBlock Text="Darstellungsprofil"/>
       <ComboBox x:Name="DefaultTheme" Margin="0,5,0,12" MinHeight="32" AutomationProperties.Name="Standarddarstellung"/>
-      <TextBlock Text="„System übernehmen“ folgt automatisch den aktuellen Windows-Einstellungen. Die Deckkraft der Mouseover-Hintergründe kann unabhängig davon angepasst werden." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,22"/>
+      <TextBlock Text="„System übernehmen“ folgt automatisch den aktuellen Windows-Einstellungen. Deckkraft und Wartezeit der Mouseover-Informationen können unabhängig davon angepasst werden." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,22"/>
       <TextBlock Text="Hintergrunddeckkraft der Mouseover-Informationen" TextWrapping="Wrap" FontWeight="SemiBold"/>
       <Grid Margin="0,12,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
        <Slider x:Name="TooltipOpacitySlider" Minimum="0" Maximum="1" Value="0.75" SmallChange="0.01" LargeChange="0.1" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Hintergrunddeckkraft der Mouseover-Informationen"/>
@@ -35,6 +35,14 @@
       </Grid>
       <TextBlock Text="0 % = durchsichtig · 100 % = vollständig deckend. Der Regler verändert nur den Hintergrund, nicht die Schrift." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <Button Content="Auf 75 % zurücksetzen" Click="ResetOpacity_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+      <Separator Margin="0,18,0,15"/>
+      <TextBlock Text="Wartezeit der Mouseover-Informationen" FontWeight="SemiBold"/>
+      <Grid Margin="0,12,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="85"/></Grid.ColumnDefinitions>
+       <Slider x:Name="TooltipDelaySlider" Minimum="0" Maximum="5000" Value="500" SmallChange="50" LargeChange="500" TickFrequency="50" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Mouseover-Wartezeit in Millisekunden"/>
+       <TextBlock Grid.Column="1" Text="{Binding Value,ElementName=TooltipDelaySlider,StringFormat={}{0:0} ms}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      </Grid>
+      <TextBlock Text="Gilt links, in der Mitte und rechts, auch beim Wechsel zwischen Einträgen. 500 ms entsprechen einer halben Sekunde." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <Button Content="Auf 500 ms zurücksetzen" Click="ResetDelay_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
      </StackPanel>
     </ScrollViewer>
    </TabItem>

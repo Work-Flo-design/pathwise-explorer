@@ -1,3 +1,18 @@
+# PathWise Explorer – Stand 0.6.7
+
+- Einheitliche Mouseover-Wartezeit links, in der Mitte und rechts: **500 ms** als aktueller und Auslieferungsstandard. Unter **Einstellungen → Darstellung** zwischen 0 und 5000 ms einstellbar, gespeichert und auf 500 ms rücksetzbar. Auch beim Wechsel zwischen Hinweisen wird die gewählte Wartezeit eingehalten.
+- Die rekursiven Ordnerfilter verwenden dieselben Regeln für versteckte und Systemdateien wie Anzeige und Zähler. Nur aktuell sichtbare Dateien halten einen Ordnerzweig sichtbar. Versteckte Unterordner werden ebenfalls entsprechend übersprungen.
+- Sichtbarkeit umschalten bricht laufende Filter ab und berechnet nur die aktiven Ansichten neu. Ordnerzählungen starten weiterhin erst beim Mouseover. Keine zusätzliche vollständige Indizierung, keine Cloud-Originaldownloads.
+- Nicht sicher prüfbare Zweige bleiben sichtbar; unvollständige Zählungen bleiben als solche gekennzeichnet.
+
+System übernehmen folgt weiterhin Windows. Tooltip-Deckkraft und Wartezeit sind unabhängig einstellbar. Eigene Profile bleiben vorgemerkt; Suche rechts ist für 0.7.0 vorgesehen. Updateprüfung und Installer bleiben auf unbestimmte Zeit zurückgestellt.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Repository unverändert privat; konkrete Projektlizenz vor öffentlicher Veröffentlichung noch festlegen.
+Release-Build ohne Warnungen oder Fehler. 77 Kern- und 284 Fenster-/Integrationsprüfungen bestanden (361 insgesamt). Eigene Einstellungsansicht zusätzlich gerendert und visuell kontrolliert; keine Nutzerdateien verändert.
+
+
+---
+
 # PathWise Explorer – Stand 0.6.6
 
 **Einstellungen haben jetzt zwei Reiter: Allgemein und Darstellung.**

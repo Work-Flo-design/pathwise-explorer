@@ -326,3 +326,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Farben/Schrift bei System übernehmen weiter aus aktueller Windows-/WPF-Darstellung. In einer späteren Profilbearbeitung Systemprofil gegen sonstige Änderungen schützen; nur Deckkraft editierbar.
 - Eigene Profile und Bearbeitung anderer Profile ausdrücklich für später vormerken, noch nicht umsetzen.
 - Rechte Suchfunktion für 0.7.0 hat nach neuer Nutzerpriorität Vorrang vor dieser späteren Profilbearbeitung. Updateprüfung/Installer bleiben zurückgestellt.
+
+## Mouseover-Wartezeit und Sichtbarkeitsfilter 0.6.7 (17.11.2026)
+
+- Gleiche Wartezeit links/Mitte/rechts, aktuell und als Standard 500 ms. Unter Darstellung gespeichert einstellbar, 0..5000 ms, Rücksetzen auf 500 ms. Keine beschleunigte Folgeanzeige beim Wechsel zwischen Einträgen.
+- Beide rekursiven Ordnerfilter beachten dieselben Hidden-/System-Sichtbarkeitsregeln wie die Anzeige und Zählung, einschließlich Unterordnern. Sichtbarkeitswechsel bricht alte Scans ab und berechnet aktive Ansichten neu; Zählungen bleiben bedarfsgesteuert. Keine Cloud-Originaldownloads. Unknown bleibt sichtbar, unvollständige Zähler entsprechend gekennzeichnet.
+- Vorgehensweise: Bei vorgemerkten Punkten vor dem nächsten Umsetzungsbeginn fragen, welche zusammen umgesetzt werden sollen. Suche rechts 0.7.0, Profilbearbeitung später, Updateprüfung/Installer unbefristet zurückgestellt.

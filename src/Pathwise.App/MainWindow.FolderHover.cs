@@ -39,7 +39,7 @@ public partial class MainWindow
         bool acquired = false;
         try
         {
-            await Task.Delay(500, cancellation.Token);
+            await Task.Delay(tooltipDelayMilliseconds, cancellation.Token);
             if (closing || !ReferenceEquals(item, hoverItem) || dragInProgress) return;
             tip = new ToolTip { Content = "Wird ermittelt …", PlacementTarget = item, Placement = PlacementMode.MousePoint, StaysOpen = true };
             PointerToolTips.Attach(tip);

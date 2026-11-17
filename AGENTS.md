@@ -26,3 +26,5 @@
 - Stand 0.6.5: unabhängige rekursive Ordnerfilter Mitte/Rechts und gemeinsame Tooltip-Eckenplatzierung freigegeben. Nur sicher dateilose Unterbäume ausblenden; Unknown sichtbar lassen. Prüfung nur Metadaten, keine Cloud-Originale; Junctions/Symlinks nicht verfolgen. Tooltip-Ecken am Zeiger unten links -> oben links -> unten rechts -> oben rechts.
 
 - Stand 0.6.6: zweiter Einstellungsreiter Darstellung und gespeicherte Tooltip-Hintergrunddeckkraft mit Standard 75 %. Systemprofil folgt Windows; nur Deckkraft unabhängig anpassbar. Eigene/bearbeitbare Profile später. Suche rechts für 0.7.0 hat Vorrang vor weiterer Designarbeit.
+
+- Stand 0.6.7: Einheitliche gespeicherte Tooltip-Wartezeit, Standard 500 ms, unter Darstellung einstellbar. Ordnerfilter und Zähler folgen den sichtbaren Hidden-/System-Einstellungen. Vor dem nächsten Umsetzungsbeginn bei vorgemerkten Punkten nachfragen, welche gemeinsam umgesetzt werden sollen. Ausdrücklich zurückgestellte Funktionen bleiben ausgenommen.

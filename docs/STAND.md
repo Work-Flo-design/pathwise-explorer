@@ -1,4 +1,32 @@
-# Aktueller Stand 0.6.6 – Darstellungsreiter und Tooltip-Deckkraft (17.11.2026)
+# Aktueller Stand 0.6.7 – Einheitliche Hover-Zeiten und Sichtbarkeitsfilter (17.11.2026)
+
+## Umfang und Entscheidungen
+
+- Alle drei Bereiche sollen dieselbe Mouseover-Wartezeit verwenden: aktuell und standardmäßig 500 ms, gespeichert unter Einstellungen → Darstellung.
+- Im laufenden Auftrag zusätzlich die vorgemerkte Sichtbarkeitskorrektur aufgenommen: Ordnerfilter und Zähler berücksichtigen nur entsprechend Einstellungen sichtbare Dateien/Unterordner.
+- Neue Arbeitsabsprache: Sind Änderungen vorgemerkt, vor dem nächsten Umsetzungsbeginn nachfragen, welche davon in die nächste Version gehören. Ausdrücklich zurückgestellte Punkte weiterhin nicht umsetzen.
+- Suche rechts für 0.7.0, eigene/bearbeitbare Profile später. Updateprüfung/Installer unbefristet zurückgestellt.
+
+## Umsetzung
+
+- SavedSettings.Schema 4 mit TooltipDelayMilliseconds=500; fehlendes Feld in alten Einstellungen übernimmt 500. Ungültige Werte außerhalb 0..5000 fallen auf 500 zurück.
+- Darstellung: Regler 0..5000 ms in 50-ms-Schritten, aktuelle Millisekundenanzeige und Rücksetzen auf 500 ms. Übernehmen speichert; Abbrechen verändert den angewendeten Wert nicht.
+- Native Tooltips erhalten beim Zuweisen ihres Inhalts eine dynamische Ressourcenreferenz für InitialShowDelay. Konfiguration vor dem Hover-Timer statt erst ToolTipOpening. Gilt für FrameworkElement/FrameworkContentElement und neu erzeugte/recycelte Zeilen. BetweenShowDelay=0 unterbindet die beschleunigte Folgeanzeige.
+- Manuelle mittlere Ordnerzählung verwendet denselben gespeicherten Wert; Änderung bricht eine wartende/angezeigte Zählung ab.
+- FolderFilePresence.Probe nutzt FileVisibility.Includes wie DirectoryReader und FolderCounter, für Dateien und durchlaufene Unterordner. Systemattribute werden wie in der normalen Ansicht durch den Systemschalter gesteuert, auch bei gleichzeitigem Hidden-Attribut.
+- Filter scannen mit unveränderlichem Snapshot der Sichtbarkeitsoptionen. Beim Sichtbarkeitswechsel aktive Scans abbrechen, rechte Snapshotkennung verwerfen und sichtbare Verzeichnisse aktualisieren. Bestehende zwei Scan-Slots erhalten. Keine Suche über sämtliche jemals besuchten Ordner; Zählungen weiterhin bei Bedarf.
+- Metadatenprüfung, bestehendes Cloud-/Reparse-Verhalten und konservatives Unknown beibehalten. Ein unbekannter Zweig bleibt sichtbar; Zähler kann bei geschützten/umgeleiteten Bereichen weiterhin „Mindestens“ ausweisen. Keine neue Abhängigkeit.
+
+## Validierung
+
+Gezielte neue Prüfungen: Standard/Alt-JSON, gespeicherter Roundtrip, Rücksetzen, ungültiger Wert, sofortige Aktualisierung vorhandener Tooltipziele, neue Zeilen/Textziele, wartende mittlere Zählung und Abbruch bei Änderung. Darstellung als eigene WPF-Ansicht gerendert und visuell geprüft.
+Kernprüfungen vergleichen alle Sichtbarkeitskombinationen von Hidden, System und beiden Attributen zwischen Listen, Zählung und Präsenzfilter, zusätzlich versteckte Unterordner. Fensterprüfungen schalten beide aktiven Filter mehrfach um und prüfen schnelle aufeinanderfolgende Sichtbarkeitswechsel.
+Release-Build ohne Warnungen oder Fehler. 77 Kern- und 284 Fenster-/Integrationsprüfungen bestanden (361 insgesamt). Eigene Einstellungsansicht zusätzlich gerendert und visuell kontrolliert; keine Nutzerdateien verändert.
+
+
+---
+
+# Vorheriger Stand 0.6.6 – Darstellungsreiter und Tooltip-Deckkraft (17.11.2026)
 
 Nutzer wünscht einen zweiten Einstellungsreiter Darstellung mit einstellbarer Hintergrunddeckkraft, Auslieferungsstandard 75 %. Profilbearbeitung/eigene Profile ausdrücklich erst später; Systemprofil soll weiterhin Windows folgen und nur die Deckkraft als Anpassung zulassen. Suche rechts inzwischen für 0.7.0 priorisiert, vor weiterer Designarbeit.
 

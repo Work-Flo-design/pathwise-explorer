@@ -17,9 +17,12 @@ public partial class MainWindow
         string file = Path.Combine(fixture, "display-settings.json");
         try
         {
+            check(new SavedSettings().TooltipDelayMilliseconds == 500 && tooltipDelayMilliseconds == 500,
+                "New installations use a shared 500 ms hover delay");
             check(new SavedSettings().TooltipOpacity == .75, "New installations default to 75 percent tooltip opacity");
             File.WriteAllText(file, """{"Width":1360,"Height":840,"Theme":"Dunkel"}""");
             check(SettingsStore.Read(file).TooltipOpacity == .75, "Old settings without opacity migrate to 75 percent");
+            check(SettingsStore.Read(file).TooltipDelayMilliseconds == 500, "Old settings adopt the 500 ms hover delay");
             ApplySavedSettings(new(Theme: "Dunkel", TooltipOpacity: .95));
             ApplyTheme();
             var brush = (SolidColorBrush)Application.Current.Resources["InformationBackgroundBrush"];
@@ -54,6 +57,44 @@ public partial class MainWindow
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 check(dialog.TooltipOpacityChoice == .75 && dialog.DefaultTheme.Items.Count == 4,
                     "Appearance exposes 75 percent and the existing four profiles");
+                check(dialog.TooltipDelayChoice == 500, "Appearance shows the current 500 ms hover delay");
+                dialog.TooltipDelaySlider.Value = 1250;
+                check(dialog.TooltipDelayChoice == 1250, "Appearance allows a custom hover delay");
+                VisualChildren<Button>(dialog).Single(b => (b.Content as string) == "Auf 500 ms zurücksetzen")
+                    .RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                check(dialog.TooltipDelayChoice == 500, "Delay reset restores 500 ms");
+                var left = VisualChildren<TreeViewItem>(Locations).First(t => t.ToolTip != null);
+                check(ToolTipService.GetInitialShowDelay(left) == 500 && ToolTipService.GetBetweenShowDelay(left) == 0,
+                    "Loaded navigation items wait 500 ms without accelerated follow-up tooltips");
+                dialog.TooltipDelaySlider.ToolTip = "Delay control";
+                SetTooltipDelay(1250);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                check(ToolTipService.GetInitialShowDelay(left) == 1250
+                    && ToolTipService.GetInitialShowDelay(dialog.TooltipDelaySlider) == 1250,
+                    "Existing targets update their delay immediately without reopening the window");
+                var fresh = new ListViewItem { ToolTip = "New row" };
+                var host = (StackPanel)((Grid)dialog.TooltipDelaySlider.Parent).Parent;
+                host.Children.Add(fresh);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                check(ToolTipService.GetInitialShowDelay(fresh) == 1250 && ToolTipService.GetBetweenShowDelay(fresh) == 0,
+                    "New and virtualized rows receive the chosen delay before hovering");
+                var text = new System.Windows.Documents.Run("Text");
+                ToolTipService.SetToolTip(text, "Text tooltip");
+                var textHost = new TextBlock();
+                textHost.Inlines.Add(text);
+                host.Children.Add(textHost);
+                check(ToolTipService.GetInitialShowDelay(text) == 1250 && ToolTipService.GetBetweenShowDelay(text) == 0,
+                    "Text tooltip targets use the same delay policy");
+                hoverItem = fresh;
+                hoverCancellation = new CancellationTokenSource();
+                var cancelled = ShowFolderCountAsync(fresh, new("fixture", fixture, true, null, null), hoverCancellation);
+                await Task.Delay(70);
+                check(folderTip == null && !cancelled.IsCompleted, "Middle hover waits for the selected delay before showing or counting");
+                SetTooltipDelay(500);
+                await cancelled;
+                check(hoverItem == null && folderTip == null, "Changing the delay cancels a pending middle tooltip");
+                host.Children.Remove(fresh);
+                host.Children.Remove(textHost);
                 dialog.TooltipOpacitySlider.Value = .42;
                 check(Math.Abs(dialog.TooltipOpacityChoice - .42) < .0001, "Opacity slider accepts a custom percentage");
                 var reset = VisualChildren<Button>(dialog).Single(b => (b.Content as string) == "Auf 75 % zurücksetzen");
@@ -81,9 +122,14 @@ public partial class MainWindow
             finally { dialog.Close(); }
             check(tooltipOpacity == .75, "Changing the dialog does not modify applied settings before confirmation");
 
+            check(tooltipDelayMilliseconds == 500, "Unconfirmed dialog changes leave the applied delay unchanged");
             tooltipOpacity = .92;
+            SetTooltipDelay(800);
             SettingsStore.Write(file, CaptureSettings());
             ApplySavedSettings(SettingsStore.Read(file));
+            check(tooltipDelayMilliseconds == 800, "Custom delay survives a settings-file round trip");
+            ApplySavedSettings(CaptureSettings() with { TooltipDelayMilliseconds = -1 });
+            check(tooltipDelayMilliseconds == 500, "Invalid stored delay falls back to 500 ms");
             check(tooltipOpacity == .92, "Custom tooltip opacity survives settings-file round trip");
             ApplySavedSettings(new(TooltipOpacity: double.NaN));
             check(tooltipOpacity == .75, "Invalid stored opacity falls back to 75 percent");

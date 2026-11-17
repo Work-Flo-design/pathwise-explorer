@@ -16,6 +16,7 @@ public partial class MainWindow
     private bool applyingPreferences;
     private int visibilityVersion;
     private double tooltipOpacity = 0.75;
+    private int tooltipDelayMilliseconds = 500;
     private bool showHidden;
     private bool showSystem;
     private WindowState lastWindowState = WindowState.Normal;
@@ -48,6 +49,7 @@ public partial class MainWindow
             RightWidth.Width = new GridLength(2, GridUnitType.Star);
         }
         tooltipOpacity = double.IsFinite(value.TooltipOpacity) && value.TooltipOpacity >= 0 && value.TooltipOpacity <= 1 ? value.TooltipOpacity : 0.75;
+        SetTooltipDelay(value.TooltipDelayMilliseconds);
         sourceOrder = value.SourceOrder ?? [];
         theme = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" }.Contains(value.Theme) ? value.Theme : "System übernehmen";
         defaultSort = Enum.IsDefined(value.Sort) ? value.Sort : SortField.Name;
@@ -72,7 +74,15 @@ public partial class MainWindow
             theme, WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && lastWindowState == WindowState.Maximized),
             defaultSort, defaultDescending, sourceOrder,
             RightWidth.ActualWidth > 0 ? RightWidth.ActualWidth : RightWidth.Width.Value,
-            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity);
+            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds);
+    }
+
+    private void SetTooltipDelay(int milliseconds)
+    {
+        if (milliseconds is < 0 or > 5000) milliseconds = 500;
+        if (tooltipDelayMilliseconds != milliseconds) CancelFolderHover();
+        tooltipDelayMilliseconds = milliseconds;
+        Application.Current.Resources["TooltipDelayMilliseconds"] = milliseconds;
     }
 
     private void SaveSettings()
@@ -131,13 +141,14 @@ public partial class MainWindow
 
     private async void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity) { Owner = this };
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds) { Owner = this };
         if (dialog.ShowDialog() != true) return;
         defaultView = dialog.ViewChoice;
         defaultSort = dialog.SortChoice;
         defaultDescending = dialog.DescendingChoice;
         theme = dialog.ThemeChoice;
         tooltipOpacity = dialog.TooltipOpacityChoice;
+        SetTooltipDelay(dialog.TooltipDelayChoice);
         ApplyTheme();
         bool visibilityChanged = showHidden != dialog.HiddenChoice || showSystem != dialog.SystemChoice;
         showHidden = dialog.HiddenChoice; showSystem = dialog.SystemChoice;
@@ -164,6 +175,9 @@ public partial class MainWindow
     {
         visibilityVersion++;
         CancelFolderHover();
+        middleFilterCancellation?.Cancel();
+        rightFilterCancellation?.Cancel();
+        rightFilterSnapshot = null;
         await RefreshAsync();
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         void Collect(TreeViewItem node)

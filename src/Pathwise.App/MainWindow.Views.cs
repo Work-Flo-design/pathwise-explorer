@@ -60,7 +60,6 @@ public partial class MainWindow
             row.Setters.Add(new Setter(FrameworkElement.MarginProperty, new Thickness(2)));
             row.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(4)));
             row.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new Binding(".") { Converter = EntryInfoTipConverter.Instance }));
-            row.Setters.Add(new Setter(ToolTipService.InitialShowDelayProperty, 500));
             row.Setters.Add(new Setter(ToolTipService.ShowDurationProperty, 30000));
             Contents.ItemContainerStyle = row;
             var panel = new FrameworkElementFactory(typeof(VirtualizingIconPanel));

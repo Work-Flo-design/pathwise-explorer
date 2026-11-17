@@ -121,7 +121,34 @@ try
     string secret = Path.Combine(hidden, "hidden.dat");
     File.WriteAllText(secret, "");
     File.SetAttributes(secret, FileAttributes.Hidden | FileAttributes.System);
-    Check(FolderFilePresence.Probe(hidden) == FilePresence.ContainsFiles, "Hidden/system files still make their containing folder nonempty");
+    Check(FolderFilePresence.Probe(hidden) == FilePresence.Empty, "Hidden/system-only branches are empty under default visibility");
+    foreach (var attributes in new[] { FileAttributes.Hidden, FileAttributes.System, FileAttributes.Hidden | FileAttributes.System })
+    {
+        File.SetAttributes(secret, attributes);
+        foreach (bool revealHidden in new[] { false, true })
+        foreach (bool revealSystem in new[] { false, true })
+        {
+            bool visible = DirectoryReader.Read(hidden, showHidden: revealHidden, showSystem: revealSystem).Entries.Count > 0;
+            Check((FolderFilePresence.Probe(hidden, showHidden: revealHidden, showSystem: revealSystem) == FilePresence.ContainsFiles) == visible
+                && (FolderCounter.Count(hidden, showHidden: revealHidden, showSystem: revealSystem).Files > 0) == visible,
+                $"Lists, recursive count and empty-branch filter agree for {attributes}, hidden={revealHidden}, system={revealSystem}");
+        }
+    }
+    File.SetAttributes(secret, FileAttributes.Normal);
+    File.SetAttributes(hidden, FileAttributes.Hidden);
+    Check(FolderFilePresence.Probe(presenceRoot) == FilePresence.ContainsFiles, "A visible file branch remains nonempty beside a hidden folder");
+    Check(FolderFilePresence.Probe(hidden).Equals(FilePresence.ContainsFiles), "An explicitly chosen folder is checked even when its own attribute is hidden");
+    File.SetAttributes(hidden, FileAttributes.Normal);
+    var invisibleTree = Path.Combine(presenceRoot, "InvisibleTree");
+    var hiddenChild = Path.Combine(invisibleTree, "HiddenChild");
+    Directory.CreateDirectory(hiddenChild);
+    File.WriteAllText(Path.Combine(hiddenChild, "visible.txt"), "");
+    File.SetAttributes(hiddenChild, FileAttributes.Hidden);
+    Check(FolderFilePresence.Probe(invisibleTree) == FilePresence.Empty
+        && FolderCounter.Count(invisibleTree).Files == 0, "Files below a hidden directory do not retain an otherwise empty visible branch");
+    Check(FolderFilePresence.Probe(invisibleTree, showHidden: true) == FilePresence.ContainsFiles
+        && FolderCounter.Count(invisibleTree, showHidden: true).Files == 1, "Revealing a hidden directory includes its descendant files in both recursive operations");
+    File.SetAttributes(hiddenChild, FileAttributes.Normal);
     Check(FolderFilePresence.Probe(Path.Combine(presenceRoot, "Missing")) == FilePresence.Unknown, "An unavailable directory is unknown rather than empty");
     Check(FolderFilePresence.Probe(branch, budget: TimeSpan.Zero) == FilePresence.Unknown, "A time-limited scan never declares an unchecked branch empty");
     bool presenceCancelled = false;

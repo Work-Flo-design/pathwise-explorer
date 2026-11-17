@@ -8,7 +8,7 @@ public enum FilePresence { Empty, ContainsFiles, Unknown }
 
 public static class FolderFilePresence
 {
-    public static FilePresence Probe(string path, CancellationToken token = default, TimeSpan? budget = null)
+    public static FilePresence Probe(string path, CancellationToken token = default, TimeSpan? budget = null, bool showHidden = false, bool showSystem = false)
     {
         var timer = Stopwatch.StartNew();
         var limit = budget ?? TimeSpan.MaxValue;
@@ -32,7 +32,9 @@ public static class FolderFilePresence
                     if (timer.Elapsed >= limit) return FilePresence.Unknown;
                     try
                     {
-                        if ((item.Attributes & FileAttributes.Directory) == 0) return FilePresence.ContainsFiles;
+                        var itemAttributes = item.Attributes;
+                        if (!FileVisibility.Includes(itemAttributes, showHidden, showSystem)) continue;
+                        if ((itemAttributes & FileAttributes.Directory) == 0) return FilePresence.ContainsFiles;
                         pending.Push(item.FullName);
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { unknown = true; }

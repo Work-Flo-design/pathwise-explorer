@@ -14,9 +14,27 @@ internal static class PointerToolTips
 
     internal static void Register()
     {
+        // Configure as soon as a tooltip is assigned, before WPF starts its hover timer.
+        foreach (var type in new[] { typeof(FrameworkElement), typeof(FrameworkContentElement) })
+        {
+            ToolTipService.ToolTipProperty.OverrideMetadata(type,
+                new FrameworkPropertyMetadata(null, (owner, e) => { if (e.NewValue != null) ConfigureDelay(owner); }));
+            ToolTipService.InitialShowDelayProperty.OverrideMetadata(type, new FrameworkPropertyMetadata(500));
+            ToolTipService.BetweenShowDelayProperty.OverrideMetadata(type, new FrameworkPropertyMetadata(0));
+        }
         var handler = new ToolTipEventHandler(OnOpening);
         EventManager.RegisterClassHandler(typeof(FrameworkElement), ToolTipService.ToolTipOpeningEvent, handler);
         EventManager.RegisterClassHandler(typeof(FrameworkContentElement), ToolTipService.ToolTipOpeningEvent, handler);
+    }
+
+    internal static void ConfigureDelay(DependencyObject owner)
+    {
+        if (owner is FrameworkElement element)
+            element.SetResourceReference(ToolTipService.InitialShowDelayProperty, "TooltipDelayMilliseconds");
+        else if (owner is FrameworkContentElement content)
+            content.SetResourceReference(ToolTipService.InitialShowDelayProperty, "TooltipDelayMilliseconds");
+        // Every new target must wait, even after another tooltip was already shown.
+        owner.SetCurrentValue(ToolTipService.BetweenShowDelayProperty, 0);
     }
 
     private static void OnOpening(object sender, ToolTipEventArgs e)

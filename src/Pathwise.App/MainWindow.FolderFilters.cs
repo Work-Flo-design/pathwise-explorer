@@ -24,14 +24,14 @@ public partial class MainWindow
         else ApplySort();
     }
 
-    private static (HashSet<string> Empty, int Unknown) FindEmptyBranches(IEnumerable<BrowserEntry> entries, CancellationToken token)
+    private static (HashSet<string> Empty, int Unknown) FindEmptyBranches(IEnumerable<BrowserEntry> entries, CancellationToken token, bool hidden, bool system)
     {
         var empty = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int unknown = 0;
         foreach (var entry in entries.Where(e => e.IsDirectory && !e.IsParent))
         {
             token.ThrowIfCancellationRequested();
-            switch (FolderFilePresence.Probe(entry.FullPath, token))
+            switch (FolderFilePresence.Probe(entry.FullPath, token, showHidden: hidden, showSystem: system))
             {
                 case FilePresence.Empty: empty.Add(entry.FullPath); break;
                 case FilePresence.Unknown: unknown++; break;
@@ -42,8 +42,9 @@ public partial class MainWindow
 
     private async Task<(HashSet<string> Empty, int Unknown)> ScanBranchesAsync(IEnumerable<BrowserEntry> entries, CancellationToken token)
     {
+        bool hidden = showHidden, system = showSystem;
         await folderFilterSlots.WaitAsync(token);
-        try { return await Task.Run(() => FindEmptyBranches(entries, token), token); }
+        try { return await Task.Run(() => FindEmptyBranches(entries, token, hidden, system), token); }
         finally { folderFilterSlots.Release(); }
     }
 
