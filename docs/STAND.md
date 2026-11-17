@@ -621,3 +621,10 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Suche hat Vorrang vor weiterer Designarbeit, insbesondere der späteren Bearbeitung/Erstellung eigener Darstellungsprofile.
 - Suche soll sich auf den rechten Bereich auswirken; linke und mittlere Navigation nicht durch Suchergebnisse ersetzen.
 - Noch nicht implementieren. Suchumfang und konkrete Suchmodi vor Umsetzung passend festlegen; keine Inhalts-/Cloud-Originaldownloads als stillen Suchstandard voraussetzen.
+
+### Auslieferung 0.6.6 bestätigt (17.11.2026)
+
+- Code-Commit 48b2cf2; Startprüfung und Archivinhaltsprüfung erfolgreich.
+- GitHub-Test-Release mit Programm-ZIP: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.6.6
+- Dateigröße und SHA-256 auf GitHub mit lokalem Paket abgeglichen: 95a83a2804bf40812ef12038db9094894f68ad66ad9bbffd5604be85377eab7a.
+- Keine Testbilder/Benutzereinstellungen in Archiven. Repository weiterhin privat; vorhandene unversionierte ZIP im Projektwurzelordner unverändert.
