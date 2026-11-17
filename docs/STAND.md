@@ -727,3 +727,13 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Lokales Quellcodearchiv aus Code-Commit: 77 Einträge. Beide Archive ohne Testdaten, Benutzerkonfigurationen oder Buildprotokolle geprüft.
 - Paketstart erfolgreich. GitHub-Uploadgröße und SHA-256 entsprechen dem lokalen ZIP. Sichtbarkeit vor Upload privat geprüft und unverändert belassen.
 - Historische lokale ZIP 0.6.4 im Projektstamm unberührt und weiterhin unversioniert.
+
+### Auslieferung 0.7.0 bestätigt (18.11.2026)
+
+- Code-Commit: e3d6f70cb5e35b3688df5d9f6ac352ebe94d426e.
+- GitHub-Test-Release: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.7.0
+- Programm-ZIP: Pathwise-Explorer-0.7.0.zip, 456938 Bytes, 7 freigegebene Dateien. SHA-256: 148a2134b8edcf64ca940d2aef06b8b8f50a1248b934ad3c28332589a40ef3e2.
+- Lokales Quellcodearchiv aus Code-Commit: 82 Einträge. Beide Archive ohne Nutzer-Testbestände, Cache-/Indexdateien, lokale Einstellungen oder Testprotokolle geprüft.
+- Paketstart erfolgreich. Uploadgröße und GitHub-SHA-256 mit lokalem ZIP verglichen. Repository vor Upload als privat geprüft, Sichtbarkeit unverändert.
+- Keine automatisierte Erfassung echter Nutzerbestände während der Prüfung; nur eigene synthetische Daten. Automatische Quellenindexierung in Selbst-/Smoke-/Vorschaumodus deaktiviert.
+- Historische lokale ZIP 0.6.4 im Projektstamm unberührt und weiterhin unversioniert.
