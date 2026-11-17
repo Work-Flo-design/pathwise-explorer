@@ -332,7 +332,16 @@ public partial class MainWindow : Window
         UpdateSummary();
         Status.Text = path == null && quickAccessError != null ? quickAccessError : "Bereit";
     }
-    private void UpdateSummary() => Summary.Text = StatusSummary.Text(Contents.Items.OfType<BrowserEntry>(), Contents.SelectedItems.OfType<BrowserEntry>(), skippedRightEntries);
+    private void UpdateSummary()
+    {
+        if (suppressSummary) return;
+        if (Contents.ItemsSource == null || !ReferenceEquals(summarySource, Contents.ItemsSource))
+        {
+            visibleTotals = EntryTotals.From(Contents.Items.OfType<BrowserEntry>());
+            summarySource = Contents.ItemsSource;
+        }
+        Summary.Text = StatusSummary.Text(visibleTotals, selectedTotals, skippedRightEntries);
+    }
 
     private static string DisplayName(string path) => string.IsNullOrEmpty(Path.GetFileName(Path.TrimEndingDirectorySeparator(path))) ? path : Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
 
@@ -464,6 +473,12 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--performance-only"))
+            {
+                RunPerformanceMeasurements(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--display-settings-only"))
             {
                 await RunDisplaySettingsChecksAsync(fixture, Assert);
@@ -547,6 +562,7 @@ public partial class MainWindow : Window
             await RunNavigationHelpChecksAsync(fixture, Assert);
             await RunFilterTipChecksAsync(fixture, Assert);
             await RunDisplaySettingsChecksAsync(fixture, Assert);
+            RunPerformanceMeasurements(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

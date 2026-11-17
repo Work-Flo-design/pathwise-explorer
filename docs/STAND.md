@@ -1,4 +1,33 @@
-# Aktueller Stand 0.6.7 – Einheitliche Hover-Zeiten und Sichtbarkeitsfilter (17.11.2026)
+# Aktueller Stand 0.6.8 – Optimierung und numerische Darstellungseinstellungen (17.11.2026)
+
+Nutzer hat ausdrücklich C#/WPF bestätigt und die Optimierung bei gleichem Funktionsumfang zusammen mit 0..3000 ms und Tastatureingabe für Wartezeit/Deckkraft freigegeben. Keine weiteren vorgemerkten Funktionen in diesen Auftrag aufnehmen.
+
+## Umsetzung
+
+- StatusSummary/EntryTotals: ein Durchlauf ohne temporäre Listen, UI merkt Gesamtsummen je angezeigtem Snapshot. Auswahländerungen inkrementell nachführen; bei Neuaufbau Auswahlereignisse zählen, aber Statusdarstellung erst einmal abschließend aktualisieren.
+- Aktuellen sortierten Snapshot nach Listenreferenz, Feld und Richtung wiederverwenden. Unverändertes ungefiltertes ItemsSource nicht neu setzen. Neue Daten und andere Sortierung invalidieren die Ordnung. Keine globale Dateisystem-Zwischenspeicherung, Filter bleiben in ihrer Wirkung erhalten.
+- Spaltenklick unterdrückt das zusätzlich ausgelöste SortPicker-Ereignis; ein Sortiervorgang und Speichern statt doppelt.
+- Thread-sicherer eigener BoundedCache mit LRU für Miniaturen, 256 Einträge und 32 MiB Bilddaten. Keine Fremdkomponente. Nach Slot-Wartezeit erneuter Cachecheck. Native Windows-Extraktion, Cloud-Schutz, Qualität und Retries beibehalten.
+- Darstellung: bearbeitbare Prozent-/Millisekundenfelder mit synchronisierten Reglern, ganze Zahlen 0..100 bzw. 0..3000. Millisekunden nicht auf bisherige 50er-Schritte runden. Leere/ungültige Eingaben sichtbar erklären, Übernehmen deaktivieren. Abbrechen weiterhin ohne Anwendung, Reset aktualisiert Zahlenfelder.
+- Alte Verzögerungswerte über 3000 auf 3000 begrenzen; negative ungültige Werte fallen weiter auf Standard 500 zurück. Standards 500 ms und 75 %, Sitzungssichtbarkeit und alle Profile beibehalten.
+
+## Leistung
+
+Ausgangsmessung auf 0.6.7 vor Änderung: 1000 Statusupdates/8000 Einträge 970,81 ms und 129.160.040 zugewiesene Bytes; 20 unveränderte Sortierupdates 809,34 ms und 109.918.656 Bytes.
+Gleicher synthetischer Ablauf nachher: 1,75 ms/504.040 Bytes bzw. 0,05 ms/10.080 Bytes. Grenzen ausdrücklich in docs/PERFORMANCE.md: UI-Thread-Aufrufe/Allokationen, kein Maß für vollständigen Renderdurchlauf oder echte Cloud-/Netzwerkleistung.
+
+## Weiter vorgemerkt
+
+- Suche ausschließlich rechts für 0.7.0.
+- Eigene/bearbeitbare Darstellungsprofile später.
+- Updateprüfung/Installer unbefristet zurückgestellt.
+- Bei weiteren Umsetzungsaufträgen mit offenen Vormerkungen vor Beginn klären, welche gemeinsam umgesetzt werden sollen.
+Validierung: Release-Build ohne Warnungen oder Fehler. 84 Kern- und 313 Fenster-/Integrationsprüfungen bestanden (397 insgesamt), einschließlich großer Ordner in allen Ansichten, Dateiaktionen an eigenen Testdaten, Schnellzugriff und Papierkorb. Eigene Einstellungsansicht zusätzlich gerendert und visuell kontrolliert.
+
+
+---
+
+# Vorheriger Stand 0.6.7 – Einheitliche Hover-Zeiten und Sichtbarkeitsfilter (17.11.2026)
 
 ## Umfang und Entscheidungen
 

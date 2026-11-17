@@ -165,6 +165,32 @@ finally
         File.SetAttributes(ownFile, FileAttributes.Normal);
     Directory.Delete(presenceRoot, true);
 }
+
+var totals = EntryTotals.From(sorting);
+Check(StatusSummary.Text(totals, EntryTotals.From([sorting[0], sorting[1]])) == summary,
+    "Cached totals produce the same complete status text as enumeration");
+Check(totals.Add(sorting[0], -1).Add(sorting[0]) == totals, "Selection totals remain exact when entries are removed and added");
+var lru = new BoundedCache<string, int>(3, 10, StringComparer.OrdinalIgnoreCase);
+lru.Set("a", 1, 3); lru.Set("b", 2, 3); lru.Set("c", 3, 3);
+Check(lru.TryGet("A", out int hot) && hot == 1, "Cache respects key comparison and reuses an existing value");
+lru.Set("d", 4, 3);
+Check(!lru.TryGet("b", out _) && lru.TryGet("a", out _), "Cache evicts the least recently used entry instead of clearing all values");
+lru.Set("a", 10, 6);
+Check(lru.Count <= 3 && lru.Weight <= 10 && lru.TryGet("a", out int updated) && updated == 10,
+    "Replacing a cached item maintains entry and weight bounds");
+lru.Set("oversized", 99, 11);
+Check(!lru.TryGet("oversized", out _) && lru.Weight <= 10, "An oversized bitmap cannot exceed the cache memory budget");
+var parallelCache = new BoundedCache<int, int>(64, 256);
+int corrupt = 0;
+Parallel.For(0, 4000, i =>
+{
+    int key = i % 100;
+    parallelCache.Set(key, key, 4);
+    if (parallelCache.TryGet(key, out int value) && value != key) Interlocked.Increment(ref corrupt);
+});
+Check(corrupt == 0 && parallelCache.Count <= 64 && parallelCache.Weight <= 256,
+    "Concurrent cache access preserves values and both capacity limits");
+
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

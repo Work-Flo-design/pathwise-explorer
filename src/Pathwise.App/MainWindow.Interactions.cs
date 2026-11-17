@@ -27,7 +27,10 @@ public partial class MainWindow
 
     private void InitializeInteractions()
     {
-        SortPicker.SelectedIndex = (int)sortField;
+        bool wasApplying = applyingPreferences;
+        applyingPreferences = true;
+        try { SortPicker.SelectedIndex = (int)sortField; }
+        finally { applyingPreferences = wasApplying; }
         SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
         foreach (var pane in new FrameworkElement[] { Folders, Contents, Locations })
         {
@@ -44,20 +47,54 @@ public partial class MainWindow
             pane.GotKeyboardFocus += (_, _) => activePane = pane;
         }
         activePane = Contents;
-        Contents.SelectionChanged += (_, _) => UpdateSummary();
+        Contents.SelectionChanged += Contents_SelectionChanged;
         Folders.MouseMove += FolderHover_Move;
         Folders.MouseLeave += (_, _) => CancelFolderHover();
         InitializeColumnMetrics();
         InitializeNameSelection();
     }
 
+    private IReadOnlyList<BrowserEntry>? sortedSnapshot;
+    private BrowserEntry[] sortedEntries = [];
+    private SortField cachedSortField;
+    private bool cachedSortDescending;
+    private bool suppressSummary;
+    private object? summarySource;
+    private EntryTotals visibleTotals, selectedTotals;
+
     private void ApplySort()
     {
-        var selected = Contents.SelectedItems.OfType<BrowserEntry>().Select(x => x.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         EnsureRightFilter();
-        Contents.ItemsSource = InteractionRules.Sort(rightEntries.Where(e => !e.IsDirectory || !rightEmptyPaths.Contains(e.FullPath)), sortField, sortDescending);
-        foreach (var entry in Contents.Items.OfType<BrowserEntry>().Where(e => selected.Contains(e.FullPath))) Contents.SelectedItems.Add(entry);
+        if (!ReferenceEquals(sortedSnapshot, rightEntries) || cachedSortField != sortField || cachedSortDescending != sortDescending)
+        {
+            sortedEntries = InteractionRules.Sort(rightEntries, sortField, sortDescending);
+            sortedSnapshot = rightEntries;
+            cachedSortField = sortField;
+            cachedSortDescending = sortDescending;
+        }
+        var next = rightEmptyPaths.Count == 0 ? sortedEntries
+            : sortedEntries.Where(e => !e.IsDirectory || !rightEmptyPaths.Contains(e.FullPath)).ToArray();
+        if (!ReferenceEquals(Contents.ItemsSource, next))
+        {
+            var selected = Contents.SelectedItems.OfType<BrowserEntry>().Select(x => x.FullPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            suppressSummary = true;
+            try
+            {
+                Contents.ItemsSource = next;
+                if (selected.Count > 0)
+                    foreach (var entry in next)
+                        if (selected.Contains(entry.FullPath)) Contents.SelectedItems.Add(entry);
+            }
+            finally { suppressSummary = false; }
+        }
         RightEmpty.Visibility = Contents.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        UpdateSummary();
+    }
+
+    private void Contents_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        foreach (var entry in e.RemovedItems.OfType<BrowserEntry>()) selectedTotals = selectedTotals.Add(entry, -1);
+        foreach (var entry in e.AddedItems.OfType<BrowserEntry>()) selectedTotals = selectedTotals.Add(entry);
         UpdateSummary();
     }
     private void Sort_Changed(object sender, SelectionChangedEventArgs e)
@@ -79,7 +116,10 @@ public partial class MainWindow
         var field = (header.Column.Header as string) switch { "Typ" => SortField.Kind, "Grösse" => SortField.Size, "Erstellt" => SortField.Created, "Geändert" => SortField.Modified, _ => SortField.Name };
         if (sortField == field) sortDescending = !sortDescending;
         else { sortField = field; sortDescending = false; }
-        SortPicker.SelectedIndex = (int)sortField;
+        bool wasApplying = applyingPreferences;
+        applyingPreferences = true;
+        try { SortPicker.SelectedIndex = (int)sortField; }
+        finally { applyingPreferences = wasApplying; }
         SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
         RememberFolderSort();
         ApplySort();

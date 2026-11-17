@@ -28,3 +28,5 @@
 - Stand 0.6.6: zweiter Einstellungsreiter Darstellung und gespeicherte Tooltip-Hintergrunddeckkraft mit Standard 75 %. Systemprofil folgt Windows; nur Deckkraft unabhängig anpassbar. Eigene/bearbeitbare Profile später. Suche rechts für 0.7.0 hat Vorrang vor weiterer Designarbeit.
 
 - Stand 0.6.7: Einheitliche gespeicherte Tooltip-Wartezeit, Standard 500 ms, unter Darstellung einstellbar. Ordnerfilter und Zähler folgen den sichtbaren Hidden-/System-Einstellungen. Vor dem nächsten Umsetzungsbeginn bei vorgemerkten Punkten nachfragen, welche gemeinsam umgesetzt werden sollen. Ausdrücklich zurückgestellte Funktionen bleiben ausgenommen.
+
+- Stand 0.6.8 freigegeben: gezielte Optimierung bei gleichem Funktionsumfang in C#/WPF, Wartezeit 0..3000 ms und zusätzliche Tastatureingabe für Wartezeit/Deckkraft. 500 ms/75 % bleiben Standards; ältere Werte über 3000 auf 3000 begrenzen. Keine anderen vorgemerkten Funktionen hinzufügen. Messungen und Gültigkeitsregeln in docs/PERFORMANCE.md.

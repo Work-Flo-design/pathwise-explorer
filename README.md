@@ -1,3 +1,18 @@
+# PathWise Explorer – Stand 0.6.8
+
+- **Optimierung bei gleichem Funktionsumfang:** Statussummen werden bei Auswahländerungen gezielt nachgeführt. Unveränderte Sortierungen verwenden den aktuellen Snapshot erneut, und der Miniaturcache verdrängt einzelne alte Bilder statt alle zugleich zu verwerfen.
+- **Mouseover-Wartezeit: 0–3000 ms**, weiterhin Standard 500 ms. Direkte Tastatureingabe zusätzlich zum Regler; jeder ganzzahlige Millisekundenwert ist möglich. Ältere gespeicherte Werte über 3000 ms werden auf 3000 ms begrenzt.
+- **Deckkraft: 0–100 %** zusätzlich per Tastatur, weiterhin Standard 75 %. Ungültige oder leere Eingaben verhindern Übernehmen und erhalten eine verständliche Meldung.
+- C#, WPF und .NET 10 bleiben bestehen. Keine neue externe Komponente.
+
+Gezielte Messung mit 8000 künstlichen Einträgen: 1000 Statusaktualisierungen rund 2 statt 971 ms. Unveränderte Sortierung erzeugt keinen erneuten Listenaufbau. Messgrenzen und genaue Werte in [docs/PERFORMANCE.md](docs/PERFORMANCE.md); keine allgemeine Geschwindigkeitszusage für Cloud- oder Netzlaufwerke.
+
+Suche rechts für 0.7.0 und eigene Darstellungsprofile bleiben vorgemerkt. Updateprüfung und Installer weiterhin unbefristet zurückgestellt. Erstellt mit **OpenAI Codex (GPT-6)**. Repository bleibt privat; Projektlizenz vor öffentlicher Veröffentlichung noch auswählen.
+Validierung: Release-Build ohne Warnungen oder Fehler. 84 Kern- und 313 Fenster-/Integrationsprüfungen bestanden (397 insgesamt), einschließlich großer Ordner in allen Ansichten, Dateiaktionen an eigenen Testdaten, Schnellzugriff und Papierkorb. Eigene Einstellungsansicht zusätzlich gerendert und visuell kontrolliert.
+
+
+---
+
 # PathWise Explorer – Stand 0.6.7
 
 - Einheitliche Mouseover-Wartezeit links, in der Mitte und rechts: **500 ms** als aktueller und Auslieferungsstandard. Unter **Einstellungen → Darstellung** zwischen 0 und 5000 ms einstellbar, gespeichert und auf 500 ms rücksetzbar. Auch beim Wechsel zwischen Hinweisen wird die gewählte Wartezeit eingehalten.

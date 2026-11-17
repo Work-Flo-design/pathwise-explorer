@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -12,7 +11,7 @@ internal static class WindowsThumbnails
 {
     internal static string? LastDiagnostic { get; private set; }
     private static readonly SemaphoreSlim Slots = new(2);
-    private static readonly ConcurrentDictionary<string, ImageSource> Cache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly BoundedCache<string, ImageSource> Cache = new(256, 32 * 1024 * 1024, StringComparer.OrdinalIgnoreCase);
     private static readonly Lazy<IReadOnlyList<CloudRoot>> CloudRoots = new(() => CloudRegistration.Discover().Where(r => Guid.TryParse(r.ThumbnailProvider, out _)).ToArray());
 
     internal static bool IsOnline(FileAttributes attributes) => ((uint)attributes & (0x1000u | 0x40000u | 0x400000u)) != 0;
@@ -22,17 +21,18 @@ internal static class WindowsThumbnails
         cancellation.ThrowIfCancellationRequested();
         pixels = Math.Clamp(pixels, 16, 512);
         string key = entry.FullPath + "|" + pixels + "|" + thumbnail + "|" + entry.Modified?.Ticks + "|" + entry.Length;
-        if (!bypassCache && Cache.TryGetValue(key, out var cached)) return cached;
+        if (!bypassCache && Cache.TryGet(key, out var cached)) return cached;
         await Slots.WaitAsync(cancellation);
         try
         {
             cancellation.ThrowIfCancellationRequested();
+            if (!bypassCache && Cache.TryGet(key, out cached)) return cached;
             var result = await OnStaAsync(() => LoadAsync(entry.FullPath, pixels, thumbnail && !entry.IsDirectory, bypassCache, cancellation));
             cancellation.ThrowIfCancellationRequested();
             if (result != null)
             {
-                if (Cache.Count >= 64) Cache.Clear();
-                Cache[key] = result;
+                long bytes = result is BitmapSource bitmap ? (long)bitmap.PixelWidth * bitmap.PixelHeight * 4 : (long)pixels * pixels * 4;
+                Cache.Set(key, result, Math.Max(1, bytes));
             }
             return result;
         }

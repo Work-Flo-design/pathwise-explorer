@@ -332,3 +332,10 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Gleiche Wartezeit links/Mitte/rechts, aktuell und als Standard 500 ms. Unter Darstellung gespeichert einstellbar, 0..5000 ms, Rücksetzen auf 500 ms. Keine beschleunigte Folgeanzeige beim Wechsel zwischen Einträgen.
 - Beide rekursiven Ordnerfilter beachten dieselben Hidden-/System-Sichtbarkeitsregeln wie die Anzeige und Zählung, einschließlich Unterordnern. Sichtbarkeitswechsel bricht alte Scans ab und berechnet aktive Ansichten neu; Zählungen bleiben bedarfsgesteuert. Keine Cloud-Originaldownloads. Unknown bleibt sichtbar, unvollständige Zähler entsprechend gekennzeichnet.
 - Vorgehensweise: Bei vorgemerkten Punkten vor dem nächsten Umsetzungsbeginn fragen, welche zusammen umgesetzt werden sollen. Suche rechts 0.7.0, Profilbearbeitung später, Updateprüfung/Installer unbefristet zurückgestellt.
+
+## Optimierung und Zahleneingaben 0.6.8 (17.11.2026)
+
+- C#/WPF und .NET 10 beibehalten. Vorhandenen Funktionsumfang erhalten, gezielt messen und wiederholte Berechnungen/Listenaufbauten sowie Miniaturcache-Verwerfungen reduzieren. Keine unbemerkten veralteten Dateisystemdaten durch neue Caches.
+- Verzögerung auf 0..3000 ms begrenzen, Standard 500 ms. Tastatureingabe als ganze Zahl zusätzlich zum Regler, auch Werte zwischen bisherigen 50-ms-Schritten. Ältere größere gespeicherte Werte auf 3000 begrenzen.
+- Hintergrunddeckkraft zusätzlich als ganze Prozentzahl 0..100 eingeben, Standard 75 %. Regler/Zahlenfeld synchron; ungültige Eingaben verhindern Übernehmen, Abbrechen ohne Änderungen.
+- Suche 0.7.0, Profilbearbeitung später und Update/Installer weiterhin zurückgestellt.

@@ -54,26 +54,38 @@ public static class FolderCounter
     }
 }
 
+public readonly record struct EntryTotals(long Folders, long Files, decimal Bytes)
+{
+    public EntryTotals Add(BrowserEntry entry, int direction = 1) => entry.IsDirectory
+        ? this with { Folders = Folders + direction }
+        : this with { Files = Files + direction, Bytes = Bytes + direction * (decimal)(entry.Length ?? 0) };
+
+    public static EntryTotals From(IEnumerable<BrowserEntry> entries)
+    {
+        var totals = new EntryTotals();
+        foreach (var entry in entries) totals = totals.Add(entry);
+        return totals;
+    }
+}
+
 public static class StatusSummary
 {
+    private static readonly string[] Units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
     public static string Size(decimal bytes)
     {
-        string[] units = ["B", "KB", "MB", "GB", "TB", "PB", "EB"];
         int index = 0;
-        while (bytes >= 1024 && index < units.Length - 1) { bytes /= 1024; index++; }
-        return index == 0 ? $"{bytes:N0} B" : $"{bytes:N1} {units[index]}";
+        while (bytes >= 1024 && index < Units.Length - 1) { bytes /= 1024; index++; }
+        return index == 0 ? $"{bytes:N0} B" : $"{bytes:N1} {Units[index]}";
     }
 
-    public static string Text(IEnumerable<BrowserEntry> contents, IEnumerable<BrowserEntry> selection, int skipped = 0)
+    public static string Text(IEnumerable<BrowserEntry> contents, IEnumerable<BrowserEntry> selection, int skipped = 0) =>
+        Text(EntryTotals.From(contents), EntryTotals.From(selection), skipped);
+
+    public static string Text(EntryTotals all, EntryTotals selected, int skipped = 0)
     {
-        var all = contents.ToArray();
-        var selected = selection.ToArray();
-        var files = all.Where(e => !e.IsDirectory).ToArray();
-        var chosen = selected.Where(e => !e.IsDirectory).ToArray();
-        string result = $"{all.Length - files.Length:N0} Ordner · {files.Length:N0} Dateien · {Size(files.Sum(e => (decimal)(e.Length ?? 0)))} gesamt";
-        if (chosen.Length > 0) result += $"  |  {chosen.Length:N0} {(chosen.Length == 1 ? "Datei" : "Dateien")} ausgewählt · {Size(chosen.Sum(e => (decimal)(e.Length ?? 0)))}";
-        int selectedFolders = selected.Count(e => e.IsDirectory);
-        if (selectedFolders > 0) result += $"  |  {selectedFolders:N0} Ordner ausgewählt";
+        string result = $"{all.Folders:N0} Ordner · {all.Files:N0} Dateien · {Size(all.Bytes)} gesamt";
+        if (selected.Files > 0) result += $"  |  {selected.Files:N0} {(selected.Files == 1 ? "Datei" : "Dateien")} ausgewählt · {Size(selected.Bytes)}";
+        if (selected.Folders > 0) result += $"  |  {selected.Folders:N0} Ordner ausgewählt";
         if (skipped > 0) result += $" · {skipped:N0} nicht lesbar";
         return result;
     }

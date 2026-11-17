@@ -79,7 +79,7 @@ public partial class MainWindow
 
     private void SetTooltipDelay(int milliseconds)
     {
-        if (milliseconds is < 0 or > 5000) milliseconds = 500;
+        milliseconds = milliseconds < 0 ? 500 : Math.Min(3000, milliseconds);
         if (tooltipDelayMilliseconds != milliseconds) CancelFolderHover();
         tooltipDelayMilliseconds = milliseconds;
         Application.Current.Resources["TooltipDelayMilliseconds"] = milliseconds;

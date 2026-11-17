@@ -122,8 +122,8 @@ public partial class MainWindow
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.6.7")
-                    && InfoWindow.ProgramVersion == "0.6.7", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.6.8")
+                    && InfoWindow.ProgramVersion == "0.6.8", "About displays the actual assembly version");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl
                     && about.Links.Visibility == Visibility.Visible, "About links to the project and available GitHub downloads");

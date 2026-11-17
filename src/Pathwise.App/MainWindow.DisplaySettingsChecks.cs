@@ -95,6 +95,39 @@ public partial class MainWindow
                 check(hoverItem == null && folderTip == null, "Changing the delay cancels a pending middle tooltip");
                 host.Children.Remove(fresh);
                 host.Children.Remove(textHost);
+                check(dialog.TooltipDelaySlider.Maximum == 3000, "Hover delay is limited to 3000 ms");
+                dialog.TooltipDelayInput.Text = "137";
+                check(dialog.TooltipDelayChoice == 137 && dialog.ApplyButton.IsEnabled,
+                    "Keyboard input accepts exact millisecond values without rounding to slider ticks");
+                dialog.TooltipDelayInput.Text = "3000";
+                check(dialog.TooltipDelayChoice == 3000, "Keyboard input accepts the maximum delay");
+                dialog.TooltipDelayInput.Text = "3001";
+                check(!dialog.ApplyButton.IsEnabled && dialog.TooltipInputError.Visibility == Visibility.Visible,
+                    "Delay beyond 3000 ms is rejected with a visible explanation");
+                dialog.TooltipDelayInput.Text = "";
+                check(!dialog.ApplyButton.IsEnabled, "An empty numeric field cannot be applied");
+                dialog.TooltipDelayInput.Text = "invalid";
+                check(!dialog.ApplyButton.IsEnabled && dialog.TooltipDelayChoice == 3000,
+                    "Invalid pasted text preserves the last valid delay and prevents confirmation");
+                dialog.TooltipDelayInput.Text = "500";
+                dialog.TooltipOpacityInput.Text = "63";
+                check(Math.Abs(dialog.TooltipOpacityChoice - .63) < .0001 && dialog.ApplyButton.IsEnabled,
+                    "Keyboard percentage input updates the background opacity");
+                dialog.TooltipOpacityInput.Text = "101";
+                check(!dialog.ApplyButton.IsEnabled, "Opacity above 100 percent cannot be applied");
+                dialog.TooltipOpacityInput.Text = "-1";
+                check(!dialog.ApplyButton.IsEnabled, "Negative opacity cannot be applied");
+                dialog.TooltipOpacityInput.Text = "0";
+                check(dialog.TooltipOpacityChoice == 0 && dialog.ApplyButton.IsEnabled, "Zero percent opacity is accepted");
+                dialog.TooltipOpacityInput.Text = "100";
+                check(dialog.TooltipOpacityChoice == 1, "Full opacity is accepted");
+                dialog.TooltipOpacityInput.Text = "75";
+                dialog.TooltipDelayInput.Text = "0";
+                check(dialog.TooltipDelayChoice == 0, "Zero millisecond delay is accepted");
+                VisualChildren<Button>(dialog).Single(b => (b.Content as string) == "Auf 500 ms zurücksetzen")
+                    .RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                check(dialog.TooltipDelayInput.Text == "500" && dialog.TooltipOpacityInput.Text == "75",
+                    "Reset updates the editable numeric fields");
                 dialog.TooltipOpacitySlider.Value = .42;
                 check(Math.Abs(dialog.TooltipOpacityChoice - .42) < .0001, "Opacity slider accepts a custom percentage");
                 var reset = VisualChildren<Button>(dialog).Single(b => (b.Content as string) == "Auf 75 % zurücksetzen");
@@ -131,6 +164,8 @@ public partial class MainWindow
             ApplySavedSettings(CaptureSettings() with { TooltipDelayMilliseconds = -1 });
             check(tooltipDelayMilliseconds == 500, "Invalid stored delay falls back to 500 ms");
             check(tooltipOpacity == .92, "Custom tooltip opacity survives settings-file round trip");
+            ApplySavedSettings(CaptureSettings() with { TooltipDelayMilliseconds = 4500 });
+            check(tooltipDelayMilliseconds == 3000, "Previously saved delays above three seconds migrate to 3000 ms");
             ApplySavedSettings(new(TooltipOpacity: double.NaN));
             check(tooltipOpacity == .75, "Invalid stored opacity falls back to 75 percent");
             check(InformationBackground(Brushes.White, 0).Opacity == 0
