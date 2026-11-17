@@ -1,0 +1,400 @@
+using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+
+namespace Pathwise.Core;
+
+public sealed record IndexedEntry(BrowserEntry Entry, FileAttributes Attributes, bool Traverse);
+public sealed record IndexedDirectory(string Path, IndexedEntry[] Entries, int Skipped, DateTime ScannedUtc);
+public sealed record SearchBatch(BrowserEntry[] Entries, int Directories, int Unavailable, bool Finished, bool Verifying);
+public sealed record SearchRoot(string Path, int Priority = 0);
+public sealed record IndexStatistics(long Bytes, long LimitBytes, int Directories, bool Paused, bool Working, int Unavailable, string? Error);
+public sealed record IndexRecord(string Path, long Bytes, DateTime ScannedUtc, DateTime LastSearchUtc, long Searches, IndexedEntry[]? Children = null, string? Names = null, int Skipped = 0);
+
+public sealed class SearchIndex : IDisposable
+{
+    private readonly object gate = new();
+    private readonly string cachePath;
+    private readonly Dictionary<string, IndexRecord> records = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> validated = new(StringComparer.OrdinalIgnoreCase);
+    private BoundedCache<string, IndexedDirectory> memory = NewMemory();
+    private readonly ConcurrentDictionary<string, byte> changes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<FileSystemWatcher> watchers = [];
+    private readonly CancellationTokenSource lifetime = new();
+    private readonly SemaphoreSlim searchSlots = new(2);
+    private readonly Timer flushTimer;
+    private long limit, bytes, manifestReserve, manifestBytes;
+    private readonly Dictionary<string, int> revisions = new(StringComparer.OrdinalIgnoreCase);
+    private long Revision(string path) => ((long)generation << 32) | (uint)revisions.GetValueOrDefault(path);
+    private readonly Dictionary<string, long> reserves = new(StringComparer.OrdinalIgnoreCase);
+    private static long Reserve(IndexRecord record) => JsonSerializer.SerializeToUtf8Bytes(record).LongLength + 128;
+    private bool dirty, paused, working, disposed;
+    private int unavailable, generation;
+    private string? error;
+    private Task? worker;
+    public event Action<string>? Changed;
+
+    public SearchIndex(string cachePath, long limitBytes)
+    {
+        this.cachePath = Path.GetFullPath(cachePath);
+        limit = Math.Max(1024, limitBytes);
+        Directory.CreateDirectory(this.cachePath);
+        try
+        {
+            string manifest = Path.Combine(this.cachePath, "manifest.json");
+            if (File.Exists(manifest))
+                foreach (var item in JsonSerializer.Deserialize<IndexRecord[]>(File.ReadAllText(manifest)) ?? [])
+                    if (Path.IsPathFullyQualified(item.Path) && item.Bytes >= 0 && File.Exists(DataPath(item.Path)))
+                    { records[item.Path] = item; }
+            bytes = records.Values.Sum(r => r.Bytes);
+            foreach (var record in records.Values) reserves[record.Path] = Reserve(record);
+            manifestReserve = reserves.Values.Sum();
+            manifestBytes = File.Exists(manifest) ? new FileInfo(manifest).Length : 0;
+            Evict();
+        }
+        catch (Exception ex) when (StorageError(ex)) { error = "Indexübersicht wird neu erstellt."; records.Clear(); reserves.Clear(); bytes = 0; manifestReserve = 0; manifestBytes = 0; }
+        // Ignore incomplete writes and reconcile orphaned shards after an interrupted save.
+        var knownFiles = records.Keys.Select(DataPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var file in Directory.EnumerateFiles(this.cachePath))
+        {
+            string name = Path.GetFileName(file);
+            if ((name.EndsWith(".part", StringComparison.Ordinal) || (name.EndsWith(".json", StringComparison.Ordinal) && name.Length == 69))
+                && !knownFiles.Contains(file))
+                try { File.Delete(file); } catch (Exception ex) when (StorageError(ex)) { }
+        }
+        flushTimer = new(_ => Flush(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+    }
+    private static BoundedCache<string, IndexedDirectory> NewMemory() => new(128, 32 * 1024 * 1024, StringComparer.OrdinalIgnoreCase);
+    private string DataPath(string path) => Path.Combine(cachePath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(path).ToUpperInvariant()))) + ".json");
+    private static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    private static bool StorageError(Exception ex) => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException;
+    public IndexStatistics Statistics { get { lock (gate) return new(bytes + manifestBytes, limit, records.Count, paused, working, unavailable, error); } }
+    public void Configure(long limitBytes, bool pause)
+    {
+        lock (gate) { limit = Math.Max(1024, limitBytes); paused = pause; Evict(); dirty = true; }
+    }
+    private void Evict()
+    {
+        if (bytes + manifestReserve <= limit) return;
+        var now = DateTime.UtcNow;
+        foreach (var item in records.Values.OrderBy(r => r.Searches == 0 ? double.MinValue :
+            Math.Log2(r.Searches + 1) - (now - r.LastSearchUtc).TotalDays / 7).ThenBy(r => r.ScannedUtc).ToArray())
+        {
+            try { File.Delete(DataPath(item.Path)); }
+            catch (Exception ex) when (StorageError(ex)) { error = "Ein Cacheeintrag konnte nicht entfernt werden."; continue; }
+            records.Remove(item.Path);
+            memory.Remove(item.Path);
+            manifestReserve -= reserves.GetValueOrDefault(item.Path);
+            reserves.Remove(item.Path);
+            validated.Remove(item.Path);
+            bytes -= item.Bytes;
+            dirty = true;
+            if (bytes + manifestReserve <= limit) break;
+        }
+
+    }
+    public void Flush()
+    {
+        lock (gate)
+        {
+            if (!dirty || disposed) return;
+            string temporary = Path.Combine(cachePath, "manifest.part");
+            try
+            {
+                using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, records.Values.ToArray());
+                File.Move(temporary, Path.Combine(cachePath, "manifest.json"), true);
+                manifestBytes = new FileInfo(Path.Combine(cachePath, "manifest.json")).Length;
+                dirty = false;
+            }
+            catch (Exception ex) when (StorageError(ex)) { error = "Indexübersicht konnte nicht gespeichert werden."; }
+        }
+    }
+    private IndexedDirectory? Cached(string path, bool searched)
+    {
+        lock (gate)
+        {
+            if (!records.TryGetValue(path, out var record)) return null;
+            if (searched) { records[path] = record with { LastSearchUtc = DateTime.UtcNow, Searches = record.Searches + 1 }; dirty = true; }
+            if (memory.TryGet(path, out var saved)) return saved;
+        }
+        try
+        {
+            using var input = File.OpenRead(DataPath(path));
+            var value = JsonSerializer.Deserialize<IndexedDirectory>(input);
+            if (value == null || value.Entries == null || !InteractionRules.SamePath(value.Path, path)
+                || value.Entries.Any(e => !InteractionRules.SamePath(Path.GetDirectoryName(e.Entry.FullPath), path))) return null;
+            lock (gate) memory.Set(path, value, Math.Max(1, value.Entries.LongLength * 512 + 1024));
+            return value;
+        }
+        catch (Exception ex) when (StorageError(ex)) { return null; }
+    }
+    private void Save(IndexedDirectory value, bool searched, long expectedGeneration)
+    {
+        string temporary = Path.Combine(cachePath, Guid.NewGuid().ToString("N") + ".part");
+        try
+        {
+            using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, value);
+            long size = new FileInfo(temporary).Length;
+            lock (gate)
+            {
+                if (disposed || Revision(value.Path) != expectedGeneration) return;
+                if (size > limit) { validated.Remove(value.Path); return; } // A huge directory is still searched directly.
+                records.TryGetValue(value.Path, out var previous);
+                if (previous != null && previous.ScannedUtc > value.ScannedUtc) return;
+                File.Move(temporary, DataPath(value.Path), true);
+                records[value.Path] = new(value.Path, size, value.ScannedUtc,
+                    searched ? DateTime.UtcNow : previous?.LastSearchUtc ?? DateTime.MinValue,
+                    (previous?.Searches ?? 0) + (searched ? 1 : 0),
+                    value.Entries.Where(e => e.Traverse).ToArray(), NameQuery.SummarizeNames(value.Entries.Select(e => e.Entry.Name)), value.Skipped);
+                bytes += size - (previous?.Bytes ?? 0);
+                long reserve = Reserve(records[value.Path]);
+                manifestReserve += reserve - reserves.GetValueOrDefault(value.Path);
+                reserves[value.Path] = reserve;
+                validated.Add(value.Path);
+                dirty = true;
+                memory.Set(value.Path, value, Math.Max(1, value.Entries.LongLength * 512 + 1024));
+                Evict();
+            }
+        }
+        catch (Exception ex) when (StorageError(ex)) { lock (gate) error = "Ein Suchbereich konnte nicht zwischengespeichert werden."; }
+        finally { try { File.Delete(temporary); } catch (Exception ex) when (StorageError(ex)) { } }
+    }
+    private IndexedDirectory Read(string path, CancellationToken token)
+    {
+        var entries = new List<IndexedEntry>();
+        int skipped = 0;
+        var attributes = File.GetAttributes(path);
+        if ((attributes & FileAttributes.ReparsePoint) != 0 && !FolderFilePresence.IsCloudDirectory(path))
+            return new(path, [], 1, DateTime.UtcNow);
+        var options = new EnumerationOptions { IgnoreInaccessible = false, AttributesToSkip = 0, RecurseSubdirectories = false };
+        foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
+        {
+            token.ThrowIfCancellationRequested();
+            if (InteractionRules.IsInsideOrSame(info.FullName, cachePath)) continue;
+            try
+            {
+                var a = info.Attributes;
+                bool directory = (a & FileAttributes.Directory) != 0;
+                var entry = new BrowserEntry(info.Name, info.FullName, directory, directory ? null : ((FileInfo)info).Length, info.LastWriteTime, info.CreationTime);
+                // Reparse metadata only; never open file contents or follow junctions.
+                bool traverse = directory && ((a & FileAttributes.ReparsePoint) == 0 || FolderFilePresence.IsCloudDirectory(info.FullName));
+                entries.Add(new(entry, a, traverse));
+            }
+            catch (Exception ex) when (StorageError(ex)) { skipped++; }
+        }
+        token.ThrowIfCancellationRequested();
+        return new(path, entries.ToArray(), skipped, DateTime.UtcNow);
+    }
+    public async Task SearchAsync(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish, CancellationToken token = default)
+    {
+        await searchSlots.WaitAsync(token);
+        try { await Task.Run(() => Search(scope, text, hidden, system, publish, token), token); }
+        finally { searchSlots.Release(); }
+    }
+
+    private void Search(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish, CancellationToken token)
+    {
+        var query = new NameQuery(text);
+        var pending = new Stack<string>();
+        pending.Push(Normalize(scope));
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var matches = new Dictionary<string, BrowserEntry[]>(StringComparer.OrdinalIgnoreCase);
+        int scanned = 0, missing = 0;
+        var timer = Stopwatch.StartNew();
+        void Emit(bool finished, bool verifying)
+        {
+            token.ThrowIfCancellationRequested();
+            publish(new(matches.Values.SelectMany(e => e).ToArray(), scanned, missing, finished, verifying));
+            timer.Restart();
+        }
+        void Collect(IndexedDirectory value, bool offline)
+        {
+            matches[value.Path] = value.Entries.Where(e => FileVisibility.Includes(e.Attributes, hidden, system) && query.Matches(e.Entry.Name))
+                .Select(e => e.Entry with { IsOffline = offline }).ToArray();
+        }
+        while (pending.Count > 0)
+        {
+            token.ThrowIfCancellationRequested();
+            string path = pending.Pop();
+            if (!seen.Add(path) || InteractionRules.IsInsideOrSame(path, cachePath)) continue;
+            IndexRecord? hint;
+            lock (gate)
+            {
+                hint = validated.Contains(path) ? records.GetValueOrDefault(path) : null;
+                if (hint != null)
+                {
+                    records[path] = hint with { LastSearchUtc = DateTime.UtcNow, Searches = hint.Searches + 1 };
+                    dirty = true;
+                }
+            }
+            if (hint?.Children != null && hint.ScannedUtc >= DateTime.UtcNow.AddMinutes(-2)
+                && hint.Children.All(e => InteractionRules.SamePath(Path.GetDirectoryName(e.Entry.FullPath), path)) && !query.CouldMatch(hint.Names))
+            {
+                scanned++; missing += hint.Skipped;
+                foreach (var child in hint.Children)
+                    if (FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
+                if (timer.ElapsedMilliseconds >= 150) Emit(false, false);
+                continue;
+            }
+            var snapshot = Cached(path, true);
+            bool fresh; long revision;
+            lock (gate) { fresh = snapshot != null && validated.Contains(path) && snapshot.ScannedUtc >= DateTime.UtcNow.AddMinutes(-2); revision = Revision(path); }
+            if (snapshot != null && !fresh)
+            {
+                Collect(snapshot, true);
+                if (scanned == 0 || timer.ElapsedMilliseconds >= 150) Emit(false, true);
+            }
+            bool offline = false;
+            if (!fresh)
+            {
+                try { snapshot = Read(path, token); Save(snapshot, true, revision); }
+                catch (Exception ex) when (StorageError(ex)) { missing++; offline = true; }
+            }
+            scanned++;
+            if (snapshot != null)
+            {
+                Collect(snapshot, offline);
+                missing += snapshot.Skipped;
+                foreach (var child in snapshot.Entries)
+                    if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
+            }
+            if (timer.ElapsedMilliseconds >= 150) Emit(false, false);
+        }
+        Emit(true, false);
+    }
+    public void Invalidate(string path)
+    {
+        path = Normalize(path);
+        lock (gate) { validated.Remove(path); revisions[path] = revisions.GetValueOrDefault(path) + 1; }
+        changes.TryAdd(path, 0);
+        Changed?.Invoke(path);
+    }
+    public void InvalidateScope(string path)
+    {
+        lock (gate) { validated.RemoveWhere(p => InteractionRules.IsInsideOrSame(p, path)); generation++; }
+    }
+    public void Clear()
+    {
+        lock (gate)
+        {
+            generation++;
+            error = null;
+            foreach (var record in records.Values.ToArray())
+            {
+                try
+                {
+                    File.Delete(DataPath(record.Path));
+                    records.Remove(record.Path); reserves.Remove(record.Path); bytes -= record.Bytes;
+                }
+                catch (Exception ex) when (StorageError(ex)) { error = "Cache konnte nicht vollständig gelöscht werden."; }
+            }
+            validated.Clear(); revisions.Clear(); memory = NewMemory();
+            manifestReserve = reserves.Values.Sum(); dirty = true;
+        }
+        Flush();
+    }
+    public void Start(IEnumerable<SearchRoot> sources, bool pause = false)
+    {
+        if (worker != null) return;
+        var roots = sources.Where(r => Path.IsPathFullyQualified(r.Path)).Select(r => r with { Path = Normalize(r.Path) })
+            .DistinctBy(r => r.Path, StringComparer.OrdinalIgnoreCase).ToArray();
+        lock (gate) { if (disposed) return; paused = pause; working = true; }
+        _ = Task.Run(() => WatchRoots(roots));
+        worker = Task.Run(async () =>
+        {
+            var queue = new PriorityQueue<(string Path, bool Force), int>();
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var queuedChanges = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var root in roots) queue.Enqueue((root.Path, false), root.Priority);
+            var reconcile = Stopwatch.StartNew();
+            try
+            {
+                while (!lifetime.IsCancellationRequested)
+                {
+                    bool wait;
+                    lock (gate) wait = paused;
+                    if (wait) { await Task.Delay(250, lifetime.Token); continue; }
+                    foreach (var path in changes.Keys)
+                        if (changes.TryRemove(path, out _) && queuedChanges.Add(path)) queue.Enqueue((path, true), -1);
+                    if (reconcile.Elapsed > TimeSpan.FromMinutes(5))
+                    {
+                        lock (gate) foreach (var record in records.Values)
+                            if (queuedChanges.Add(record.Path)) queue.Enqueue((record.Path, true), 30);
+                        reconcile.Restart();
+                    }
+                    if (!queue.TryDequeue(out var item, out int priority))
+                    {
+                        lock (gate) working = false;
+                        await Task.Delay(250, lifetime.Token); continue;
+                    }
+                    if (item.Force) queuedChanges.Remove(item.Path);
+                    if (InteractionRules.IsInsideOrSame(item.Path, cachePath) || (!item.Force && !seen.Add(item.Path))) continue;
+                    lock (gate) working = true;
+                    long revision; lock (gate) revision = Revision(item.Path);
+                    try
+                    {
+                        var snapshot = Read(item.Path, lifetime.Token);
+                        Save(snapshot, false, revision);
+                        foreach (var child in snapshot.Entries.Where(e => e.Traverse))
+                        {
+                            int childPriority = Math.Max(priority, roots.Where(r => r.Priority > 0 && InteractionRules.IsInsideOrSame(child.Entry.FullPath, r.Path)).Select(r => r.Priority).DefaultIfEmpty(0).Max());
+                            queue.Enqueue((child.Entry.FullPath, false), childPriority);
+                        }
+                    }
+                    catch (Exception ex) when (StorageError(ex)) { lock (gate) unavailable++; }
+                    await Task.Delay(5, lifetime.Token);
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) when (StorageError(ex)) { lock (gate) error = "Automatische Indexierung unterbrochen; die direkte Suche bleibt verfügbar."; }
+        });
+    }
+    private void WatchRoots(SearchRoot[] roots)
+    {
+        foreach (var root in roots.Where(r => !roots.Any(other => !InteractionRules.SamePath(other.Path, r.Path) && InteractionRules.IsInsideOrSame(r.Path, other.Path))))
+        {
+            if (lifetime.IsCancellationRequested) return;
+            try
+            {
+                var watcher = new FileSystemWatcher(root.Path) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size };
+                void ChangedPath(string path)
+                {
+                    if (!InteractionRules.IsInsideOrSame(path, cachePath) && Path.GetDirectoryName(path) is { } parent) Invalidate(parent);
+                }
+                watcher.Changed += (_, e) => ChangedPath(e.FullPath);
+                watcher.Created += (_, e) => ChangedPath(e.FullPath);
+                void RemovedPath(string path)
+                {
+                    bool knownDirectory;
+                    lock (gate) knownDirectory = records.ContainsKey(path);
+                    if (knownDirectory) InvalidateScope(path);
+                    ChangedPath(path);
+                }
+                watcher.Deleted += (_, e) => RemovedPath(e.FullPath);
+                watcher.Renamed += (_, e) => { RemovedPath(e.OldFullPath); ChangedPath(e.FullPath); };
+                watcher.Error += (_, _) =>
+                {
+                    InvalidateScope(root.Path);
+                    changes.TryAdd(root.Path, 0); Changed?.Invoke(root.Path);
+                };
+                watcher.EnableRaisingEvents = true;
+                lock (gate)
+                {
+                    if (disposed || lifetime.IsCancellationRequested) watcher.Dispose();
+                    else watchers.Add(watcher);
+                }
+            }
+            catch (Exception ex) when (StorageError(ex) || ex is ArgumentException) { lock (gate) error = "Einige Quellen werden bei der Suche direkt aktualisiert."; }
+        }
+    }
+    public void Dispose()
+    {
+        lifetime.Cancel();
+        lock (gate) foreach (var watcher in watchers) watcher.Dispose();
+        flushTimer.Dispose();
+        Flush();
+        lock (gate) { disposed = true; }
+    }
+}

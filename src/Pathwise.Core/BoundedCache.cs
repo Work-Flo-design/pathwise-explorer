@@ -34,6 +34,15 @@ public sealed class BoundedCache<TKey, TValue> where TKey : notnull
         }
     }
 
+    public bool Remove(TKey key)
+    {
+        lock (gate)
+        {
+            if (!entries.Remove(key, out var node)) return false;
+            recent.Remove(node); weight -= node.Value.Weight; return true;
+        }
+    }
+
     public void Set(TKey key, TValue value, long itemWeight)
     {
         if (itemWeight <= 0) throw new ArgumentOutOfRangeException(nameof(itemWeight));

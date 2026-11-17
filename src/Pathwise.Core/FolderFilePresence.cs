@@ -47,7 +47,7 @@ public static class FolderFilePresence
 
     // Read only the directory's reparse metadata. Opening the reparse point itself
     // does not follow its target or open any document contents.
-    private static bool IsCloudDirectory(string path)
+    public static bool IsCloudDirectory(string path)
     {
         if (!OperatingSystem.IsWindows()) return false;
         using var handle = CreateFile(path, 0x80, 7, 0, 3, 0x02200000, 0); // READ_ATTRIBUTES, OPEN_REPARSE_POINT | BACKUP_SEMANTICS.

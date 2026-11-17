@@ -1,0 +1,100 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Pathwise.Core;
+
+namespace Pathwise.App;
+
+public partial class MainWindow
+{
+    private async Task RunSearchChecksAsync(string fixture, Action<bool, string> check)
+    {
+        string root = Path.Combine(fixture, "Search");
+        Directory.CreateDirectory(Path.Combine(root, "nested"));
+        File.WriteAllText(Path.Combine(root, "annual report.pdf"), "");
+        File.WriteAllText(Path.Combine(root, "nested", "annual report.docx"), "");
+        try
+        {
+            await NavigateAsync(root);
+            var middle = Folders.ItemsSource;
+            SearchInput.Text = "annual report";
+            await RunRightSearchAsync(0);
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            check(Contents.Items.Count == 2 && ReferenceEquals(Folders.ItemsSource, middle),
+                "Recursive search replaces only the right pane");
+            check(detailsView.Columns.Contains(searchLocationColumn) && SearchStatus.Text.Contains("Suche abgeschlossen"),
+                "Search exposes locations and a truthful completion status");
+            var menu = BuildContextMenu(Contents);
+            Contents.SelectedItem = Contents.Items[0];
+            menu = BuildContextMenu(Contents);
+            check(menu.Items.OfType<MenuItem>().Any(i => (i.Header as string) == "Übergeordneten Ordner öffnen"),
+                "Search result context menu offers its containing folder");
+            var nested = Folders.Items.OfType<BrowserEntry>().Single(e => e.Name == "nested");
+            await LoadRightAsync(nested);
+            await RunRightSearchAsync(0);
+            check(SearchInput.Text == "annual report" && Contents.Items.Count == 1,
+                "Changing the middle selection retains the query and changes its scope");
+            var hit = (BrowserEntry)Contents.Items[0];
+            await OpenSearchParentAsync(hit);
+            check(!SearchActive && Contents.SelectedItem is BrowserEntry selected && selected.FullPath == hit.FullPath,
+                "Opening a result's parent exits search and selects the hit");
+            await NavigateAsync(root);
+            SearchInput.Text = "not-found";
+            await RunRightSearchAsync(0);
+            SearchInput.Clear();
+            check(Contents.Items.Count == 2 && !detailsView.Columns.Contains(searchLocationColumn),
+                "Clearing search restores the normal folder list and columns");
+            SearchInput.Text = "annual";
+            SearchInput.Text = "no-hit";
+            await RunRightSearchAsync(0);
+            await Task.Delay(300);
+            check(Contents.Items.Count == 0 && SearchStatus.Text.Contains("Suche abgeschlossen"),
+                "Superseded query callbacks cannot overwrite the current results");
+            SearchInput.Clear();
+            var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+            try
+            {
+                dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
+                dialog.Show();
+                dialog.SettingsTabs.SelectedIndex = 2;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                check(dialog.IndexLimitChoice == 1024 && dialog.IndexUsage.Text.Contains("Cache"),
+                    "Search Index tab shows default budget and current disk usage");
+                dialog.IndexLimitInput.Text = "0";
+                check(!dialog.ApplyButton.IsEnabled, "An invalid index budget cannot be applied");
+                dialog.IndexLimitInput.Text = "2048";
+                dialog.IndexPause.IsChecked = true;
+                check(dialog.ApplyButton.IsEnabled && dialog.IndexLimitChoice == 2048 && dialog.IndexPausedChoice,
+                    "Index budget and automatic pause are editable");
+
+                dialog.UpdateLayout();
+                var content = (FrameworkElement)dialog.Content;
+                var size = content.RenderSize;
+                var drawing = new System.Windows.Media.DrawingVisual();
+                using (var dc = drawing.RenderOpen())
+                {
+                    dc.DrawRectangle((System.Windows.Media.Brush)Application.Current.Resources["CanvasBrush"], null, new Rect(size));
+                    dc.DrawRectangle(new System.Windows.Media.VisualBrush(content), null, new Rect(size));
+                }
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(size.Width),
+                    (int)Math.Ceiling(size.Height), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(drawing);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using var output = File.Create(Path.Combine(AppContext.BaseDirectory, "settings-search-index-check.png"));
+                encoder.Save(output);
+                check(size.Width > 300 && size.Height > 300, "Search index settings render within their window");
+
+            }
+            finally { dialog.Close(); }
+            await ResetSearchIndexAsync(false);
+            check(EnsureSearchIndex().Statistics.Directories == 0 && indexPaused && File.Exists(Path.Combine(root, "annual report.pdf")),
+                "Cache deletion pauses automatic indexing without touching source files");
+            await ResetSearchIndexAsync(true);
+            check(!indexPaused && EnsureSearchIndex().Statistics.Directories == 0,
+                "Index rebuild clears existing metadata and restores automatic-indexing mode");
+        }
+        finally { SearchInput.Clear(); await NavigateAsync(fixture); }
+    }
+}

@@ -39,6 +39,7 @@ public partial class MainWindow : Window
         LoadSettings();
         InitializeInteractions();
         InitializeViews();
+        InitializeSearch();
         lastWindowState = WindowState;
         StateChanged += (_, _) => { if (WindowState != WindowState.Minimized) lastWindowState = WindowState; };
         PreviewKeyDown += Window_KeyDown;
@@ -126,6 +127,7 @@ public partial class MainWindow : Window
             SetNavigationIcon(drives, null, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
             AddSource(drives, "drives");
             if (!string.IsNullOrWhiteSpace(extra.Network)) AddSource(CreateNode("Netzwerkadressen", extra.Network), "network");
+            StartSearchIndexing();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
@@ -230,6 +232,7 @@ public partial class MainWindow : Window
 
     private async Task NavigateAsync(string? path, int historyDirection = 0)
     {
+        CancelRightSearch();
         CancelFolderHover();
         navigationCancellation?.Cancel();
         previewCancellation?.Cancel();
@@ -264,7 +267,11 @@ public partial class MainWindow : Window
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
         {
-            if (version == navigationVersion) Status.Text = "Ordner konnte nicht geöffnet werden: " + ex.Message;
+            if (version == navigationVersion)
+            {
+                Status.Text = "Ordner konnte nicht geöffnet werden: " + ex.Message;
+                if (SearchActive) QueueRightSearch();
+            }
         }
         finally
         {
@@ -281,6 +288,7 @@ public partial class MainWindow : Window
     }
     private async Task LoadRightAsync(BrowserEntry entry)
     {
+        CancelRightSearch();
         previewCancellation?.Cancel();
         var cancellation = new CancellationTokenSource();
         previewCancellation = cancellation;
@@ -301,6 +309,8 @@ public partial class MainWindow : Window
                 rightPath = entry.FullPath;
                 RightTitle.Text = DisplayName(entry.FullPath);
                 RightTitle.ToolTip = entry.FullPath;
+                searchOriginal = new DirectorySnapshot([], 0);
+                SearchInput.IsEnabled = true;
                 rightEntries = Array.Empty<BrowserEntry>();
                 skippedRightEntries = 0;
                 ApplySort();
@@ -308,6 +318,7 @@ public partial class MainWindow : Window
                 RightEmpty.Text = "Inhalt konnte nicht geladen werden";
                 RightEmpty.Visibility = Visibility.Visible;
                 Status.Text = "Ordner nicht erreichbar: " + ex.Message;
+                if (SearchActive) QueueRightSearch();
             }
         }
         finally
@@ -323,6 +334,8 @@ public partial class MainWindow : Window
         rightPath = path;
         RightTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
         RightTitle.ToolTip = path;
+        searchOriginal = snapshot;
+        SearchInput.IsEnabled = path != null;
         rightEntries = snapshot.Entries;
         skippedRightEntries = snapshot.Skipped;
         ApplyFolderPreferences();
@@ -331,6 +344,9 @@ public partial class MainWindow : Window
         RightEmpty.Visibility = snapshot.Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSummary();
         Status.Text = path == null && quickAccessError != null ? quickAccessError : "Bereit";
+        UpdateSearchColumn();
+        if (SearchActive) QueueRightSearch();
+        else SearchStatus.Visibility = Visibility.Collapsed;
     }
     private void UpdateSummary()
     {
@@ -357,7 +373,11 @@ public partial class MainWindow : Window
     {
         if (IsLoadingView) { Status.Text = "Bitte warten, der neue Ordnerinhalt wird geladen."; return; }
         if (entry.IsParent) await NavigateUpAsync();
-        else if (entry.IsDirectory) await NavigateAsync(entry.FullPath == "@favorites" ? null : entry.FullPath);
+        else if (entry.IsDirectory)
+        {
+            if (SearchActive) SearchInput.Clear();
+            await NavigateAsync(entry.FullPath == "@favorites" ? null : entry.FullPath);
+        }
         else
             try { Process.Start(new ProcessStartInfo(entry.FullPath) { UseShellExecute = true }); }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { Status.Text = "Datei konnte nicht geöffnet werden: " + ex.Message; }
@@ -400,6 +420,7 @@ public partial class MainWindow : Window
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
     private async Task RefreshAsync(bool refreshQuickAccess = true)
     {
+        if (rightPath != null) searchIndex?.InvalidateScope(rightPath);
         if (refreshQuickAccess) await RefreshQuickAccessAsync(false);
         int revision = ++refreshVersion;
         var location = history.Current;
@@ -421,6 +442,8 @@ public partial class MainWindow : Window
     }
     private async void Window_KeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; return; }
+        if (e.Key == Key.Escape && SearchActive) { SearchInput.Clear(); e.Handled = true; return; }
         if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { Address.Focus(); Address.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.F5) { e.Handled = true; await RefreshAsync(); }
         else if (Keyboard.Modifiers == ModifierKeys.Alt)
@@ -440,6 +463,8 @@ public partial class MainWindow : Window
     {
         if (fileOperationBusy) { e.Cancel = true; Status.Text = "Bitte die laufende Dateiaktion abschliessen oder im Windows-Dialog abbrechen."; return; }
         closing = true;
+        CancelRightSearch();
+        searchIndex?.Dispose();
         middleFilterCancellation?.Cancel(); rightFilterCancellation?.Cancel();
         CancelFolderHover();
         navigationCancellation?.Cancel();
@@ -473,6 +498,12 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--search-only"))
+            {
+                await RunSearchChecksAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--performance-only"))
             {
                 RunPerformanceMeasurements(fixture, Assert);
@@ -563,6 +594,7 @@ public partial class MainWindow : Window
             await RunFilterTipChecksAsync(fixture, Assert);
             await RunDisplaySettingsChecksAsync(fixture, Assert);
             RunPerformanceMeasurements(fixture, Assert);
+            await RunSearchChecksAsync(fixture, Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

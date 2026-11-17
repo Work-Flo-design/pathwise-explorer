@@ -11,7 +11,7 @@ internal sealed record SavedSettings(
     string Theme = "System übernehmen", bool Maximized = false,
     SortField Sort = SortField.Name, bool Descending = false, string[]? SourceOrder = null,
     double RightPane = 2, ContentView View = ContentView.Details,
-    Dictionary<string, FolderPreferences>? Folders = null, int Schema = 4, double TooltipOpacity = 0.75, int TooltipDelayMilliseconds = 500);
+    Dictionary<string, FolderPreferences>? Folders = null, int Schema = 5, double TooltipOpacity = 0.75, int TooltipDelayMilliseconds = 500, int IndexLimitMb = 1024, bool IndexPaused = false);
 
 internal static class SettingsStore
 {

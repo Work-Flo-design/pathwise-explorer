@@ -53,6 +53,23 @@
      </StackPanel>
     </ScrollViewer>
    </TabItem>
+   <TabItem Header="Suchindex">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="16">
+      <TextBlock Text="Suchindex" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,16"/>
+      <TextBlock Text="Namen und Metadaten angebundener Speicherorte werden lokal gespeichert. Keine Dokumentinhalte, keine Suche nach zusätzlichen Netzwerkfreigaben." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock x:Name="IndexUsage" Text="Aktueller Cache: noch nicht ermittelt" Margin="0,16,0,8" FontWeight="SemiBold" TextWrapping="Wrap"/>
+      <TextBlock x:Name="IndexState" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="Maximale Cachegröße in MB (16–65536)" Margin="0,18,0,5"/>
+      <TextBox x:Name="IndexLimitInput" Text="1024" Width="130" HorizontalAlignment="Left" TextChanged="TooltipNumbers_Changed" AutomationProperties.Name="Suchindex Cachelimit in Megabyte"/>
+      <TextBlock x:Name="IndexInputError" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,7,0,0"/>
+      <CheckBox x:Name="IndexPause" Content="Automatische Indexierung pausieren" Margin="0,16,0,0" Foreground="{DynamicResource TextBrush}"/>
+      <TextBlock Text="Häufig und kürzlich durchsuchte Orte bleiben bevorzugt gespeichert. Verdrängte Bereiche werden bei einer Suche direkt gelesen. Die erste Suche kann deshalb länger dauern. Die Erfassung läuft nur bei geöffnetem Programm." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,0"/>
+      <WrapPanel Margin="0,18,0,0"><Button x:Name="IndexClearButton" Content="Cache löschen" Click="IndexClear_Click"/><Button x:Name="IndexRebuildButton" Content="Neu aufbauen" Click="IndexRebuild_Click"/></WrapPanel>
+      <TextBlock Text="Löschen und Neu aufbauen wirken sofort und ändern keine Originaldateien. Nach Löschen bleibt die automatische Erfassung pausiert; eine Suche kann benötigte Daten erneut speichern." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
   </TabControl>
  </DockPanel>
 </Window>

@@ -1,3 +1,24 @@
+# PathWise Explorer – Stand 0.7.0
+
+**Die Suche im rechten Bereich ist verfügbar.**
+
+- Namen von Dateien und Ordnern im aktuellen rechten Ordner und seinen Unterordnern durchsuchen; keine Dateiinhalte.
+- Suche während der Eingabe nach 250 ms Pause, ohne Groß-/Kleinschreibung. Alle eingegebenen Wörter müssen vorkommen; Platzhalter wie `*.pdf` und `bericht*.docx` sind möglich.
+- Links und Mitte wechseln den Suchort bei unverändertem Text. Escape oder × stellt die normale Ansicht wieder her. Ein Trefferordner oder „Übergeordneten Ordner öffnen“ beendet die Suche; am Fundort wird der Treffer markiert.
+- In Details erscheint während der Suche die Spalte Speicherort. Gespeicherte Treffer nicht erreichbarer Quellen sind als ungeprüft/offline gekennzeichnet. Laufende und unvollständige Erfassung wird angezeigt.
+- Neuer Reiter **Einstellungen → Suchindex**: aktueller Verbrauch, einstellbares Limit **16–65536 MB**, Standard **1024 MB**, automatische Erfassung pausieren, Cache löschen und neu aufbauen.
+- Häufig und kürzlich durchsuchte Orte bevorzugt behalten. Verdrängte Daten bei einer Suche direkt nachlesen; ein fehlender Cache ist kein Nachweis fehlender Treffer.
+- Nur angebundene Speicherorte, lokale Speicher vor Cloud-/Netzwerkquellen. Keine Suche nach weiteren Netzwerkfreigaben, keine Administratorrechte und keine Cloud-Originaldownloads für den Index.
+- Indexierung nur bei geöffnetem Programm; der Index wird beim Neustart wiederverwendet. Cache löschen pausiert automatische Erfassung und baut die aktuelle Suche nicht sofort neu auf.
+
+Der erste Durchlauf großer oder langsamer Quellen kann dauern. Bereits gespeicherte Treffer erscheinen vor ihrer erneuten Prüfung. Netzwerk-/Cloud-Latenzen lassen sich durch einen Cache nicht vollständig vermeiden. Details: [Suchfunktion und Indexcache](docs/SUCHE.md).
+
+C#, WPF und .NET 10 beibehalten; keine neue Fremdbibliothek. Eigene Darstellungsprofile später, Updateprüfung und Installer weiterhin zurückgestellt. Erstellt mit **OpenAI Codex (GPT-6)**. Repository bleibt privat, Projektlizenz vor öffentlicher Veröffentlichung noch festlegen.
+Validierung: Release-Build ohne Warnungen oder Fehler. 106 Kern- und 326 Fenster-/Integrationsprüfungen bestanden (432 insgesamt), einschließlich automatischer Indexierung, Verdrängung, Offline-Daten, Suchnavigation, Cache löschen/Neuaufbau und bisheriger Windows-Funktionen. Einstellungsreiter Suchindex zusätzlich gerendert und visuell geprüft. Keine Nutzerdateien verändert.
+
+
+---
+
 # PathWise Explorer – Stand 0.6.8
 
 - **Optimierung bei gleichem Funktionsumfang:** Statussummen werden bei Auswahländerungen gezielt nachgeführt. Unveränderte Sortierungen verwenden den aktuellen Snapshot erneut, und der Miniaturcache verdrängt einzelne alte Bilder statt alle zugleich zu verwerfen.

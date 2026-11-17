@@ -1,4 +1,28 @@
-# Aktueller Stand 0.6.8 – Optimierung und numerische Darstellungseinstellungen (17.11.2026)
+# Aktueller Stand 0.7.0 – Rechte Namenssuche und begrenzter Indexcache (18.11.2026)
+
+Nutzer hat Suchfunktion, automatische Erfassung nur angebundener Speicher und einen anpassbaren nutzungspriorisierten Cache zur Umsetzung freigegeben. Keine Netzwerk-/Freigabensuche, keine Inhaltssuche. Alle besprochenen Details in docs/SUCHE.md.
+
+## Umsetzung
+
+- NameQuery: Namensbestandteile ohne Groß-/Kleinschreibung, mehrere Wörter UND, * und ? als ganze Namensmuster. Persistente Trigramm-Vorauswahl ohne Ausschluss möglicher echter Treffer.
+- SearchIndex: Metadatensätze pro Verzeichnis plus atomisches Manifest, nutzungs-/altersbasierte Verdrängung, Standard 1024 MB. RAM-Cache begrenzt. Verdrängte/nie erfasste Bereiche direkt lesen, Offline-Ergebnisse deutlich markieren.
+- Hintergrunddurchlauf nur bei geöffneter Anwendung, bekannte eingebundene Quellen priorisieren (lokal, Cloud, Netzwerk). Lokale Netzwerkverknüpfungen nur zu ausdrücklich hinterlegten UNC-Zielen auflösen, kein Netzwerkscan.
+- Änderungsüberwachung, gebündelte Elternordner-Queue, periodischer Abgleich gespeicherter Bereiche, Live-Prüfung nach Neustart und begrenzte Suchparallelität. Cacheindex selbst aus Erfassung/Beobachtung ausnehmen.
+- Suche über rechtem Bereich, 250 ms Tipp-Pause, Strg+F/Enter/Escape, Ergebnisse fortlaufend und zusammengefasst an UI melden. Links/Mitte bleiben unverändert und wechseln den Suchort bei gleichem Text.
+- Speicherortspalte während Details-Suche, Kontextaktion Fundort öffnen/markieren, Trefferordner beendet Suche. Dynamisch geänderte Spalten in die vorhandene Breitenberechnung aufnehmen.
+- Dritter Reiter Suchindex mit Verbrauch, Cachelimit 16..65536 MB, Pause, sofortigem Löschen/Neuaufbau. Lange IO außerhalb UI. Löschen pausiert Erfassung und startet nicht sofort die gerade abgebrochene Suche erneut.
+- SavedSettings.Schema 5 mit IndexLimitMb und IndexPaused. Hidden/System bleiben Sitzungsschalter. Hilfe ergänzt und Versionsanzeige 0.7.0.
+- Keine neue externe Komponente, bestehende Windows-/Cloud-Miniaturen unverändert. Nur Metadaten für Index/Suche; keine Originaldownloads. Details und Grenzen in docs/SUCHE.md.
+
+## Weiter zurückgestellt
+
+Eigene/bearbeitbare Darstellungsprofile später. Updateprüfung und Installer einschließlich Integrationen weiter unbefristet zurückgestellt. Repository privat; konkrete Projektlizenz vor öffentlicher Veröffentlichung auswählen.
+Validierung: Release-Build ohne Warnungen oder Fehler. 106 Kern- und 326 Fenster-/Integrationsprüfungen bestanden (432 insgesamt), einschließlich automatischer Indexierung, Verdrängung, Offline-Daten, Suchnavigation, Cache löschen/Neuaufbau und bisheriger Windows-Funktionen. Einstellungsreiter Suchindex zusätzlich gerendert und visuell geprüft. Keine Nutzerdateien verändert.
+
+
+---
+
+# Vorheriger Stand 0.6.8 – Optimierung und numerische Darstellungseinstellungen (17.11.2026)
 
 Nutzer hat ausdrücklich C#/WPF bestätigt und die Optimierung bei gleichem Funktionsumfang zusammen mit 0..3000 ms und Tastatureingabe für Wartezeit/Deckkraft freigegeben. Keine weiteren vorgemerkten Funktionen in diesen Auftrag aufnehmen.
 

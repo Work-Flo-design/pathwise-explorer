@@ -339,3 +339,30 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Verzögerung auf 0..3000 ms begrenzen, Standard 500 ms. Tastatureingabe als ganze Zahl zusätzlich zum Regler, auch Werte zwischen bisherigen 50-ms-Schritten. Ältere größere gespeicherte Werte auf 3000 begrenzen.
 - Hintergrunddeckkraft zusätzlich als ganze Prozentzahl 0..100 eingeben, Standard 75 %. Regler/Zahlenfeld synchron; ungültige Eingaben verhindern Übernehmen, Abbrechen ohne Änderungen.
 - Suche 0.7.0, Profilbearbeitung später und Update/Installer weiterhin zurückgestellt.
+
+## Suchfunktion 0.7.0 – Klärung und Cachefreigabe (17.11.2026)
+
+- Nutzer möchte mit der rechten Suche fortfahren und zunächst offene Details klären. Geschwindigkeit hat hohe Priorität; bei Bedarf Indexierung und lokale Cachedateien ausdrücklich erlaubt, solange der Speicherbedarf nicht übermäßig wird.
+- Bereits vereinbart: Namenssuche im aktuellen rechten Ort einschließlich Unterordnern; Suchergebnisse ausschließlich rechts.
+- Noch festzulegen: zusätzliche Inhaltssuche, genaue Suchsyntax, Indexierungsumfang und Aktualität/offline verfügbare Ergebnisse, Ergebnisnavigation, Cachebudget/-verwaltung.
+- Cachefreigabe erlaubt keine Übernahme privater Pfadlisten oder Indexdateien ins Repository/Auslieferung. Cloud-Originaldownloads weiterhin nicht freigegeben. Erste Erfassung noch nicht indexierter Orte braucht Zeit; Teil-/Alt-Ergebnisse als solche kennzeichnen.
+- In diesem Klärungsschritt noch keine Suchimplementierung und keine Indexierung echter Nutzerdaten begonnen.
+
+### Nutzerentscheidungen zur Suche 0.7.0 (17.11.2026)
+
+- Namenssuche für Dateien/Ordner einschließlich Erweiterungen, keine Inhaltssuche.
+- Namensbestandteile ohne Groß-/Kleinschreibung; mehrere Wörter alle erforderlich, Reihenfolge beliebig. Platzhalter wie *.pdf und bericht*.docx unterstützen.
+- Automatische Indexierung aller Speicherorte gewünscht, schnelle Speicher zuerst. Genauer Umfang von „alle“ (bekannte eingebundene Quellen vs. zusätzliche Netzwerksuche) noch klären.
+- Suche während Eingabe nach ca. 250 ms Pause, laufende Treffer und klare Kennzeichnung noch laufender Erfassung.
+- Speicherort bei Suchtreffern, Dateien normal öffnen, übergeordneten Ordner öffnen und Treffer markieren; Suche leeren/Escape stellt Ordneransicht wieder her.
+- Weiterer Einstellungsreiter für Suchindex/Cache mit Löschen und Neu aufbauen.
+- Metadaten-/Namensindex lokal, keine Cloud-Originaldownloads; Sichtbarkeit versteckter/Systemdateien wie eingestellt.
+- Noch zu präzisieren: Verhalten beim Wechsel des Suchordners und Größe/Erreichen des Indexbudgets. Indexierung bislang nicht gestartet.
+
+## Freigegebene Suchumsetzung 0.7.0 (18.11.2026)
+
+- Nur angebundene Quellen und hinterlegte Netzwerkziele; kein Netzwerk-/Freigabenscan. Namenssuche rechts rekursiv, 250 ms Pause, UND-Wörter und Platzhalter.
+- Suchtext bei Links-/Mittewechsel behalten; Trefferordner/Fundort beendet Suche, Fundort markiert Treffer. Escape/× stellt normale Ansicht wieder her.
+- Größenlimit als echte Verdrängungsgrenze für Indexdaten statt bloßer Warnschwelle: 1024 MB Standard, einstellbar 16..65536 MB. Häufig/kürzlich gesuchte Bereiche bevorzugen; nie gesuchte/alte Datensätze zuerst verwerfen. Verdrängte Bereiche bei Suche direkt nachlesen, kein automatischer endloser Neuaufbau.
+- Dritter Einstellungsreiter Suchindex: Verbrauch, Limit, Pause, Löschen und Neu aufbauen. Cachelöschung pausiert Erfassung, Originale bleiben unverändert. Indexierung nur im geöffneten Programm, gespeicherte Daten beim Neustart prüfen/weiterverwenden. Keine Inhalts-/Cloud-Originaldownloads.
+- Vollständige technische Gültigkeitsregeln, Leistungsgrenzen und Cachekosten in docs/SUCHE.md dokumentiert.

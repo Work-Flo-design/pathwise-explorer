@@ -112,7 +112,14 @@ public partial class MainWindow
             double width = view.Columns.Sum(column => double.IsNaN(column.Width) ? column.ActualWidth : column.Width) + 2;
             if (width > 2 && (double.IsNaN(ListMetrics.GetColumnsWidth(Contents)) || Math.Abs(ListMetrics.GetColumnsWidth(Contents) - width) > 0.1)) ListMetrics.SetColumnsWidth(Contents, width);
         }
-        foreach (INotifyPropertyChanged column in view.Columns) column.PropertyChanged += (_, _) => Update();
+        PropertyChangedEventHandler changed = (_, _) => Update();
+        foreach (INotifyPropertyChanged column in view.Columns) column.PropertyChanged += changed;
+        ((System.Collections.Specialized.INotifyCollectionChanged)view.Columns).CollectionChanged += (_, e) =>
+        {
+            if (e.OldItems != null) foreach (INotifyPropertyChanged column in e.OldItems) column.PropertyChanged -= changed;
+            if (e.NewItems != null) foreach (INotifyPropertyChanged column in e.NewItems) column.PropertyChanged += changed;
+            Update();
+        };
         Contents.Loaded += (_, _) => Update();
         Update();
     }

@@ -50,6 +50,8 @@ public partial class MainWindow
         }
         tooltipOpacity = double.IsFinite(value.TooltipOpacity) && value.TooltipOpacity >= 0 && value.TooltipOpacity <= 1 ? value.TooltipOpacity : 0.75;
         SetTooltipDelay(value.TooltipDelayMilliseconds);
+        indexLimitMb = value.IndexLimitMb is >= 16 and <= 65536 ? value.IndexLimitMb : 1024;
+        indexPaused = value.IndexPaused;
         sourceOrder = value.SourceOrder ?? [];
         theme = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" }.Contains(value.Theme) ? value.Theme : "System übernehmen";
         defaultSort = Enum.IsDefined(value.Sort) ? value.Sort : SortField.Name;
@@ -74,7 +76,7 @@ public partial class MainWindow
             theme, WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && lastWindowState == WindowState.Maximized),
             defaultSort, defaultDescending, sourceOrder,
             RightWidth.ActualWidth > 0 ? RightWidth.ActualWidth : RightWidth.Width.Value,
-            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds);
+            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused);
     }
 
     private void SetTooltipDelay(int milliseconds)
@@ -141,8 +143,12 @@ public partial class MainWindow
 
     private async void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds) { Owner = this };
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused) { Owner = this };
+        dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
         if (dialog.ShowDialog() != true) return;
+        indexLimitMb = dialog.IndexLimitChoice;
+        indexPaused = dialog.IndexPausedChoice;
+        await Task.Run(() => EnsureSearchIndex().Configure(indexLimitMb * 1024L * 1024, indexPaused));
         defaultView = dialog.ViewChoice;
         defaultSort = dialog.SortChoice;
         defaultDescending = dialog.DescendingChoice;
@@ -156,6 +162,7 @@ public partial class MainWindow
         ApplySort();
         SaveSettings();
         if (visibilityChanged) await RefreshVisibilityAsync();
+        else if (SearchActive) QueueRightSearch();
     }
 
     private DirectorySnapshot ReadVisibleDirectory(string path, CancellationToken token) => DirectoryReader.Read(path, token, showHidden, showSystem);

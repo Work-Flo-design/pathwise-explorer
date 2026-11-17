@@ -191,6 +191,128 @@ Parallel.For(0, 4000, i =>
 Check(corrupt == 0 && parallelCache.Count <= 64 && parallelCache.Weight <= 256,
     "Concurrent cache access preserves values and both capacity limits");
 
+
+var searchFixture = Path.Combine(Path.GetTempPath(), "pathwise-search-check-" + Guid.NewGuid().ToString("N"));
+Directory.CreateDirectory(searchFixture);
+try
+{
+    string data = Path.Combine(searchFixture, "data"), cache = Path.Combine(searchFixture, "cache");
+    Directory.CreateDirectory(Path.Combine(data, "nested"));
+    File.WriteAllText(Path.Combine(data, "annual report.PDF"), "synthetic");
+    File.WriteAllText(Path.Combine(data, "nested", "Report annual.docx"), "synthetic");
+    File.WriteAllText(Path.Combine(data, "nested", "hidden-report.pdf"), "");
+    File.SetAttributes(Path.Combine(data, "nested", "hidden-report.pdf"), FileAttributes.Hidden);
+    Check(new NameQuery("annual REPORT").Matches("Report annual.docx"), "Search terms match unordered, case-insensitive name parts");
+    Check(new NameQuery("report*.doc?").Matches("Report annual.docx") && !new NameQuery("*.pdf").Matches("file.txt"),
+        "Name search supports anchored star and question-mark patterns");
+    Check(!new NameQuery("nested").Matches("annual report.PDF"), "Names are matched independently of the parent path");
+    using (var index = new SearchIndex(cache, 1024 * 1024))
+    {
+        SearchBatch? last = null;
+        await index.SearchAsync(data, "report", false, false, b => last = b);
+        Check(last is { Finished: true, Unavailable: 0 } && last.Entries.Length == 2, "Recursive name search finds files on different levels and respects hidden visibility");
+        await index.SearchAsync(data, "*.pdf", true, false, b => last = b);
+        Check(last!.Entries.Length == 2, "Search combines wildcard names with session visibility");
+        index.Flush();
+        Check(index.Statistics.Bytes > 0 && index.Statistics.Bytes <= index.Statistics.LimitBytes, "Index persists metadata within its size budget");
+        File.WriteAllText(Path.Combine(data, "new-report.txt"), "");
+        index.Invalidate(data);
+        await index.SearchAsync(data, "new-report", false, false, b => last = b);
+        Check(last!.Entries.Length == 1, "Invalidated directory includes newly created files in the next search");
+        File.Delete(Path.Combine(data, "new-report.txt"));
+        index.Invalidate(data);
+        await index.SearchAsync(data, "new-report", false, false, b => last = b);
+        Check(last!.Entries.Length == 0, "Fresh directory data removes stale cached search hits");
+        bool stopped = false;
+        try { await index.SearchAsync(data, "report", false, false, _ => { }, new CancellationToken(true)); }
+        catch (OperationCanceledException) { stopped = true; }
+        Check(stopped, "A superseded search can be cancelled");
+    }
+
+    var summaries = Enumerable.Range(0, 300).Select(i => $"Prüfung-{i:D4}-Rechnung.PDF").ToArray();
+    string signature = NameQuery.SummarizeNames(summaries);
+    Check(summaries.All(name => new NameQuery(name.Substring(2, 6)).CouldMatch(signature))
+        && new NameQuery("*.pdf RECHNUNG").CouldMatch(signature), "Persistent name preselection never rejects real substring or wildcard hits");
+    string bulk = Path.Combine(searchFixture, "bulk"), bulkCache = Path.Combine(searchFixture, "bulk-cache");
+    for (int d = 0; d < 50; d++)
+    {
+        string directory = Path.Combine(bulk, $"folder-{d:D3}");
+        Directory.CreateDirectory(directory);
+        for (int i = 0; i < 40; i++) File.WriteAllText(Path.Combine(directory, $"item-{i:D3}-report.log"), "");
+    }
+    string hotDirectory = Path.Combine(bulk, "hot");
+    Directory.CreateDirectory(hotDirectory);
+    File.WriteAllText(Path.Combine(hotDirectory, "keep-report.txt"), "");
+    using (var automatic = new SearchIndex(bulkCache, 64 * 1024))
+    {
+        await automatic.SearchAsync(hotDirectory, "keep", false, false, _ => { });
+        automatic.Start([new(bulk)]);
+        var until = DateTime.UtcNow.AddSeconds(20);
+        while (automatic.Statistics.Working && DateTime.UtcNow < until) await Task.Delay(50);
+        automatic.Flush();
+        var stored = System.Text.Json.JsonSerializer.Deserialize<IndexRecord[]>(File.ReadAllText(Path.Combine(bulkCache, "manifest.json")))!;
+        Check(!automatic.Statistics.Working && stored.Any(r => InteractionRules.SamePath(r.Path, hotDirectory)),
+            "Automatic indexing preserves a searched hot directory while evicting never-searched data");
+        Check(automatic.Statistics.Bytes <= automatic.Statistics.LimitBytes, "Automatic background indexing stays inside the disk cache budget");
+        int cachedCount = automatic.Statistics.Directories;
+        await Task.Delay(300);
+        Check(automatic.Statistics.Directories == cachedCount, "Evicted branches are not immediately rebuilt in an endless background loop");
+        var notified = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        automatic.Changed += _ => notified.TrySetResult();
+        File.WriteAllText(Path.Combine(bulk, "watched-report.txt"), "");
+        Check(await Task.WhenAny(notified.Task, Task.Delay(5000)) == notified.Task, "Changes in an attached source notify the running index");
+        SearchBatch? result = null;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        await automatic.SearchAsync(bulk, "report", false, false, b => result = b);
+        watch.Stop();
+        Check(result is { Finished: true, Unavailable: 0 } && result.Entries.Length == 2002,
+            "A recursive search remains complete across thousands of entries despite cache eviction");
+        Console.WriteLine($"Search 2002 synthetic files with 64 KiB cache: {watch.Elapsed.TotalMilliseconds:F2} ms.");
+        automatic.Configure(16 * 1024 * 1024, true);
+        await automatic.SearchAsync(bulk, "report", false, false, b => result = b);
+        watch.Restart();
+        for (int repeat = 0; repeat < 5; repeat++)
+            await automatic.SearchAsync(bulk, "report", false, false, b => result = b);
+        watch.Stop();
+        Console.WriteLine($"Warm search 2002 synthetic files, 5 repetitions: {watch.Elapsed.TotalMilliseconds:F2} ms.");
+        await automatic.SearchAsync(bulk, "nonexistent-unique-token", false, false, b => result = b);
+        Check(result is { Finished: true, Unavailable: 0 } && result.Entries.Length == 0,
+            "Warm index name preselection can skip file lists without losing traversal completeness");
+        automatic.Clear();
+        Check(automatic.Statistics.Directories == 0 && File.Exists(Path.Combine(hotDirectory, "keep-report.txt")),
+            "Clearing a populated automatic index leaves every original test file intact");
+    }
+
+    using (var reopened = new SearchIndex(cache, 1024 * 1024))
+    {
+        var batches = new List<SearchBatch>();
+        await reopened.SearchAsync(data, "report", false, false, batches.Add);
+        Check(batches.Any(b => b.Verifying && b.Entries.Length > 0) && batches.Last().Finished,
+            "A restarted application delivers stored hits before verifying live metadata");
+        Directory.Move(data, data + "-offline");
+        reopened.InvalidateScope(data);
+        SearchBatch? last = null;
+        await reopened.SearchAsync(data, "report", false, false, b => last = b);
+        Check(last is { Finished: true, Unavailable: > 0 } && last.Entries.Length == 2 && last.Entries.All(e => e.IsOffline),
+            "Unavailable sources retain cached results clearly marked unverified rather than silently empty");
+        Directory.Move(data + "-offline", data);
+        reopened.Configure(1024, true);
+        reopened.Flush();
+        Check(reopened.Statistics.Bytes <= reopened.Statistics.LimitBytes && reopened.Statistics.Paused,
+            "Reducing the cache limit evicts data and preserves pause state");
+        await reopened.SearchAsync(data, "report", false, false, b => last = b);
+        Check(last!.Entries.Length == 2, "Evicted data is searched directly even while automatic indexing is paused");
+        reopened.Clear();
+        Check(reopened.Statistics.Directories == 0 && File.Exists(Path.Combine(data, "annual report.PDF")),
+            "Clearing the index leaves source files intact");
+    }
+}
+finally
+{
+    foreach (var file in Directory.EnumerateFiles(searchFixture, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+    Directory.Delete(searchFixture, true);
+}
+
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

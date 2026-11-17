@@ -51,7 +51,7 @@ public partial class MainWindow
                 dialog.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 check(dialog.SettingsTabs.Items.OfType<TabItem>().Select(t => (string)t.Header)
-                    .SequenceEqual(new[] { "Allgemein", "Darstellung" }), "Settings offer General followed by Appearance");
+                    .SequenceEqual(new[] { "Allgemein", "Darstellung", "Suchindex" }), "Settings offer General, Appearance and Search Index");
                 dialog.SettingsTabs.SelectedIndex = 1;
                 dialog.UpdateLayout();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

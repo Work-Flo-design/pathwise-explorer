@@ -179,6 +179,7 @@ public partial class MainWindow
         bool one = selected.Length == 1;
         bool mutable = any && selected.All(x => !InteractionRules.IsRoot(x.FullPath));
         Add("Öffnen", "open", any);
+        if (pane == Contents && SearchActive) Add("Übergeordneten Ordner öffnen", "search-parent", one);
         if (selected is [{ IsDirectory: true } pinFolder])
         {
             bool pinned = IsQuickAccessPinned(pinFolder.FullPath);
@@ -232,6 +233,7 @@ public partial class MainWindow
             var owner = new WindowInteropHelper(this).Handle;
             switch (command)
             {
+                case "search-parent": if (selected is [var result]) await OpenSearchParentAsync(result); break;
                 case "open": foreach (var entry in selected) await OpenEntryAsync(entry); break;
                 case "quick-pin": case "quick-unpin":
                     if (selected is [var pinFolder]) await SetQuickAccessPinnedAsync(pinFolder, command == "quick-pin");

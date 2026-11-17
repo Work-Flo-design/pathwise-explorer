@@ -8,7 +8,7 @@ public partial class SettingsWindow : Window
 {
     private bool numbersReady, syncingNumbers;
 
-    internal SettingsWindow(ContentView view, SortField sort, bool descending, string theme, bool hidden, bool system, double tooltipOpacity = 0.75, int tooltipDelayMilliseconds = 500)
+    internal SettingsWindow(ContentView view, SortField sort, bool descending, string theme, bool hidden, bool system, double tooltipOpacity = 0.75, int tooltipDelayMilliseconds = 500, int indexLimitMb = 1024, bool indexPaused = false)
     {
         InitializeComponent();
         MaxHeight = Math.Max(300, SystemParameters.WorkArea.Height - 32);
@@ -23,6 +23,8 @@ public partial class SettingsWindow : Window
         SystemFiles.IsChecked = system;
         TooltipDelaySlider.Value = tooltipDelayMilliseconds < 0 ? 500 : Math.Min(3000, tooltipDelayMilliseconds);
         TooltipOpacitySlider.Value = double.IsFinite(tooltipOpacity) && tooltipOpacity >= 0 && tooltipOpacity <= 1 ? tooltipOpacity : 0.75;
+        IndexLimitInput.Text = (indexLimitMb is >= 16 and <= 65536 ? indexLimitMb : 1024).ToString(CultureInfo.CurrentCulture);
+        IndexPause.IsChecked = indexPaused;
         numbersReady = true;
         SyncNumericText();
     }
@@ -49,7 +51,10 @@ public partial class SettingsWindow : Window
             if (delayValid) TooltipDelaySlider.Value = delay;
         }
         finally { syncingNumbers = false; }
-        bool valid = opacityValid && delayValid;
+        bool cacheValid = TryNumber(IndexLimitInput, 65536, out int cacheLimit) && cacheLimit >= 16;
+        IndexInputError.Text = cacheValid ? "" : "Bitte eine ganze Zahl von 16 bis 65536 MB eingeben.";
+        IndexInputError.Visibility = cacheValid ? Visibility.Collapsed : Visibility.Visible;
+        bool valid = opacityValid && delayValid && cacheValid && !indexActionBusy;
         ApplyButton.IsEnabled = valid;
         TooltipInputError.Text = !opacityValid ? "Bitte für die Deckkraft eine ganze Zahl von 0 bis 100 eingeben."
             : !delayValid ? "Bitte für die Wartezeit eine ganze Zahl von 0 bis 3000 eingeben." : "";
@@ -91,6 +96,50 @@ public partial class SettingsWindow : Window
         TooltipOpacitySlider.Value = 0.75;
         SyncNumericText();
     }
+
+    private Func<IndexStatistics>? indexStatistics;
+    private Func<bool, Task>? resetIndex;
+    private readonly System.Windows.Threading.DispatcherTimer indexStatsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
+    internal int IndexLimitChoice => int.TryParse(IndexLimitInput.Text, out int value) && value is >= 16 and <= 65536 ? value : 1024;
+    internal bool IndexPausedChoice => IndexPause.IsChecked == true;
+    internal void ConfigureIndexUi(Func<IndexStatistics> statistics, Func<bool, Task> reset)
+    {
+        indexStatistics = statistics; resetIndex = reset;
+        indexStatsTimer.Tick += async (_, _) => await UpdateIndexStatsAsync();
+        Loaded += async (_, _) => { indexStatsTimer.Start(); await UpdateIndexStatsAsync(); };
+        Closed += (_, _) => indexStatsTimer.Stop();
+    }
+    private async Task UpdateIndexStatsAsync()
+    {
+        if (indexStatistics == null) return;
+        var value = await Task.Run(indexStatistics);
+        if (!IsVisible) return;
+        IndexUsage.Text = $"Aktueller Cache: {StatusSummary.Size(value.Bytes)} · {value.Directories:N0} Ordner";
+        IndexState.Text = (value.Paused ? "Automatische Erfassung pausiert." : value.Working ? "Speicherorte werden im Hintergrund erfasst …" : "Index bereit; Änderungen werden nachgeführt.")
+            + (value.Unavailable > 0 ? $" {value.Unavailable:N0} Bereiche nicht erreichbar oder geschützt." : "")
+            + (value.Error == null ? "" : " " + value.Error);
+    }
+    private bool indexActionBusy;
+    private async Task ResetIndexFromDialogAsync(bool rebuild)
+    {
+        if (resetIndex == null || indexActionBusy) return;
+        indexActionBusy = true;
+        IndexClearButton.IsEnabled = IndexRebuildButton.IsEnabled = false;
+        ReadNumericInputs();
+        IndexPause.IsChecked = !rebuild;
+        try { await resetIndex(rebuild); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { IndexState.Text = ex.Message; }
+        finally
+        {
+            indexActionBusy = false;
+            IndexClearButton.IsEnabled = IndexRebuildButton.IsEnabled = true;
+            ReadNumericInputs();
+        }
+        await UpdateIndexStatsAsync();
+    }
+    private async void IndexClear_Click(object sender, RoutedEventArgs e) => await ResetIndexFromDialogAsync(false);
+    private async void IndexRebuild_Click(object sender, RoutedEventArgs e) => await ResetIndexFromDialogAsync(true);
+
     private void Apply_Click(object sender, RoutedEventArgs e)
     {
         if (ReadNumericInputs()) DialogResult = true;

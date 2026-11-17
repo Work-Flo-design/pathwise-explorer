@@ -1,7 +1,8 @@
 namespace Pathwise.Core;
 
-public sealed record BrowserEntry(string Name, string FullPath, bool IsDirectory, long? Length, DateTime? Modified, DateTime? Created = null, bool IsParent = false)
+public sealed record BrowserEntry(string Name, string FullPath, bool IsDirectory, long? Length, DateTime? Modified, DateTime? Created = null, bool IsParent = false, bool IsOffline = false)
 {
+    public string SearchLocation => (System.IO.Path.GetDirectoryName(FullPath) ?? FullPath) + (IsOffline ? " (ungeprüft / offline)" : "");
     public string Symbol => IsDirectory ? "\uE8B7" : "\uE8A5";
     public string Kind => IsDirectory ? "Ordner" : string.IsNullOrEmpty(System.IO.Path.GetExtension(Name)) ? "Datei" : System.IO.Path.GetExtension(Name).TrimStart('.').ToUpperInvariant() + "-Datei";
     public string Size => Length is not long length ? "" : length < 1024 ? $"{length} B" : length < 1024 * 1024 ? $"{length / 1024d:N1} KB" : length < 1024L * 1024 * 1024 ? $"{length / (1024d * 1024):N1} MB" : $"{length / (1024d * 1024 * 1024):N1} GB";

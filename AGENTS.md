@@ -30,3 +30,5 @@
 - Stand 0.6.7: Einheitliche gespeicherte Tooltip-Wartezeit, Standard 500 ms, unter Darstellung einstellbar. Ordnerfilter und Zähler folgen den sichtbaren Hidden-/System-Einstellungen. Vor dem nächsten Umsetzungsbeginn bei vorgemerkten Punkten nachfragen, welche gemeinsam umgesetzt werden sollen. Ausdrücklich zurückgestellte Funktionen bleiben ausgenommen.
 
 - Stand 0.6.8 freigegeben: gezielte Optimierung bei gleichem Funktionsumfang in C#/WPF, Wartezeit 0..3000 ms und zusätzliche Tastatureingabe für Wartezeit/Deckkraft. 500 ms/75 % bleiben Standards; ältere Werte über 3000 auf 3000 begrenzen. Keine anderen vorgemerkten Funktionen hinzufügen. Messungen und Gültigkeitsregeln in docs/PERFORMANCE.md.
+
+- Stand 0.7.0 freigegeben/umgesetzt: rechte rekursive Namenssuche und nutzungspriorisierter Indexcache, Standard 1024 MB, Reiter Suchindex mit Verbrauch/Limit/Pause/Löschen/Neuaufbau. Nur angebundene Quellen, kein Netzwerkscan, keine Inhaltssuche oder Cloud-Originaldownloads. Verdrängte Bereiche direkt nachsuchen; nicht als leer behandeln. Details/Grenzen in docs/SUCHE.md. Index-/Cachedateien mit privaten Metadaten niemals in Repository oder Auslieferung übernehmen.
