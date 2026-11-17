@@ -2,6 +2,7 @@
   <Application.Resources>
     <SolidColorBrush x:Key="CanvasBrush" Color="#F4F6FA"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="InformationBackgroundBrush" Color="#FF3A3A3A" Opacity="0.75"/>
     <SolidColorBrush x:Key="TextBrush" Color="#182334"/>
     <SolidColorBrush x:Key="MutedBrush" Color="#58677C"/>
     <SolidColorBrush x:Key="LineBrush" Color="#DFE5ED"/>

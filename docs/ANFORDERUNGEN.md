@@ -290,3 +290,39 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Alle Dateien einschließlich Null-Byte-/Hidden-/Systemdateien zählen zur Existenzprüfung. Die bestehende Einstellung zum Anzeigen verborgener Dateien bleibt erhalten.
 - Tooltip-Eckenpriorität umgesetzt: unten links, oben links, unten rechts, oben rechts am Zeiger; Arbeitsfläche/DPI und aktuelle Größe berücksichtigen.
 - Metadatenprüfung ohne Originaldateiinhalte; Abbruch und Hintergrundausführung. Keine Veränderung/Löschung von Ordnern oder Dateien. Testergebnisse/Einschränkungen siehe STAND.md.
+
+## Für nächste Version: gemeinsame Sichtbarkeitsregeln für Zählung und Ordnerfilter (17.11.2026)
+
+- Nutzer präzisiert die gewünschte Regel: Ordnerzählung und rekursiver Ausblendfilter sollen dieselben Sichtbarkeitseinstellungen wie die Dateiliste berücksichtigen.
+- Standardmäßig versteckte und Systemdateien in beiden Prüfungen ignorieren. Werden versteckte Dateien in Einstellungen eingeblendet, diese auch zählen und bei der Entscheidung „Unterbaum enthält Dateien“ berücksichtigen. Entsprechend für eingeblendete Systemdateien.
+- Ebenso die Sichtbarkeit der durchlaufenen Unterordner berücksichtigen: Dateien in aktuell ausgeblendeten Verzeichniszweigen dürfen einen ansonsten sichtbaren leeren Zweig nicht als gefüllt behandeln.
+- Gemeinsame bestehende FileVisibility-Regel für beide Sitzungsschalter verwenden, einschließlich kombinierter Hidden-/Systemattribute. Keine voneinander abweichenden Regeln in Dateiliste, Zählung und Filter.
+- Änderungen der Schalter sollen laufende Prüfungen verwerfen/abbrechen und Zählung sowie beide aktiven Ordnerfilter neu berechnen. Neustart blendet Hidden/System weiter aus und die Prüfungen verwenden wieder diese Vorgabe.
+- Ersetzt die Regel aus 0.6.5, dass Hidden/System immer als vorhandene Dateien zählen. Null-Byte-Dateien zählen weiterhin, sofern sie nach den Sichtbarkeitsregeln sichtbar sind.
+- Shared-Ordnerdurchlauf ebenfalls auf konsistente Cloud-/Reparse-Behandlung prüfen; unbekannte oder unzugängliche Zweige weiterhin nicht fälschlich als leer behandeln. Keine Dateiinhalte oder Cloud-Originale herunterladen.
+- Für die nächste Version festgehalten. In diesem Schritt ausschließlich Anforderung dokumentiert; noch keine Programmänderung.
+
+## Ergänzende Vormerkung: Neuberechnung mit begrenztem Aufwand (17.11.2026)
+
+- Nutzer bestätigt: gemeinsame Sichtbarkeitsregeln und die besprochenen Performance-Maßnahmen für die nächste Änderung vormerken, noch nicht umsetzen.
+- Nach Änderung von Hidden-/System-Sichtbarkeit nur eingeschaltete Ordnerfilter im Hintergrund neu berechnen. Währenddessen bisherige Anzeige soweit möglich beibehalten; Bedienung nicht durch die rekursive Prüfung blockieren.
+- Bei erneuter Änderung oder Navigation veraltete Aufträge abbrechen und Ergebnisse nicht mehr anwenden. Begrenzte Parallelität der vorhandenen Filterprüfung beibehalten.
+- Existenzprüfung eines Zweigs beim ersten nach den Sichtbarkeitsregeln passenden Dateitreffer positiv beenden; zum Nachweis „leer“ bleibt vollständige Prüfung erforderlich.
+- Mouseover-Zählung nicht pauschal für alle Ordner vorab durchführen, sondern bei nächstem Verweilen mit den aktuellen Sichtbarkeitsschaltern neu ermitteln.
+- Nur Namen/Metadaten lesen, keine Dateiinhalte oder Cloud-Originale herunterladen. Aufwand hängt von Verzeichnisumfang und Speicherort ab; große Cloud-/Netzwerkbäume bei Umsetzung mit geeigneten eigenen Testdaten prüfen.
+
+## Vorgemerkt für 0.7.0: Suche im rechten Bereich (17.11.2026)
+
+- Nutzer priorisiert die Suchfunktion für den rechten Dateibereich für Version 0.7.0.
+- Suche hat Vorrang vor weiterer Designarbeit, insbesondere der späteren Bearbeitung/Erstellung eigener Darstellungsprofile.
+- Suche soll sich auf den rechten Bereich auswirken; linke und mittlere Navigation nicht durch Suchergebnisse ersetzen.
+- Noch nicht implementieren. Suchumfang und konkrete Suchmodi vor Umsetzung passend festlegen; keine Inhalts-/Cloud-Originaldownloads als stillen Suchstandard voraussetzen.
+
+## Darstellungsreiter und Tooltip-Deckkraft 0.6.6 (17.11.2026)
+
+- Zweiter Reiter „Darstellung“ in Einstellungen. Vorhandene allgemeine Einstellungen im ersten Reiter „Allgemein“ erhalten.
+- Tooltip-Hintergrunddeckkraft einstellbar, Auslieferungsstandard 75 %, lokal speichern. Deckkraft ausschließlich auf den Hintergrund anwenden, nicht auf den Text oder das ganze Kästchen; keine Multiplikation mit bereits transparenter Designfarbe.
+- In 0.6.6 umgesetzt mit Prozentregler 0..100 und Rücksetzen auf 75 %. Auch alte Einstellungen ohne Feld verwenden .75.
+- Farben/Schrift bei System übernehmen weiter aus aktueller Windows-/WPF-Darstellung. In einer späteren Profilbearbeitung Systemprofil gegen sonstige Änderungen schützen; nur Deckkraft editierbar.
+- Eigene Profile und Bearbeitung anderer Profile ausdrücklich für später vormerken, noch nicht umsetzen.
+- Rechte Suchfunktion für 0.7.0 hat nach neuer Nutzerpriorität Vorrang vor dieser späteren Profilbearbeitung. Updateprüfung/Installer bleiben zurückgestellt.

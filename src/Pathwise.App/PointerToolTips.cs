@@ -37,6 +37,9 @@ internal static class PointerToolTips
     internal static void Attach(ToolTip tip)
     {
         if (!Configured.TryAdd(tip, new object())) return;
+        tip.SetResourceReference(Control.BackgroundProperty, "InformationBackgroundBrush");
+        tip.SetResourceReference(Control.ForegroundProperty, "TextBrush");
+        tip.SetResourceReference(Control.BorderBrushProperty, "LineBrush");
         tip.Placement = PlacementMode.Custom;
         tip.CustomPopupPlacementCallback = (size, _, _) => Place(tip, size);
     }

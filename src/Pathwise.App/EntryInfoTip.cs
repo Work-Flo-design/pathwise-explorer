@@ -26,7 +26,7 @@ internal sealed class EntryInfoTip : ToolTip
         PointerToolTips.Attach(this);
         Content = text;
         text.Text = BaseText(entry);
-        SetResourceReference(BackgroundProperty, "SurfaceBrush");
+        SetResourceReference(BackgroundProperty, "InformationBackgroundBrush");
         SetResourceReference(ForegroundProperty, "TextBrush");
         SetResourceReference(BorderBrushProperty, "LineBrush");
         SetResourceReference(FontFamilyProperty, SystemFonts.MessageFontFamilyKey);

@@ -27,6 +27,7 @@ public partial class MainWindow
         void Set(string key, Brush brush) => Application.Current.Resources[key] = brush;
         Set("CanvasBrush", contrast ? SystemColors.WindowBrush : Read("ApplicationBackgroundBrush", SystemColors.WindowBrush));
         Set("SurfaceBrush", contrast ? SystemColors.WindowBrush : Read("LayerFillColorDefaultBrush", Read("ApplicationBackgroundBrush", SystemColors.WindowBrush)));
+        Set("InformationBackgroundBrush", InformationBackground((Brush)Application.Current.Resources["SurfaceBrush"], tooltipOpacity));
         Set("TextBrush", contrast ? SystemColors.WindowTextBrush : Read("TextFillColorPrimaryBrush", SystemColors.WindowTextBrush));
         Set("MutedBrush", contrast ? SystemColors.WindowTextBrush : Read("TextFillColorSecondaryBrush", SystemColors.GrayTextBrush));
         Set("LineBrush", contrast ? SystemColors.WindowTextBrush : Read("CardStrokeColorDefaultBrush", SystemColors.ControlDarkBrush));
@@ -36,6 +37,15 @@ public partial class MainWindow
         Set("HoverBrush", contrast ? SystemColors.ControlBrush : Read("SubtleFillColorSecondaryBrush", SystemColors.ControlLightBrush));
         Set("HeaderInteractionTextBrush", contrast ? SystemColors.HighlightTextBrush : Brushes.Black);
     }
+    internal static SolidColorBrush InformationBackground(Brush surface, double opacity)
+    {
+        var color = surface is SolidColorBrush solid ? solid.Color : SystemColors.WindowColor;
+        color.A = 255; // User value is absolute opacity, not multiplied by the theme's alpha.
+        var brush = new SolidColorBrush(color) { Opacity = opacity };
+        brush.Freeze();
+        return brush;
+    }
+
     private void SystemMetrics_Changed(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (!closing) Dispatcher.BeginInvoke(() => { if (!closing) ApplyTheme(); });

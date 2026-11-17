@@ -1,4 +1,34 @@
-# Aktueller Stand 0.6.5 – Rekursive Ordnerfilter und Tooltip-Ecken (16.11.2026)
+# Aktueller Stand 0.6.6 – Darstellungsreiter und Tooltip-Deckkraft (17.11.2026)
+
+Nutzer wünscht einen zweiten Einstellungsreiter Darstellung mit einstellbarer Hintergrunddeckkraft, Auslieferungsstandard 75 %. Profilbearbeitung/eigene Profile ausdrücklich erst später; Systemprofil soll weiterhin Windows folgen und nur die Deckkraft als Anpassung zulassen. Suche rechts inzwischen für 0.7.0 priorisiert, vor weiterer Designarbeit.
+
+## Umsetzung
+
+- SettingsWindow auf Allgemein/Darstellung umgestellt. Vorhandene Ansicht-/Sortier-/Sitzungssichtbarkeitseinstellungen in Allgemein, bestehende vier Designs in Darstellung.
+- Slider 0..100 % in 1-Prozent-Schritten, Prozentanzeige, Zurücksetzen auf 75 %. Änderungen erst bei Übernehmen anwenden; Abbrechen ändert den aktuell angewendeten Wert nicht.
+- SavedSettings.Schema 3 mit TooltipOpacity (Standard .75); ältere JSON ohne Feld übernehmen .75. Fehlerhafte Werte fallen auf .75 zurück. Capture/Apply/Save entsprechend erweitert, keine neue Datei in besuchten Ordnern.
+- Eigene InformationBackgroundBrush aus RGB der aktuellen SurfaceBrush: Alpha zuerst vollständig setzen, dann vom Nutzer gewählte Brush.Opacity anwenden. Dadurch ist .75 tatsächlich 75 % Hintergrunddeckkraft, nicht .75 mal dem teilweise transparenten WPF-Basiswert. ToolTip.Opacity bleibt 1, TextBrush bleibt die bestehende Designressource.
+- Alle PointerToolTips, manuelle Ordnerzählung und EntryInfoTip verwenden die neue Hintergrundressource. System-/Designwechsel aktualisieren Farbe und behalten den gewählten Prozentwert.
+- ThemeMode.System und die bestehende Windows-Personalisierungskopplung erhalten. Keine Farb-/Schriftauswahl oder Profilbearbeitung neu eingebaut. Keine neue Bibliothek.
+- Diagnose vor Umsetzung in isolierter .NET-10-WPF-Ressourcenabfrage: LayerFillColorDefaultBrush dunkel #4C3A3A3A (29,804 % deckend), hell #80FFFFFF (50,196 % deckend), Brush.Opacity jeweils 1. App-Tooltip hatte diese Flächenfarbe übernommen; kein eigener Windows-Regler für Tooltip-Deckkraft.
+
+## Verifikation
+
+Release-Build ohne Warnungen/Fehler. **61 Kern- und 259 Fenster-/Integrationsprüfungen bestanden (320).** Vollständiger Lauf einschließlich bestehender nativer Schnellzugriff-/Papierkorbprüfungen. Eigene Einstellungsansicht zusätzlich gerendert und visuell kontrolliert. Keine Nutzerdateien verändert.
+
+Gezielte --display-settings-only-Prüfungen: Standard/Legacy-JSON .75, absoluter Alpha-Wert, Text unverändert, normale/Rich-Tooltips, Systemprofil, Tabreihenfolge, Slider und Reset, nicht vorzeitig angewendete Dialogwerte, Einstellungen-Roundtrip, ungültiger Wert und Endpunkte 0/100. Zusätzlich eigene WPF-Einstellungsansicht nach Tabwechsel als settings-darstellung-check.png gerendert und visuell geprüft: beide Reiter, Systemprofil, lesbare Beschriftungen, 75-%-Wert und Dialogbuttons vollständig sichtbar. Bild ausschließlich im ignorierten Buildverzeichnis, keine Aufnahme fremder Desktopinhalte.
+
+Keine Nutzerdateien verändert. Konkrete Projektlizenz weiterhin vor öffentlicher Veröffentlichung auswählen; Sichtbarkeit unverändert privat. Updateprüfung/Installer unbefristet zurückgestellt.
+
+## Noch vorgemerkt
+
+- Gemeinsame Hidden-/System-Sichtbarkeitsregeln für Zählung und Ordnerfilter inklusive der besprochenen begrenzten Neuberechnung; noch nicht Teil dieser Darstellungserweiterung.
+- **0.7.0: Suche nur im rechten Bereich; Priorität vor weiterer Designarbeit.**
+- Eigene/bearbeitbare Darstellungsprofile später. System übernehmen darf außer Tooltip-Deckkraft keine eigenen Farb-/Schriftabweichungen speichern; genaue editierbare Profilfelder später festlegen.
+
+---
+
+# Vorheriger Stand 0.6.5 – Rekursive Ordnerfilter und Tooltip-Ecken (16.11.2026)
 
 Nutzer hat die beiden vorgemerkten Änderungen zur Umsetzung freigegeben: unabhängige Filter über Mitte/Rechts und einheitliche Priorität der Tooltip-Ecken am Mauszeiger.
 
@@ -564,3 +594,30 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - GitHub-Test-Release mit verifizierter Programm-ZIP: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.6.5
 - SHA-256: 35c8aa76b3ccaba061f07f59ed2735598581189dffb79d1122a1b6bacfb4fc62.
 - Repository weiterhin privat. Vorhandene unversionierte ZIP im Projektwurzelordner blieb unverändert.
+
+## Für nächste Version: gemeinsame Sichtbarkeitsregeln für Zählung und Ordnerfilter (17.11.2026)
+
+- Nutzer präzisiert die gewünschte Regel: Ordnerzählung und rekursiver Ausblendfilter sollen dieselben Sichtbarkeitseinstellungen wie die Dateiliste berücksichtigen.
+- Standardmäßig versteckte und Systemdateien in beiden Prüfungen ignorieren. Werden versteckte Dateien in Einstellungen eingeblendet, diese auch zählen und bei der Entscheidung „Unterbaum enthält Dateien“ berücksichtigen. Entsprechend für eingeblendete Systemdateien.
+- Ebenso die Sichtbarkeit der durchlaufenen Unterordner berücksichtigen: Dateien in aktuell ausgeblendeten Verzeichniszweigen dürfen einen ansonsten sichtbaren leeren Zweig nicht als gefüllt behandeln.
+- Gemeinsame bestehende FileVisibility-Regel für beide Sitzungsschalter verwenden, einschließlich kombinierter Hidden-/Systemattribute. Keine voneinander abweichenden Regeln in Dateiliste, Zählung und Filter.
+- Änderungen der Schalter sollen laufende Prüfungen verwerfen/abbrechen und Zählung sowie beide aktiven Ordnerfilter neu berechnen. Neustart blendet Hidden/System weiter aus und die Prüfungen verwenden wieder diese Vorgabe.
+- Ersetzt die Regel aus 0.6.5, dass Hidden/System immer als vorhandene Dateien zählen. Null-Byte-Dateien zählen weiterhin, sofern sie nach den Sichtbarkeitsregeln sichtbar sind.
+- Shared-Ordnerdurchlauf ebenfalls auf konsistente Cloud-/Reparse-Behandlung prüfen; unbekannte oder unzugängliche Zweige weiterhin nicht fälschlich als leer behandeln. Keine Dateiinhalte oder Cloud-Originale herunterladen.
+- Für die nächste Version festgehalten. In diesem Schritt ausschließlich Anforderung dokumentiert; noch keine Programmänderung.
+
+## Ergänzende Vormerkung: Neuberechnung mit begrenztem Aufwand (17.11.2026)
+
+- Nutzer bestätigt: gemeinsame Sichtbarkeitsregeln und die besprochenen Performance-Maßnahmen für die nächste Änderung vormerken, noch nicht umsetzen.
+- Nach Änderung von Hidden-/System-Sichtbarkeit nur eingeschaltete Ordnerfilter im Hintergrund neu berechnen. Währenddessen bisherige Anzeige soweit möglich beibehalten; Bedienung nicht durch die rekursive Prüfung blockieren.
+- Bei erneuter Änderung oder Navigation veraltete Aufträge abbrechen und Ergebnisse nicht mehr anwenden. Begrenzte Parallelität der vorhandenen Filterprüfung beibehalten.
+- Existenzprüfung eines Zweigs beim ersten nach den Sichtbarkeitsregeln passenden Dateitreffer positiv beenden; zum Nachweis „leer“ bleibt vollständige Prüfung erforderlich.
+- Mouseover-Zählung nicht pauschal für alle Ordner vorab durchführen, sondern bei nächstem Verweilen mit den aktuellen Sichtbarkeitsschaltern neu ermitteln.
+- Nur Namen/Metadaten lesen, keine Dateiinhalte oder Cloud-Originale herunterladen. Aufwand hängt von Verzeichnisumfang und Speicherort ab; große Cloud-/Netzwerkbäume bei Umsetzung mit geeigneten eigenen Testdaten prüfen.
+
+## Vorgemerkt für 0.7.0: Suche im rechten Bereich (17.11.2026)
+
+- Nutzer priorisiert die Suchfunktion für den rechten Dateibereich für Version 0.7.0.
+- Suche hat Vorrang vor weiterer Designarbeit, insbesondere der späteren Bearbeitung/Erstellung eigener Darstellungsprofile.
+- Suche soll sich auf den rechten Bereich auswirken; linke und mittlere Navigation nicht durch Suchergebnisse ersetzen.
+- Noch nicht implementieren. Suchumfang und konkrete Suchmodi vor Umsetzung passend festlegen; keine Inhalts-/Cloud-Originaldownloads als stillen Suchstandard voraussetzen.

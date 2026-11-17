@@ -24,3 +24,5 @@
 - Stand 0.6.3: Expander-Klickfläche, Tastaturauswahl, Hilfe/Über freigegeben und umgesetzt. ZIP-Programmpakete auf Nutzeranweisung zusätzlich als GitHub-Test-Releases bereitstellen; keine Sichtbarkeitsänderung. Historische Pakete ohne passenden Git-Commit als Archiv kennzeichnen.
 
 - Stand 0.6.5: unabhängige rekursive Ordnerfilter Mitte/Rechts und gemeinsame Tooltip-Eckenplatzierung freigegeben. Nur sicher dateilose Unterbäume ausblenden; Unknown sichtbar lassen. Prüfung nur Metadaten, keine Cloud-Originale; Junctions/Symlinks nicht verfolgen. Tooltip-Ecken am Zeiger unten links -> oben links -> unten rechts -> oben rechts.
+
+- Stand 0.6.6: zweiter Einstellungsreiter Darstellung und gespeicherte Tooltip-Hintergrunddeckkraft mit Standard 75 %. Systemprofil folgt Windows; nur Deckkraft unabhängig anpassbar. Eigene/bearbeitbare Profile später. Suche rechts für 0.7.0 hat Vorrang vor weiterer Designarbeit.

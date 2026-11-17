@@ -1,4 +1,22 @@
-# PathWise Explorer – Stand 0.6.5
+# PathWise Explorer – Stand 0.6.6
+
+**Einstellungen haben jetzt zwei Reiter: Allgemein und Darstellung.**
+
+Unter Darstellung stehen die vorhandenen vier Profile und die **Hintergrunddeckkraft der Mouseover-Informationen**. Einstellbar von 0 bis 100 Prozent; Standard bei Auslieferung und bei älteren Einstellungen ohne diesen Wert: **75 % Deckkraft**. Der Wert wird lokal gespeichert. „Auf 75 % zurücksetzen“ stellt den Standard wieder her.
+
+Der Regler verändert ausschließlich den Hintergrund, nicht die Schrift oder den gesamten Tooltip. Die Deckkraft ist ein absoluter Wert und wird nicht zusätzlich mit der Transparenz einer Windows-Designfarbe multipliziert. Dies gilt einheitlich für Dateiinfos, Ordnerzählung und gewöhnliche Hinweise.
+
+**System übernehmen** folgt weiterhin der aktuellen Windows-/WPF-Darstellung. Farben und Schrift bleiben systemgesteuert; die Tooltip-Hintergrunddeckkraft ist davon unabhängig einstellbar.
+
+Eigene Profile und die Bearbeitung vorhandener Profile sind noch nicht enthalten. Sie sind für später vorgesehen; „System übernehmen“ soll dabei mit Ausnahme der Deckkraft unveränderbar bleiben. **Die Suche rechts ist für 0.7.0 vorgemerkt und hat Vorrang vor weiterer Designarbeit.**
+
+Release-Build ohne Warnungen/Fehler. **61 Kern- und 259 Fenster-/Integrationsprüfungen bestanden (320).** Vollständiger Lauf einschließlich bestehender nativer Schnellzugriff-/Papierkorbprüfungen. Eigene Einstellungsansicht zusätzlich gerendert und visuell kontrolliert. Keine Nutzerdateien verändert.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Updateprüfung und Installer bleiben zurückgestellt.
+
+---
+
+# Vorheriger Stand 0.6.5
 
 - **Je ein Ordnerfilter über Mitte und Rechts:** „Nur Ordner mit Dateien“ blendet ausschließlich Zweige aus, deren kompletter Unterbaum keine Datei enthält. Ordnerketten zu tiefer liegenden Dateien bleiben sichtbar. Dateien rechts und der Navigationsbaum links bleiben erhalten.
 - Beide Haken arbeiten unabhängig und sind beim Programmstart ausgeschaltet. Abschalten zeigt die ursprünglichen Einträge wieder; F5 prüft die Verzeichnisse erneut.

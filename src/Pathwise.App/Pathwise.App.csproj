@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>PathwiseExplorer</AssemblyName>
-    <Version>0.6.5</Version><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>Assets\PathWise-Explorer.ico</ApplicationIcon><Product>Pathwise Explorer</Product><Description>Drei-Bereiche-Dateiexplorer für Windows</Description>
+    <Version>0.6.6</Version><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>Assets\PathWise-Explorer.ico</ApplicationIcon><Product>Pathwise Explorer</Product><Description>Drei-Bereiche-Dateiexplorer für Windows</Description>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Pathwise.Core/Pathwise.Core.csproj" /></ItemGroup>
 <ItemGroup><Resource Include="Assets\PathWise-Explorer-256.png" /></ItemGroup></Project>

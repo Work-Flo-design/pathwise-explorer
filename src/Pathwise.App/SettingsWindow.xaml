@@ -1,19 +1,43 @@
 <Window x:Class="Pathwise.App.SettingsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Einstellungen" Style="{StaticResource {x:Type Window}}" Width="530" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
- <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Grid Margin="24"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-  <StackPanel><TextBlock Text="Globale Vorgaben" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="Gelten für Ordner ohne eigene Einstellung." Margin="0,5,0,18" Foreground="{DynamicResource MutedBrush}"/>
-   <TextBlock Text="Ansicht rechts"/><ComboBox x:Name="DefaultView" Margin="0,5,0,13" MinHeight="32" AutomationProperties.Name="Standardansicht"/>
-   <TextBlock Text="Sortieren nach"/><ComboBox x:Name="DefaultSort" Margin="0,5,0,8" MinHeight="32" AutomationProperties.Name="Standardsortierung"/>
-   <CheckBox x:Name="DefaultDescending" Content="Absteigend sortieren" Margin="0,0,0,16" Foreground="{DynamicResource TextBrush}"/>
-   <TextBlock Text="Fensterdarstellung"/><ComboBox x:Name="DefaultTheme" Margin="0,5,0,18" MinHeight="32" AutomationProperties.Name="Standarddarstellung"/>
-  </StackPanel>
-  <StackPanel Grid.Row="1"><Separator Margin="0,0,0,15"/><TextBlock Text="Nur für diese Sitzung" FontWeight="SemiBold"/>
-   <CheckBox x:Name="HiddenFiles" Content="Versteckte Dateien und Ordner anzeigen" Margin="0,12,0,8" Foreground="{DynamicResource TextBrush}"/>
-   <CheckBox x:Name="SystemFiles" Content="Systemdateien und -ordner anzeigen" Foreground="{DynamicResource TextBrush}"/>
-   <TextBlock Text="Beim nächsten Programmstart werden beide wieder ausgeblendet." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,20"/>
-  </StackPanel>
-  <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+ Title="Einstellungen" Style="{StaticResource {x:Type Window}}" Width="550" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+ <DockPanel Margin="20">
+  <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
    <Button Content="Abbrechen" IsCancel="True"/><Button Content="Übernehmen" IsDefault="True" Click="Apply_Click"/>
   </StackPanel>
- </Grid>
-</ScrollViewer></Window>
+  <TabControl x:Name="SettingsTabs" Background="{DynamicResource SurfaceBrush}" Foreground="{DynamicResource TextBrush}">
+   <TabItem Header="Allgemein">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="16">
+      <TextBlock Text="Globale Vorgaben" FontSize="21" FontWeight="SemiBold"/>
+      <TextBlock Text="Gelten für Ordner ohne eigene Einstellung." Margin="0,5,0,18" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="Ansicht rechts"/><ComboBox x:Name="DefaultView" Margin="0,5,0,13" MinHeight="32" AutomationProperties.Name="Standardansicht"/>
+      <TextBlock Text="Sortieren nach"/><ComboBox x:Name="DefaultSort" Margin="0,5,0,8" MinHeight="32" AutomationProperties.Name="Standardsortierung"/>
+      <CheckBox x:Name="DefaultDescending" Content="Absteigend sortieren" Margin="0,0,0,16" Foreground="{DynamicResource TextBrush}"/>
+      <Separator Margin="0,0,0,15"/>
+      <TextBlock Text="Nur für diese Sitzung" FontWeight="SemiBold"/>
+      <CheckBox x:Name="HiddenFiles" Content="Versteckte Dateien und Ordner anzeigen" Margin="0,12,0,8" Foreground="{DynamicResource TextBrush}"/>
+      <CheckBox x:Name="SystemFiles" Content="Systemdateien und -ordner anzeigen" Foreground="{DynamicResource TextBrush}"/>
+      <TextBlock Text="Beim nächsten Programmstart werden beide wieder ausgeblendet." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+   <TabItem Header="Darstellung">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+     <StackPanel Margin="16">
+      <TextBlock Text="Darstellung" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,18"/>
+      <TextBlock Text="Darstellungsprofil"/>
+      <ComboBox x:Name="DefaultTheme" Margin="0,5,0,12" MinHeight="32" AutomationProperties.Name="Standarddarstellung"/>
+      <TextBlock Text="„System übernehmen“ folgt automatisch den aktuellen Windows-Einstellungen. Die Deckkraft der Mouseover-Hintergründe kann unabhängig davon angepasst werden." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,22"/>
+      <TextBlock Text="Hintergrunddeckkraft der Mouseover-Informationen" TextWrapping="Wrap" FontWeight="SemiBold"/>
+      <Grid Margin="0,12,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="70"/></Grid.ColumnDefinitions>
+       <Slider x:Name="TooltipOpacitySlider" Minimum="0" Maximum="1" Value="0.75" SmallChange="0.01" LargeChange="0.1" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Hintergrunddeckkraft der Mouseover-Informationen"/>
+       <TextBlock Grid.Column="1" Text="{Binding Value,ElementName=TooltipOpacitySlider,StringFormat={}{0:P0}}" HorizontalAlignment="Right" VerticalAlignment="Center" FontWeight="SemiBold"/>
+      </Grid>
+      <TextBlock Text="0 % = durchsichtig · 100 % = vollständig deckend. Der Regler verändert nur den Hintergrund, nicht die Schrift." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <Button Content="Auf 75 % zurücksetzen" Click="ResetOpacity_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
+     </StackPanel>
+    </ScrollViewer>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>
