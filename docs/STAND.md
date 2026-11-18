@@ -1,4 +1,31 @@
-# Aktueller Stand 0.7.1 – Abbrechbare Suche, kompakte Köpfe und GB-Regler (18.11.2026)
+# Aktueller Stand 0.7.2 – Suchfeld, Filterzahlen, Navigation, Einstellungen und Cache-Diagnose (18.11.2026)
+
+Freigegebener Umfang während der Arbeit erweitert: großes Suchfeld mit Lupe, Filterzahlen; danach Übernehmen/OK ausschließlich im Einstellungsfenster, anschließend ausdrücklich auch die vorgemerkte Suchlöschung bei links/mittlerer Navigation. Cache-Zähler-/Schreibprobleme anhand Nutzerbericht untersucht und Diagnose/Freigaben korrigiert.
+
+## Umsetzung
+
+- PaneHeaderPanel bevorzugt 360 DIP für Suche, sinnvoll verkleinerbar bis 180 DIP; bei unzureichendem Platz Feld vollständig ausblenden, bevor Filterlabel/Titel gekürzt werden. Neue Regel ersetzt die frühere zehn-Zeichen-Vorgabe. Höhe von Pfadfeld Address.ActualHeight übernehmen, beide Kopfzeilen gleich hoch halten.
+- Suchfeldstandardschrift, proportional angepasstes Kreuz mit Fokus zurück ins Feld und Windows-Lupenglyph über Segoe MDL2 Assets. Lupenbutton startet wie Enter sofort die bestehende Suche.
+- Attached Properties HiddenCount/FilterPending pro CheckBox, vollständige/kompakte Beschriftungen für aus/ein/pending. Zähler aus EmptyPaths.Count, also sichtbare Listeneinträge bzw. ausgeblendete Zweige auf aktueller Ebene; keine zusätzliche rekursive Zählung. Unknown wie zuvor nicht ausblenden.
+- Explizite Navigation links/mittlere Ordnerwahl leert SearchInput; außerdem .. per Doppelklick/Enter und freie mittlere Fläche. Alte Aufträge werden über bestehende Suchversion/Token abgebrochen. Die vorher nur vorgemerkte Änderung ist nun freigegeben und umgesetzt.
+- SettingsWindow mit getrennten Übernehmen/OK-Buttons, nur OK ist Standardbutton. ApplySettingsAsync-Callback wendet Werte direkt an und speichert; Modal-Rückkehr löst keinen zusätzlichen Apply aus. Während laufender Übernahme Doppelausführung verhindern. Validierung sperrt beide Speicherbuttons. SaveSettings gibt Erfolg zurück, Fehler bleiben sichtbar/offen. Andere Dialoge unverändert.
+- Cacheverbrauch plus wirksames Limit anzeigen, unabhängig vom gerade bearbeiteten Zahlenfeld. Eindeutige nicht erreichbare Quellen per Pfadmenge statt Zähler pro Versuch; erfolgreiche Quellprüfung entfernt alten Eintrag.
+- Cache-Leser erlauben ReadWrite/Delete-Sharing. Bestehende Datensätze mit File.Replace atomar austauschen; File.Move nur für neue Ziele. Nachgestellter Konflikt mit offener Datei unter Windows war beim bisherigen Move trotz Sharing reproduzierbar. Fehleranzeige mit Exceptiontyp/HRESULT ohne private Pfade, Cache-Schreibfehler nach erfolgreichem Schreiben löschen.
+- Speicherort weiterhin lokales Benutzerprofil %LOCALAPPDATA%/PathwiseExplorer/SearchIndex; automatische Erfassung beim normalen Start, Pausenschalter beachten. Limit ist Obergrenze, keine Sollbelegung. Bestandsschema unverändert, kein Zwangsneuaufbau.
+
+## Validierung
+
+Build ohne Warnungen/Fehler. 122 Kernprüfungen, 349 vollständige Fenster-/Integrationsprüfungen (471). Zusätzlich Headerdarstellung gezielt kontrolliert. Cachetests: absichtlich blockierender Leser erzeugt klaren Code; nach Freigabe erfolgreicher Write und alte Meldung verschwindet; kompatibler paralleler Leser erlaubt File.Replace. Wiederholte fehlgeschlagene Quelle zählt einmal, nach Erholung null.
+
+UI prüft großes/höheres Feld, Lupe, Ausblendpriorität, unabhängige echte Filterzahlen und pending, linke/mittlere Suchlöschung, Apply bleibt offen, OK modal schließen, Schließen nach Apply verwirft neue Entwürfe, fehlgeschlagenes Speichern bleibt offen. Header beider Breiten und Settings als eigene WPF-Renderbilder geprüft; keine fremde Desktopautomation oder Originaländerungen.
+
+## Zurückgestellt
+
+Eigene/bearbeitbare Darstellungsprofile später, Updateprüfung/Installer unbefristet zurückgestellt. Projektlizenz vor öffentlicher Veröffentlichung noch auswählen; Repository bleibt privat.
+
+---
+
+# Vorheriger Stand 0.7.1 – Abbrechbare Suche, kompakte Köpfe und GB-Regler (18.11.2026)
 
 Freigabe: Suche beschleunigen/bedienbar abbrechen, Kopfzeilen gemäß Zeichnung, Suchfeld mindestens zehn Zeichen, zuerst Feld verkleinern, danach Filterlabel, zuletzt Titel. Während Arbeit zusätzlich freigegeben: Cacheregler bis 5 GB in halben GB-Stufen, freie Zahleneingabe in GB auch darüber.
 

@@ -17,6 +17,13 @@ public partial class MainWindow
     internal Task MiddleFilterTask { get; private set; } = Task.CompletedTask;
     internal Task RightFilterTask { get; private set; } = Task.CompletedTask;
 
+    private static void SetFilterCaption(CheckBox filter, int count, bool pending)
+    {
+        PaneHeaderPanel.SetHiddenCount(filter, count);
+        PaneHeaderPanel.SetFilterPending(filter, pending);
+        (filter.Parent as PaneHeaderPanel)?.InvalidateMeasure();
+    }
+
     private void FolderFilter_Changed(object sender, RoutedEventArgs e)
     {
         if (!ready) return;
@@ -56,6 +63,7 @@ public partial class MainWindow
         middleFilterCancellation?.Cancel();
         middleEmptyPaths.Clear();
         var source = Folders.ItemsSource;
+        SetFilterCaption(MiddleFileFilter, 0, source != null && MiddleFileFilter.IsChecked == true);
         if (source == null) return;
         var view = CollectionViewSource.GetDefaultView(source);
         bool enabled = MiddleFileFilter.IsChecked == true;
@@ -82,6 +90,7 @@ public partial class MainWindow
             try { CollectionViewSource.GetDefaultView(source).Refresh(); }
             finally { suppressFolderSelection = false; }
             MiddleFilterStatus.Text = FilterResult(result.Empty.Count, result.Unknown);
+            SetFilterCaption(MiddleFileFilter, result.Empty.Count, false);
             if (selected != null && result.Empty.Contains(selected)) await ClearFolderPreviewAsync();
         }
         catch (OperationCanceledException) { }
@@ -100,6 +109,7 @@ public partial class MainWindow
         rightEmptyPaths.Clear();
         rightFilterSnapshot = rightEntries;
         rightFilterEnabled = enabled;
+        SetFilterCaption(RightFileFilter, 0, enabled);
         RightEmpty.Text = enabled ? "Keine Einträge für diesen Filter" : rightPath == null ? "Noch keine Ordner im Schnellzugriff angeheftet." : "Dieser Ordner ist leer";
         RightFilterStatus.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
         if (!enabled) { RightFilterTask = Task.CompletedTask; return; }
@@ -116,6 +126,7 @@ public partial class MainWindow
             var result = await ScanBranchesAsync(snapshot, cancellation.Token);
             if (closing || cancellation.IsCancellationRequested || !ReferenceEquals(snapshot, rightEntries)) return;
             rightEmptyPaths.UnionWith(result.Empty);
+            SetFilterCaption(RightFileFilter, result.Empty.Count, false);
             ApplySort();
             UpdateSummary();
             RightFilterStatus.Text = FilterResult(result.Empty.Count, result.Unknown);

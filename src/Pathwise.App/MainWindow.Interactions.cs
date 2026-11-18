@@ -458,6 +458,7 @@ public partial class MainWindow
             e.Handled = true;
             canStartDrag = false;
             Folders.Focus();
+            SearchInput.Clear();
             await ClearFolderPreviewAsync();
             return;
         }
@@ -469,7 +470,12 @@ public partial class MainWindow
         }
     }
     private static bool CanStartFileDrag(DependencyObject? original) => ClosestContainer<GridViewColumnHeader>(original) == null && ClosestContainer<Thumb>(original) == null && ClosestContainer<ScrollBar>(original) == null && ClosestContainer<ToggleButton>(original) == null;
-    private Task ParentMouseActivationAsync(int clicks) => clicks >= 2 ? NavigateUpAsync() : Task.CompletedTask;
+    private async Task ParentMouseActivationAsync(int clicks)
+    {
+        if (clicks < 2) return;
+        SearchInput.Clear();
+        await NavigateUpAsync();
+    }
     private async Task ClearFolderPreviewAsync()
     {
         Folders.UnselectAll();

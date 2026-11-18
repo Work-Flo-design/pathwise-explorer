@@ -70,9 +70,9 @@ public partial class MainWindow
         var title = new TextBlock { Text = "An example folder name", FontSize = 18, TextTrimming = TextTrimming.CharacterEllipsis };
         var input = new TextBox { FontSize = SystemFonts.MessageFontSize, Padding = new Thickness(4, 0, 4, 0), BorderThickness = new Thickness(0) };
         var grid = new Grid(); grid.Children.Add(input);
-        var border = new Border { Child = grid, BorderThickness = new Thickness(1) };
-        var filter = new CheckBox { Content = "Nur Ordner mit Dateien", FontSize = 12, MinHeight = 0, Padding = new Thickness(0) };
-        var header = new PaneHeaderPanel();
+        var border = new Border { Child = grid, Height = 34, BorderThickness = new Thickness(1) };
+        var filter = new CheckBox { Content = "Nur Ordner mit Dateien", FontSize = 12, MinHeight = 0, Padding = new Thickness(4, 0, 0, 0) };
+        var header = new PaneHeaderPanel { MinHeight = 34 };
         header.Children.Add(title); header.Children.Add(border); header.Children.Add(filter);
         void Layout(double width)
         {
@@ -81,54 +81,80 @@ public partial class MainWindow
         }
         Layout(900);
         double natural = title.DesiredSize.Width, full = header.FullFilterWidth;
+        check(border.Visibility == Visibility.Visible && border.RenderSize.Width == 360 && border.RenderSize.Height == 34,
+            "Search field has generous Explorer-like width and the configured path-field height");
         double width = natural + header.MinimumSearchWidth + full + 17;
         Layout(width);
-        check(Equals(filter.Content, "Nur Ordner mit Dateien") && border.RenderSize.Width >= header.MinimumSearchWidth,
-            "Header first shrinks search to ten characters before shortening the filter caption");
+        check(Equals(filter.Content, "Nur Ordner mit Dateien") && border.Visibility == Visibility.Visible,
+            "Search field shrinks before other header content");
         Layout(width - 2);
+        check(border.Visibility == Visibility.Collapsed && Equals(filter.Content, "Nur Ordner mit Dateien") && title.RenderSize.Width >= natural - 1,
+            "Narrow header hides search first while retaining title and filter caption");
+        Layout(natural + full + 7);
         check(Equals(filter.Content, "Mit Dateien") && title.RenderSize.Width >= natural - 1,
-            "Header then shortens the filter caption before trimming the folder title");
+            "Only after hiding search does the filter caption shorten");
         Layout(286);
-        check(border.RenderSize.Width >= header.MinimumSearchWidth && title.RenderSize.Width < natural
-            && border.TranslatePoint(new Point(), header).X >= title.RenderSize.Width,
-            "At the existing minimum pane width the title trims last and controls stay separate");
-        check(Math.Abs(MiddleHeading.ActualHeight - RightHeading.ActualHeight) < 1,
-            "Middle and right headers stay equally high without separate search or filter rows");
+        check(border.Visibility == Visibility.Collapsed && title.RenderSize.Width < natural,
+            "Folder title trims last at the existing minimum pane width");
+        filter.IsChecked = true;
+        PaneHeaderPanel.SetHiddenCount(filter, 12);
+        Layout(900);
+        check(Equals(filter.Content, "12 Ordner ausgeblendet"), "Checked filter caption displays the actual hidden-folder count");
+        PaneHeaderPanel.SetFilterPending(filter, true);
+        Layout(900);
+        check(Equals(filter.Content, "Ordner werden geprüft …"), "Pending filter does not pretend that its hidden-folder count is known");
+        check(Math.Abs(MiddleHeading.ActualHeight - RightHeading.ActualHeight) < 1
+            && Math.Abs(RightHeaderRow.MinHeight - Address.ActualHeight) < 1 && Math.Abs(SearchBoxBorder.Height - Address.ActualHeight) < 1,
+            "Both header rows and search field follow the actual path-field height");
+        check(SearchMagnifier.Content is TextBlock { FontFamily.Source: "Segoe MDL2 Assets" },
+            "Search field includes a Windows magnifier glyph");
     }
     private async Task RenderCompactHeadersAsync()
     {
         var width = RightWidth.Width;
         string text = SearchInput.Text;
         bool wasReady = ready;
+        bool? leftChecked = MiddleFileFilter.IsChecked, rightChecked = RightFileFilter.IsChecked;
+        int leftCount = PaneHeaderPanel.GetHiddenCount(MiddleFileFilter), rightCount = PaneHeaderPanel.GetHiddenCount(RightFileFilter);
+        bool leftPending = PaneHeaderPanel.GetFilterPending(MiddleFileFilter), rightPending = PaneHeaderPanel.GetFilterPending(RightFileFilter);
         try
         {
             ready = false;
             SearchInput.Text = ".dll";
-            RightWidth.Width = new GridLength(320);
-            UpdateLayout();
-            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-            double left = MiddleHeading.ActualWidth, right = RightHeading.ActualWidth;
-            double height = Math.Max(MiddleHeading.ActualHeight, RightHeading.ActualHeight);
-            var drawing = new System.Windows.Media.DrawingVisual();
-            using (var dc = drawing.RenderOpen())
+            MiddleFileFilter.IsChecked = RightFileFilter.IsChecked = true;
+            SetFilterCaption(MiddleFileFilter, 3, false);
+            SetFilterCaption(RightFileFilter, 3, false);
+            foreach (int paneWidth in new[] { 320, 760 })
             {
-                dc.DrawRectangle((System.Windows.Media.Brush)Application.Current.Resources["SurfaceBrush"], null, new Rect(0, 0, left + right + 16, height));
-                dc.DrawRectangle(new System.Windows.Media.VisualBrush(MiddleHeading), null, new Rect(0, 0, left, MiddleHeading.ActualHeight));
-                dc.DrawRectangle(new System.Windows.Media.VisualBrush(RightHeading), null, new Rect(left + 16, 0, right, RightHeading.ActualHeight));
+                RightWidth.Width = new GridLength(paneWidth);
+                UpdateLayout();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                double left = MiddleHeading.ActualWidth, right = RightHeading.ActualWidth;
+                double height = Math.Max(MiddleHeading.ActualHeight, RightHeading.ActualHeight);
+                var drawing = new System.Windows.Media.DrawingVisual();
+                using (var dc = drawing.RenderOpen())
+                {
+                    dc.DrawRectangle((System.Windows.Media.Brush)Application.Current.Resources["SurfaceBrush"], null, new Rect(0, 0, left + right + 16, height));
+                    dc.DrawRectangle(new System.Windows.Media.VisualBrush(MiddleHeading) { ViewboxUnits = System.Windows.Media.BrushMappingMode.Absolute, Viewbox = new Rect(System.Windows.Media.VisualTreeHelper.GetOffset(MiddleHeading).X, System.Windows.Media.VisualTreeHelper.GetOffset(MiddleHeading).Y, left, MiddleHeading.ActualHeight) }, null, new Rect(0, 0, left, MiddleHeading.ActualHeight));
+                    dc.DrawRectangle(new System.Windows.Media.VisualBrush(RightHeading) { ViewboxUnits = System.Windows.Media.BrushMappingMode.Absolute, Viewbox = new Rect(System.Windows.Media.VisualTreeHelper.GetOffset(RightHeading).X, System.Windows.Media.VisualTreeHelper.GetOffset(RightHeading).Y, right, RightHeading.ActualHeight) }, null, new Rect(left + 16, 0, right, RightHeading.ActualHeight));
+                }
+                var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(left + right + 16),
+                    (int)Math.Ceiling(height), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                bitmap.Render(drawing);
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+                using var output = File.Create(Path.Combine(AppContext.BaseDirectory, $"headers-{paneWidth}-check.png"));
+                encoder.Save(output);
             }
-            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(left + right + 16),
-                (int)Math.Ceiling(height), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-            bitmap.Render(drawing);
-            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
-            using var output = File.Create(Path.Combine(AppContext.BaseDirectory, "compact-headers-check.png"));
-            encoder.Save(output);
         }
         finally
         {
-            SearchInput.Text = text; ready = wasReady;
+            SearchInput.Text = text;
+            MiddleFileFilter.IsChecked = leftChecked; RightFileFilter.IsChecked = rightChecked;
+            SetFilterCaption(MiddleFileFilter, leftCount, leftPending);
+            SetFilterCaption(RightFileFilter, rightCount, rightPending);
+            ready = wasReady;
             RightWidth.Width = width; UpdateLayout();
         }
     }
-
 }

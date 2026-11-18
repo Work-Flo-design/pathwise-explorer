@@ -37,7 +37,7 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel x:Name="MiddleHeading" Margin="16,14,16,10">
           <TextBlock Text="ORDNER" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
-          <local:PaneHeaderPanel x:Name="MiddleHeaderRow" Margin="0,5,0,0">
+          <local:PaneHeaderPanel x:Name="MiddleHeaderRow" Margin="0,5,0,0" MinHeight="{Binding ActualHeight,ElementName=Address}">
             <TextBlock x:Name="MiddleTitle" Text="Schnellzugriff" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
             <CheckBox x:Name="MiddleFileFilter" Content="Nur Ordner mit Dateien" Foreground="{DynamicResource TextBrush}" MinHeight="0" Padding="4,0,0,0" FontSize="12" VerticalContentAlignment="Center" Checked="FolderFilter_Changed" Unchecked="FolderFilter_Changed"/>
           </local:PaneHeaderPanel>
@@ -50,12 +50,13 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel x:Name="RightHeading" Margin="16,14,16,10">
           <TextBlock Text="INHALT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
-          <local:PaneHeaderPanel x:Name="RightHeaderRow" Margin="0,5,0,0">
+          <local:PaneHeaderPanel x:Name="RightHeaderRow" Margin="0,5,0,0" MinHeight="{Binding ActualHeight,ElementName=Address}">
             <TextBlock x:Name="RightTitle" Text="Schnellzugriff" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-            <Border x:Name="SearchBoxBorder" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" CornerRadius="3">
-              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+            <Border x:Name="SearchBoxBorder" Height="{Binding ActualHeight,ElementName=Address}" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" CornerRadius="3">
+              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="28"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
                 <TextBox x:Name="SearchInput" MinWidth="0" MinHeight="0" Padding="4,0" BorderThickness="0" VerticalContentAlignment="Center" FontSize="{DynamicResource {x:Static SystemFonts.MessageFontSizeKey}}" MaxLength="256" TextChanged="Search_TextChanged" KeyDown="Search_KeyDown" AutomationProperties.Name="Namen in diesem Ordner und Unterordnern suchen" ToolTip="Datei- und Ordnernamen suchen (Strg+F). Mehrere Wörter und Platzhalter wie *.pdf möglich."/>
-                <Button Grid.Column="1" Content="×" MinHeight="0" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" Click="ClearSearch_Click" ToolTip="Suche abbrechen und leeren (Escape)" AutomationProperties.Name="Suche abbrechen und leeren"/>
+                <Button Grid.Column="1" Content="×" FontSize="16" MinHeight="0" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" Click="ClearSearch_Click" ToolTip="Suche abbrechen und leeren (Escape)" AutomationProperties.Name="Suche abbrechen und leeren"/>
+                <Button x:Name="SearchMagnifier" Grid.Column="2" MinHeight="0" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" Click="SearchNow_Click" ToolTip="Suche starten (Enter)" AutomationProperties.Name="Suche starten"><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/></Button>
               </Grid>
             </Border>
             <CheckBox x:Name="RightFileFilter" Content="Nur Ordner mit Dateien" Foreground="{DynamicResource TextBrush}" MinHeight="0" Padding="4,0,0,0" FontSize="12" VerticalContentAlignment="Center" Checked="FolderFilter_Changed" Unchecked="FolderFilter_Changed"/>
@@ -67,6 +68,6 @@
         <TextBlock Grid.Row="1" x:Name="RightEmpty" Text="Dieser Ordner ist leer" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
       </Grid></Border>
     </Grid>
-    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.7.1 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><Grid Margin="0,3,0,0"><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="SearchStatus" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></Grid><StackPanel Visibility="Collapsed"><TextBlock x:Name="MiddleFilterStatus"/><TextBlock x:Name="RightFilterStatus"/></StackPanel></StackPanel>
+    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.7.2 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><Grid Margin="0,3,0,0"><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="SearchStatus" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></Grid><StackPanel Visibility="Collapsed"><TextBlock x:Name="MiddleFilterStatus"/><TextBlock x:Name="RightFilterStatus"/></StackPanel></StackPanel>
   </Grid>
 </Window>

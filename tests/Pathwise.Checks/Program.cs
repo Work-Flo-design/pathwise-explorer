@@ -215,6 +215,27 @@ try
         Check(last!.Entries.Length == 2, "Search combines wildcard names with session visibility");
         index.Flush();
         Check(index.Statistics.Bytes > 0 && index.Statistics.Bytes <= index.Statistics.LimitBytes, "Index persists metadata within its size budget");
+
+        if (OperatingSystem.IsWindows())
+        {
+            string shard = Directory.EnumerateFiles(cache, "*.json").First(f => Path.GetFileName(f) != "manifest.json"
+                && System.Text.Json.JsonSerializer.Deserialize<IndexedDirectory>(File.ReadAllText(f))?.Path == data);
+            using (var reader = new FileStream(shard, FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                index.Invalidate(data);
+                await index.SearchAsync(data, "report", false, false, _ => { });
+                Check(index.Statistics.Error?.Contains("0x") == true && index.Statistics.Unavailable == 0,
+                    "Cache write conflicts expose an error code without falsely marking the source inaccessible");
+            }
+            index.Invalidate(data);
+            await index.SearchAsync(data, "report", false, false, _ => { });
+            Check(index.Statistics.Error == null, "A successful cache write clears the previous transient write error");
+            using var sharedReader = new FileStream(shard, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            index.Invalidate(data);
+            await index.SearchAsync(data, "report", false, false, _ => { });
+            Check(index.Statistics.Error == null, "Shared reads permit atomic cache replacement while a cached snapshot is being read: " + index.Statistics.Error);
+        }
+
         File.WriteAllText(Path.Combine(data, "new-report.txt"), "");
         index.Invalidate(data);
         await index.SearchAsync(data, "new-report", false, false, b => last = b);
@@ -227,6 +248,17 @@ try
         try { await index.SearchAsync(data, "report", false, false, _ => { }, new CancellationToken(true)); }
         catch (OperationCanceledException) { stopped = true; }
         Check(stopped, "A superseded search can be cancelled");
+    }
+
+
+    using (var failures = new SearchIndex(Path.Combine(searchFixture, "failed-cache"), 1024 * 1024))
+    {
+        string missing = Path.Combine(searchFixture, "unavailable");
+        for (int repeat = 0; repeat < 5; repeat++) await failures.SearchAsync(missing, "x", false, false, _ => { });
+        Check(failures.Statistics.Unavailable == 1, "Repeated failures count one unavailable directory instead of repeated attempts");
+        Directory.CreateDirectory(missing);
+        await failures.SearchAsync(missing, "x", false, false, _ => { });
+        Check(failures.Statistics.Unavailable == 0, "A recovered source is removed from the unavailable-directory count");
     }
 
     var summaries = Enumerable.Range(0, 300).Select(i => $"Prüfung-{i:D4}-Rechnung.PDF").ToArray();

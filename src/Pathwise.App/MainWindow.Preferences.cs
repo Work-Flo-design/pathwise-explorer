@@ -87,11 +87,12 @@ public partial class MainWindow
         Application.Current.Resources["TooltipDelayMilliseconds"] = milliseconds;
     }
 
-    private void SaveSettings()
+    private bool SaveSettings()
     {
-        if (Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview")) return;
-        try { SettingsStore.Write(settingsPath, CaptureSettings()); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Status.Text = "Einstellungen konnten nicht gespeichert werden: " + ex.Message; }
+        if (Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview")) return true;
+        try { SettingsStore.Write(settingsPath, CaptureSettings()); return true; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { Status.Text = "Einstellungen konnten nicht gespeichert werden: " + ex.Message; return false; }
     }
 
     private void ApplyFolderPreferences()
@@ -141,11 +142,16 @@ public partial class MainWindow
         Status.Text = "Für diesen Ordner gelten wieder die globalen Vorgaben.";
     }
 
-    private async void Settings_Click(object sender, RoutedEventArgs e)
+    private void Settings_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused) { Owner = this };
         dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
-        if (dialog.ShowDialog() != true) return;
+        dialog.ApplySettingsAsync = ApplyDialogSettingsAsync;
+        dialog.ShowDialog();
+    }
+
+    private async Task ApplyDialogSettingsAsync(SettingsWindow dialog)
+    {
         indexLimitMb = dialog.IndexLimitChoice;
         indexPaused = dialog.IndexPausedChoice;
         await Task.Run(() => EnsureSearchIndex().Configure(indexLimitMb * 1024L * 1024, indexPaused));
@@ -160,7 +166,7 @@ public partial class MainWindow
         showHidden = dialog.HiddenChoice; showSystem = dialog.SystemChoice;
         ApplyFolderPreferences();
         ApplySort();
-        SaveSettings();
+        if (!SaveSettings()) throw new IOException(Status.Text);
         if (visibilityChanged) await RefreshVisibilityAsync();
         else if (SearchActive) QueueRightSearch();
     }

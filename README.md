@@ -1,3 +1,20 @@
+# PathWise Explorer – Stand 0.7.2
+
+- **Größeres Suchfeld:** etwa 360 DIP bevorzugte Breite, gleich hoch wie das Pfadfeld oben. Standardschrift, Lupe ganz rechts und angepasstes Löschkreuz. Bei schmalem Bereich verschwindet die Suche zuerst; bestehende Bereichsmindestbreiten bleiben erhalten.
+- **Ordnerfilter mit Zähler:** Bei gesetztem Haken beispielsweise „3 Ordner ausgeblendet“, während der Ermittlung ein Prüfhinweis. Mitte und rechts zählen unabhängig ihre tatsächlich ausgeblendeten Listeneinträge.
+- **Ordnerwechsel links/Mitte beendet und leert die Suche**, einschließlich Navigation über .. und Rückkehr zur aktuellen Ordnerliste.
+- **Nur im Einstellungsfenster:** Übernehmen speichert und lässt offen, OK speichert und schließt. Abbrechen verwirft noch nicht übernommene Eingaben. Speicherfehler bleiben im Dialog sichtbar.
+- **Cache-Diagnose:** Verbrauch und tatsächlich aktives Limit gleichzeitig anzeigen. Unterschiedliche unerreichbare Ordner statt wiederholter Fehlversuche zählen; erholte Quellen entfernen. Schreibfehler mit Fehlercode, erfolgreiche Folge-Schreibvorgänge löschen die alte Fehlermeldung.
+- Atomarer Austausch bestehender Cachedateien und passende Lesefreigaben beheben einen nachgestellten Windows-Konflikt bei gleichzeitigen Zugriffen.
+
+Der Suchindex liegt weiterhin unter **%LOCALAPPDATA%\PathwiseExplorer\SearchIndex**, im lokalen Benutzerprofil. Bestehende Indexdaten und Einstellungen werden weiterverwendet. Die Indexierung startet bei geöffnetem Programm automatisch, sofern nicht pausiert. Das Größenlimit ist eine Obergrenze, kein Füllziel.
+
+122 Kern- und 349 Fenster-/Integrationsprüfungen bestanden (471 insgesamt). Kopfzeilen bei schmaler/breiter Ansicht und Einstellungsfenster visuell geprüft; abschließende reine Diagnosebildkorrektur gezielt nachgeprüft. Keine Nutzerdateien verändert.
+
+Alte Version schließen, neue EXE starten. Updateprüfung und Installer bleiben zurückgestellt, Repository privat. Erstellt mit **OpenAI Codex (GPT-6)**.
+
+---
+
 # PathWise Explorer – Stand 0.7.1
 
 - **Große Suchergebnisse bleiben bedienbar:** abbrechbare Sortierung und Summenberechnung im Hintergrund, gebündelte Rückmeldungen mit niedriger UI-Priorität, keine erneuten Listenaufbauten bei unveränderten Treffern. Escape oder × bricht ab und stellt den normalen Ordner wieder her.

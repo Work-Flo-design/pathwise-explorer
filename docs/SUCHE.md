@@ -1,4 +1,4 @@
-# Suche und Indexcache 0.7.1
+# Suche und Indexcache 0.7.2
 
 Stand: 18.11.2026.
 
@@ -10,7 +10,7 @@ Normale Wörter sind beliebige Namensbestandteile; mehrere Wörter werden mit UN
 
 250 ms Eingabepause startet die Suche; Enter startet sofort. Veraltete Aufträge und Oberflächenrückmeldungen werden verworfen. Treffer erscheinen fortlaufend, Rückmeldungen werden gebündelt. Laufende Erfassung, Prüfung alter Daten und nicht erreichbare/geschützte Bereiche werden ausdrücklich unterschieden. Details erhält die Spalte Speicherort; ungeprüfte/offline Treffer tragen einen entsprechenden Zusatz.
 
-Links/Mitte behalten den Suchtext und ändern den Suchort. Escape oder × stellt die vorherige Ordnerliste her. Trefferordner öffnen beendet die Suche. „Übergeordneten Ordner öffnen“ beendet sie, navigiert zum Fundort und markiert den Treffer. Bestehende Sortierung, Ansichten, Miniaturen, Auswahl und Dateiaktionen auf vollständigen Trefferpfaden bleiben bestehen.
+Ein Ordnerwechsel links oder in der Mitte beendet die Suche und leert das Eingabefeld. Escape oder × stellt die vorherige Ordnerliste her. Trefferordner öffnen beendet die Suche. „Übergeordneten Ordner öffnen“ beendet sie, navigiert zum Fundort und markiert den Treffer. Bestehende Sortierung, Ansichten, Miniaturen, Auswahl und Dateiaktionen auf vollständigen Trefferpfaden bleiben bestehen.
 
 Hidden-/Systemattribute werden bei der Erfassung gespeichert, bei der Suche gemäß Sitzungsschaltern gefiltert. Versteckte Unterbäume werden entsprechend nicht durchsucht. Null-Byte-Dateien zählen als Dateien.
 
@@ -53,3 +53,12 @@ Größerer lokaler Test: 2002 künstliche Dateien, absichtlich 64 KiB Cache; vol
 - Fortschritt unten im vorhandenen Statusbereich; Kopfzeilen beider Dateibereiche bleiben gleich hoch. Reihenfolge bei Platzmangel: Suchfeld 12 → 10 Zeichen, Filtertext kürzen, erst dann Ordnertitel.
 - Cachelimit/-verbrauch in GB. Regler 0,5–5 GB, halbe GB-Schritte. Zahlenfeld unabhängig und auch oberhalb von 5 GB nutzbar. Speicherung in MB kompatibel beibehalten; bestehender Index kann weiterverwendet werden.
 - Manifest schreiben außerhalb der zentralen Suchsperre, etwa alle 30 Sekunden/bei Abschluss der Anwendung. Temporäre native Speicherzugriffe können nach einem UI-Abbruch noch bis zu ihrer Rückkehr auslaufen; alte Treffer werden nicht mehr angewendet.
+
+## Anpassung 0.7.2 (18.11.2026)
+
+- Suchfeld ungefähr Explorer-breit, bevorzugt 360 DIP, Höhe gleich Pfadfeld. Lupe rechts startet Suche, Löschkreuz proportional zur neuen Höhe. Bei wenig Breite Suche zuerst ausblenden; Mindestbreiten der Bereiche erhalten.
+- Gesetzter Ordnerfilter zeigt die Zahl tatsächlich ausgeblendeter Ordner der jeweiligen Liste, etwa „3 Ordner ausgeblendet“, alternativ verkürzt. Während Prüfung kein unbekanntes Ergebnis als feste Zahl ausgeben.
+- Navigation links/Mitte bricht ab und leert die Suche; ersetzt die bisherige Beibehaltungsregel. Die vorgemerkte Regel wurde während der Arbeit ausdrücklich zur Umsetzung freigegeben.
+- Nur SettingsWindow: Übernehmen speichert/offen, OK speichert/schließen, Abbrechen ohne neue Übernahme. Cache-Schaltflächen wie vorher sofort wirksam.
+- Cacheort: %LOCALAPPDATA%/PathwiseExplorer/SearchIndex. Automatische Erfassung bei Start, sofern nicht pausiert; Limit keine Sollbelegung. Verbrauch neben wirksamem Limit anzeigen.
+- Fehlerstatistik zählt unterschiedliche bekannte unerreichbare Quellen, nicht Fehlversuche; nach erfolgreicher Prüfung entfernen. Cache-Schreibfehler mit Typ/HRESULT und nach erfolgreichem Folgeschreiben zurücksetzen. Bei parallelem Lesen atomare Dateiersetzung mit passenden FileShare-Flags.

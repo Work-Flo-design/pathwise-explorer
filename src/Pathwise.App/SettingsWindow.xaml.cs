@@ -60,8 +60,8 @@ public partial class SettingsWindow : Window
         }
         IndexInputError.Text = cacheValid ? "" : "Bitte eine gültige Größe in GB eingeben (mindestens 0,016 GB).";
         IndexInputError.Visibility = cacheValid ? Visibility.Collapsed : Visibility.Visible;
-        bool valid = opacityValid && delayValid && cacheValid && !indexActionBusy;
-        ApplyButton.IsEnabled = valid;
+        bool valid = opacityValid && delayValid && cacheValid && !indexActionBusy && !applyingSettings;
+        ApplyButton.IsEnabled = OkButton.IsEnabled = valid;
         TooltipInputError.Text = !opacityValid ? "Bitte für die Deckkraft eine ganze Zahl von 0 bis 100 eingeben."
             : !delayValid ? "Bitte für die Wartezeit eine ganze Zahl von 0 bis 3000 eingeben." : "";
         TooltipInputError.Visibility = valid ? Visibility.Collapsed : Visibility.Visible;
@@ -137,7 +137,7 @@ public partial class SettingsWindow : Window
         if (indexStatistics == null) return;
         var value = await Task.Run(indexStatistics);
         if (!IsVisible) return;
-        IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · {value.Directories:N0} Ordner";
+        IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · aktives Limit: {value.LimitBytes / (1024d * 1024 * 1024):N3} GB · {value.Directories:N0} Ordner";
         IndexState.Text = (value.Paused ? "Automatische Erfassung pausiert." : value.Working ? "Speicherorte werden im Hintergrund erfasst …" : "Index bereit; Änderungen werden nachgeführt.")
             + (value.Unavailable > 0 ? $" {value.Unavailable:N0} Bereiche nicht erreichbar oder geschützt." : "")
             + (value.Error == null ? "" : " " + value.Error);
@@ -163,8 +163,34 @@ public partial class SettingsWindow : Window
     private async void IndexClear_Click(object sender, RoutedEventArgs e) => await ResetIndexFromDialogAsync(false);
     private async void IndexRebuild_Click(object sender, RoutedEventArgs e) => await ResetIndexFromDialogAsync(true);
 
-    private void Apply_Click(object sender, RoutedEventArgs e)
+    internal Func<SettingsWindow, Task>? ApplySettingsAsync { get; set; }
+    private bool applyingSettings;
+    private async Task ApplyValuesAsync(bool close)
     {
-        if (ReadNumericInputs()) DialogResult = true;
+        if (applyingSettings || !ReadNumericInputs()) return;
+        applyingSettings = true;
+        SettingsTabs.IsEnabled = false;
+        SettingsActionError.Visibility = Visibility.Collapsed;
+        ReadNumericInputs();
+        try
+        {
+            if (ApplySettingsAsync != null) await ApplySettingsAsync(this);
+            await UpdateIndexStatsAsync();
+            if (close && IsVisible) DialogResult = true;
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            SettingsActionError.Text = "Einstellungen konnten nicht gespeichert werden: " + ex.Message;
+            SettingsActionError.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            applyingSettings = false;
+            SettingsTabs.IsEnabled = true;
+            ReadNumericInputs();
+        }
     }
+    private async void Apply_Click(object sender, RoutedEventArgs e) => await ApplyValuesAsync(false);
+    private async void Ok_Click(object sender, RoutedEventArgs e) => await ApplyValuesAsync(true);
+
 }

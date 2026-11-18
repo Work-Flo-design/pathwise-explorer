@@ -372,3 +372,17 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Große Suchergebnisse dürfen die Bedienung/Abbruchfunktion nicht blockieren. Trefferaufbereitung aus UI auslagern, überholte Aufträge/Rückmeldungen verwerfen. Suchneustartschleifen durch Dateisystemänderungen beseitigen; F5 für die bewusste Aktualisierung fertiger Ergebnisse.
 - Kopfzeilen: Suchfeld neben Titel an rechter Seite, Filter ganz rechts. Höhe an Titelzeile, Eingabetext Standardschrift. Mittel-/Rechts-Kopf gleich hoch, bisherige Bereichsmindestbreiten behalten. Bei Platzmangel zuerst Suchfeld bis zehn Zeichen Mindestbreite, danach Checkboxtext „Mit Dateien“, zuletzt Ordnername mit … kürzen.
 - Zusätzliche Freigabe: Cacheregler .5..5 GB in .5-GB-Stufen. Freies Zahlenfeld ebenfalls GB, unabhängig vom Reglerlimit, Standard 1 GB. Anzeige des Verbrauchs in GB. Bestehende gespeicherte Größen/Indexdaten erhalten.
+
+## Vorgemerkt: Suche bei Navigationswechsel beenden (18.11.2026)
+
+- Neuer Nutzerwunsch: Wechsel des Ordners links oder in der Mitte soll die aktuelle Suche abbrechen und das Suchfeld leeren.
+- Ersetzt bei künftiger Umsetzung die bisherige Regel, den Suchtext bei solchen Wechseln beizubehalten.
+- Zunächst ausdrücklich nur vorgemerkt. Anschließend vom Nutzer mit „die vorgemerkten Sachen auch gleich“ für die laufende Version 0.7.2 freigegeben und umgesetzt.
+
+## Freigegeben und umgesetzt 0.7.2 (18.11.2026)
+
+- Größeres Explorer-ähnliches Suchfeld auf Höhe des Pfadfelds, Standardschrift, Lupe rechts und angepasstes Löschkreuz. Bei sehr schmalem Bereich Suchfeld zuerst ausblenden; Bereichsmindestbreiten beibehalten. Frühere zehn-Zeichen-Vorgabe durch neue Größe ersetzt.
+- Gesetzter Haken ersetzt Filterbeschreibung durch Zahl ausgeblendeter Ordner der jeweiligen Liste. Pendant für Mitte/Rechts, Prüfung als pending kennzeichnen.
+- Suchabbruch und Leeren bei links-/mittlerem Ordnerwechsel nachträglich für diese Version freigegeben.
+- Nur Einstellungsfenster: Übernehmen speichert und bleibt offen, OK speichert und schließt. Nicht übernommene Entwürfe beim Schließen verwerfen; Fehler sichtbar, keine Wirkung auf andere Dialogtypen.
+- Nutzerbericht Cache plateau/Fehlerzähler: aktives Limit anzeigen, unterschiedliche unerreichbare Pfade zählen, Schreibfehlercode ausgeben/bei Erfolg entfernen, paralleles Lesen/Dateiersetzen robust gestalten.

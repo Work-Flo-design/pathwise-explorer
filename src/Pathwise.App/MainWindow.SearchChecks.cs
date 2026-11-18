@@ -31,11 +31,25 @@ public partial class MainWindow
             check(menu.Items.OfType<MenuItem>().Any(i => (i.Header as string) == "Übergeordneten Ordner öffnen"),
                 "Search result context menu offers its containing folder");
             var nested = Folders.Items.OfType<BrowserEntry>().Single(e => e.Name == "nested");
-            await LoadRightAsync(nested);
+            Folders.SelectedItem = nested;
+            while (IsLoadingView) await Task.Delay(10);
+            check(SearchInput.Text.Length == 0 && !SearchActive && Contents.Items.Count == 1,
+                "Changing the middle folder cancels search and clears its input");
+
+            SearchInput.Text = "annual";
             await RunRightSearchAsync(0);
-            check(SearchInput.Text == "annual report" && Contents.Items.Count == 1,
-                "Changing the middle selection retains the query and changes its scope");
-            var hit = (BrowserEntry)Contents.Items[0];
+            var navigation = CreateNode("Synthetic search location", root);
+            Locations.Items.Add(navigation);
+            try
+            {
+                navigation.IsSelected = true;
+                while (IsLoadingView) await Task.Delay(10);
+                check(SearchInput.Text.Length == 0 && !SearchActive && rightPath == root,
+                    "Changing the left location cancels search and clears its input");
+            }
+            finally { Locations.Items.Remove(navigation); }
+
+            var hit = Contents.Items.OfType<BrowserEntry>().First(e => !e.IsDirectory);
             await OpenSearchParentAsync(hit);
             check(!SearchActive && Contents.SelectedItem is BrowserEntry selected && selected.FullPath == hit.FullPath,
                 "Opening a result's parent exits search and selects the hit");
@@ -108,6 +122,7 @@ public partial class MainWindow
                 "Filesystem changes mark completed results for refresh without restarting a broad search");
             SearchInput.Clear();
 
+            await RunSettingsButtonChecksAsync(check);
             CheckHeaderLayout(check);
             await RenderCompactHeadersAsync();
             await NavigateAsync(root);
@@ -121,4 +136,44 @@ public partial class MainWindow
         }
         finally { SearchInput.Clear(); await NavigateAsync(fixture); }
     }
+    private async Task RunSettingsButtonChecksAsync(Action<bool, string> check)
+    {
+        int saved = 500;
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+        dialog.ApplySettingsAsync = window => { saved = window.TooltipDelayChoice; return Task.CompletedTask; };
+        try
+        {
+            dialog.Show();
+            dialog.TooltipDelayInput.Text = "700";
+            dialog.ApplyButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            check(dialog.IsVisible && saved == 700, "Settings Apply saves without closing the settings window");
+            dialog.TooltipDelayInput.Text = "900";
+        }
+        finally { dialog.Close(); }
+        check(saved == 700, "Closing settings discards only edits made since the last Apply");
+
+        var ok = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+        ok.ApplySettingsAsync = window => { saved = window.TooltipDelayChoice; return Task.CompletedTask; };
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            ok.TooltipDelayInput.Text = "800";
+            ok.OkButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+        });
+        bool? result = ok.ShowDialog();
+        check(result == true && !ok.IsVisible && saved == 800, "Settings OK saves and closes its modal window");
+
+        var failed = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+        failed.ApplySettingsAsync = _ => Task.FromException(new IOException("Synthetic save error"));
+        try
+        {
+            failed.Show();
+            failed.ApplyButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            check(failed.IsVisible && failed.SettingsActionError.Visibility == Visibility.Visible,
+                "Settings save failure remains visible without closing the dialog");
+        }
+        finally { failed.Close(); }
+    }
+
 }

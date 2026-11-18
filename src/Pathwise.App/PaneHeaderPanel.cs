@@ -5,9 +5,18 @@ using System.Windows.Media;
 
 namespace Pathwise.App;
 
-// Shrink search (12 to 10 characters), then shorten the filter label, then trim the title.
+// Keep a generous search field; hide it first when the pane becomes too narrow.
 public sealed class PaneHeaderPanel : Panel
 {
+    public static readonly DependencyProperty HiddenCountProperty = DependencyProperty.RegisterAttached("HiddenCount", typeof(int),
+        typeof(PaneHeaderPanel), new FrameworkPropertyMetadata(0, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+    public static readonly DependencyProperty FilterPendingProperty = DependencyProperty.RegisterAttached("FilterPending", typeof(bool),
+        typeof(PaneHeaderPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+    public static int GetHiddenCount(DependencyObject value) => (int)value.GetValue(HiddenCountProperty);
+    public static void SetHiddenCount(DependencyObject value, int count) => value.SetValue(HiddenCountProperty, count);
+    public static bool GetFilterPending(DependencyObject value) => (bool)value.GetValue(FilterPendingProperty);
+    public static void SetFilterPending(DependencyObject value, bool pending) => value.SetValue(FilterPendingProperty, pending);
+
     public double MinimumSearchWidth { get; private set; }
     internal double FullFilterWidth { get; private set; }
     private double searchWidth, filterWidth, rowHeight;
@@ -22,23 +31,33 @@ public sealed class PaneHeaderPanel : Panel
     protected override Size MeasureOverride(Size available)
     {
         Title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        var input = Search?.Child is Grid grid ? grid.Children.OfType<TextBox>().Single() : null;
-        MinimumSearchWidth = input == null ? 0 : Math.Ceiling(TextWidth("0000000000", input)) + 28;
-        double preferred = input == null ? 0 : Math.Ceiling(TextWidth("000000000000", input)) + 28;
-        double full = FullFilterWidth = Math.Ceiling(TextWidth("Nur Ordner mit Dateien", Filter)) + 26;
-        double compact = Math.Ceiling(TextWidth("Mit Dateien", Filter)) + 26;
-        double gaps = input == null ? Gap : Gap * 2;
-        double desired = Title.DesiredSize.Width + preferred + full + gaps;
+        string fullLabel, shortLabel;
+        if (Filter.IsChecked != true) { fullLabel = "Nur Ordner mit Dateien"; shortLabel = "Mit Dateien"; }
+        else if (GetFilterPending(Filter)) { fullLabel = "Ordner werden geprüft …"; shortLabel = "Prüfe …"; }
+        else { fullLabel = $"{GetHiddenCount(Filter):N0} Ordner ausgeblendet"; shortLabel = $"{GetHiddenCount(Filter):N0} ausgeblendet"; }
+        double full = FullFilterWidth = Math.Ceiling(TextWidth(fullLabel, Filter)) + 26;
+        double compact = Math.Ceiling(TextWidth(shortLabel, Filter)) + 26;
+        MinimumSearchWidth = Search == null ? 0 : 180;
+        double preferred = Search == null ? 0 : 360;
+        double desired = Title.DesiredSize.Width + preferred + full + (Search == null ? Gap : Gap * 2);
         double width = double.IsFinite(available.Width) ? Math.Max(0, available.Width) : desired;
-        searchWidth = input == null ? 0 : Math.Max(MinimumSearchWidth, preferred - Math.Max(0, desired - width));
+        double minimumWithSearch = Title.DesiredSize.Width + MinimumSearchWidth + full + Gap * 2;
+        bool showSearch = Search != null && width + .1 >= minimumWithSearch;
+        if (Search != null)
+        {
+            var visibility = showSearch ? Visibility.Visible : Visibility.Collapsed;
+            if (Search.Visibility != visibility) Search.Visibility = visibility;
+        }
+        searchWidth = showSearch ? Math.Clamp(width - Title.DesiredSize.Width - full - Gap * 2, MinimumSearchWidth, preferred) : 0;
+        double gaps = showSearch ? Gap * 2 : Gap;
         filterWidth = Title.DesiredSize.Width + searchWidth + full + gaps <= width + .1 ? full : compact;
-        string label = filterWidth == full ? "Nur Ordner mit Dateien" : "Mit Dateien";
+        string label = filterWidth == full ? fullLabel : shortLabel;
         if (!Equals(Filter.Content, label)) Filter.Content = label;
         Filter.Measure(new Size(filterWidth, double.PositiveInfinity));
-        rowHeight = Math.Max(Title.DesiredSize.Height, Filter.DesiredSize.Height);
-        if (input != null) rowHeight = Math.Max(rowHeight, input.FontSize + 6);
+        rowHeight = Math.Max(MinHeight, Math.Max(Title.DesiredSize.Height, Filter.DesiredSize.Height));
+        if (Search is { Height: var height } && double.IsFinite(height)) rowHeight = Math.Max(rowHeight, height);
         Title.Measure(new Size(Math.Max(0, width - searchWidth - filterWidth - gaps), rowHeight));
-        Search?.Measure(new Size(searchWidth, rowHeight));
+        if (showSearch) Search!.Measure(new Size(searchWidth, rowHeight));
         return new Size(Math.Min(width, desired), rowHeight);
     }
     protected override Size ArrangeOverride(Size finalSize)
@@ -48,8 +67,12 @@ public sealed class PaneHeaderPanel : Panel
         double edge = filterX;
         if (Search != null)
         {
-            edge = Math.Max(0, filterX - Gap - searchWidth);
-            Search.Arrange(new Rect(edge, (finalSize.Height - rowHeight) / 2, searchWidth, rowHeight));
+            if (Search.Visibility == Visibility.Visible)
+            {
+                edge = Math.Max(0, filterX - Gap - searchWidth);
+                Search.Arrange(new Rect(edge, (finalSize.Height - rowHeight) / 2, searchWidth, rowHeight));
+            }
+            else Search.Arrange(new Rect(0, 0, 0, 0));
         }
         Title.Arrange(new Rect(0, (finalSize.Height - rowHeight) / 2, Math.Max(0, edge - Gap), rowHeight));
         return finalSize;

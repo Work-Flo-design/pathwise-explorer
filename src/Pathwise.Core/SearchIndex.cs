@@ -34,8 +34,9 @@ public sealed class SearchIndex : IDisposable
     private readonly Dictionary<string, long> reserves = new(StringComparer.OrdinalIgnoreCase);
     private static long Reserve(IndexRecord record) => JsonSerializer.SerializeToUtf8Bytes(record).LongLength + 128;
     private bool dirty, paused, working, disposed;
-    private int unavailable, generation;
-    private string? error;
+    private int generation;
+    private readonly HashSet<string> unavailablePaths = new(StringComparer.OrdinalIgnoreCase);
+    private string? error, cacheWriteError;
     private Task? worker;
     public event Action<string>? Changed;
 
@@ -73,7 +74,7 @@ public sealed class SearchIndex : IDisposable
     private string DataPath(string path) => Path.Combine(cachePath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(path).ToUpperInvariant()))) + ".json");
     private static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     private static bool StorageError(Exception ex) => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException;
-    public IndexStatistics Statistics { get { lock (gate) return new(bytes + manifestBytes, limit, records.Count, paused, working, unavailable, error); } }
+    public IndexStatistics Statistics { get { lock (gate) return new(bytes + manifestBytes, limit, records.Count, paused, working, unavailablePaths.Count, cacheWriteError ?? error); } }
     public void Configure(long limitBytes, bool pause)
     {
         lock (gate) { limit = Math.Max(1024, limitBytes); paused = pause; Evict(); dirty = true; }
@@ -132,7 +133,7 @@ public sealed class SearchIndex : IDisposable
         }
         try
         {
-            using var input = File.OpenRead(DataPath(path));
+            using var input = new FileStream(DataPath(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var value = JsonSerializer.Deserialize<IndexedDirectory>(input);
             if (value == null || value.Entries == null || !InteractionRules.SamePath(value.Path, path)
                 || value.Entries.Any(e => !InteractionRules.SamePath(Path.GetDirectoryName(e.Entry.FullPath), path))) return null;
@@ -157,7 +158,10 @@ public sealed class SearchIndex : IDisposable
                 if (size > limit) { validated.Remove(value.Path); return; } // A huge directory is still searched directly.
                 records.TryGetValue(value.Path, out var previous);
                 if (previous != null && previous.ScannedUtc > value.ScannedUtc) return;
-                File.Move(temporary, DataPath(value.Path), true);
+                string target = DataPath(value.Path);
+                if (File.Exists(target)) File.Replace(temporary, target, null);
+                else File.Move(temporary, target);
+                cacheWriteError = null;
                 records[value.Path] = metadata with
                 {
                     LastSearchUtc = searched ? DateTime.UtcNow : previous?.LastSearchUtc ?? DateTime.MinValue,
@@ -172,7 +176,7 @@ public sealed class SearchIndex : IDisposable
                 Evict();
             }
         }
-        catch (Exception ex) when (StorageError(ex)) { lock (gate) error = "Ein Suchbereich konnte nicht zwischengespeichert werden."; }
+        catch (Exception ex) when (StorageError(ex)) { lock (gate) cacheWriteError = $"Indexdatei konnte nicht gespeichert werden ({ex.GetType().Name}, 0x{ex.HResult:X8})."; }
         finally { try { File.Delete(temporary); } catch (Exception ex) when (StorageError(ex)) { } }
     }
     private IndexedDirectory Read(string path, CancellationToken token)
@@ -288,8 +292,8 @@ public sealed class SearchIndex : IDisposable
             bool offline = false;
             if (!fresh)
             {
-                try { snapshot = Read(path, token); Save(snapshot, true, revision); }
-                catch (Exception ex) when (StorageError(ex)) { missing++; offline = true; }
+                try { snapshot = Read(path, token); lock (gate) unavailablePaths.Remove(path); Save(snapshot, true, revision); }
+                catch (Exception ex) when (StorageError(ex)) { missing++; offline = true; lock (gate) unavailablePaths.Add(path); }
             }
             scanned++;
             if (snapshot != null)
@@ -319,7 +323,7 @@ public sealed class SearchIndex : IDisposable
         lock (gate)
         {
             generation++;
-            error = null;
+            error = cacheWriteError = null;
             foreach (var record in records.Values.ToArray())
             {
                 try
@@ -375,6 +379,7 @@ public sealed class SearchIndex : IDisposable
                     try
                     {
                         var snapshot = Read(item.Path, lifetime.Token);
+                        lock (gate) unavailablePaths.Remove(item.Path);
                         Save(snapshot, false, revision);
                         foreach (var child in snapshot.Entries.Where(e => e.Traverse))
                         {
@@ -382,7 +387,7 @@ public sealed class SearchIndex : IDisposable
                             queue.Enqueue((child.Entry.FullPath, false), childPriority);
                         }
                     }
-                    catch (Exception ex) when (StorageError(ex)) { lock (gate) unavailable++; }
+                    catch (Exception ex) when (StorageError(ex)) { lock (gate) unavailablePaths.Add(item.Path); }
                     await Task.Delay(5, lifetime.Token);
                 }
             }

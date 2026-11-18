@@ -227,6 +227,7 @@ public partial class MainWindow : Window
             await RefreshQuickAccessAsync(false);
             if (intent != navigationVersion || Locations.SelectedItem is not TreeViewItem { Tag: "@favorites" }) return;
         }
+        SearchInput.Clear();
         await NavigateAsync(path == "@favorites" ? null : path);
     }
 
@@ -284,6 +285,7 @@ public partial class MainWindow : Window
     private async void Folder_Selected(object sender, SelectionChangedEventArgs e)
     {
         if (!ready || suppressFolderSelection || Folders.SelectedItem is not BrowserEntry { IsParent: false } entry) return;
+        SearchInput.Clear();
         await LoadRightAsync(entry);
     }
     private async Task LoadRightAsync(BrowserEntry entry)
@@ -372,7 +374,7 @@ public partial class MainWindow : Window
     private async Task OpenEntryAsync(BrowserEntry entry)
     {
         if (IsLoadingView) { Status.Text = "Bitte warten, der neue Ordnerinhalt wird geladen."; return; }
-        if (entry.IsParent) await NavigateUpAsync();
+        if (entry.IsParent) { SearchInput.Clear(); await NavigateUpAsync(); }
         else if (entry.IsDirectory)
         {
             if (SearchActive) SearchInput.Clear();

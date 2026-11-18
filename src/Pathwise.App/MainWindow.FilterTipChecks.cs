@@ -23,11 +23,17 @@ public partial class MainWindow
             check(MiddleFileFilter.IsChecked != true && RightFileFilter.IsChecked != true, "Both folder filters start disabled");
             RightFileFilter.IsChecked = true;
             await RightFilterTask;
+            UpdateLayout();
+            check(PaneHeaderPanel.GetHiddenCount(RightFileFilter) == 1 && RightFileFilter.Content is string rightLabel
+                && rightLabel.Contains("1") && !rightLabel.Contains("Nur Ordner"), "Right filter displays the actual number of hidden entries");
             check(Contents.Items.OfType<Pathwise.Core.BrowserEntry>().Select(e => e.Name).Order()
                 .SequenceEqual(new[] { "Keep", "root.txt" }.Order()), "Right filter removes a fileless subtree while retaining files and deep nonempty branches");
             check(Folders.Items.OfType<Pathwise.Core.BrowserEntry>().Any(e => e.Name == "Empty"), "Right filter does not filter the middle pane");
             MiddleFileFilter.IsChecked = true;
             await MiddleFilterTask;
+            UpdateLayout();
+            check(PaneHeaderPanel.GetHiddenCount(MiddleFileFilter) == 1 && MiddleFileFilter.Content is string middleLabel
+                && middleLabel.Contains("1") && !middleLabel.Contains("Nur Ordner"), "Middle filter displays its own hidden-entry count");
             check(Folders.Items.OfType<Pathwise.Core.BrowserEntry>().Select(e => e.Name).Order()
                 .SequenceEqual(new[] { "..", "Keep" }.Order()), "Middle filter retains parent navigation and the deep file path");
             RightFileFilter.IsChecked = false;

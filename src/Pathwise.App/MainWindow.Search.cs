@@ -290,7 +290,8 @@ public partial class MainWindow
         ApplySort();
         RightEmpty.Text = "Dieser Ordner ist leer";
     }
-    private void ClearSearch_Click(object sender, RoutedEventArgs e) => SearchInput.Clear();
+    private void ClearSearch_Click(object sender, RoutedEventArgs e) { SearchInput.Clear(); SearchInput.Focus(); }
+    private void SearchNow_Click(object sender, RoutedEventArgs e) { _ = RunRightSearchAsync(0); SearchInput.Focus(); }
     private void Search_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) { SearchInput.Clear(); e.Handled = true; }
