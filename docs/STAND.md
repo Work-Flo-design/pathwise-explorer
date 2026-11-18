@@ -870,3 +870,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Entpacktes Paket erfolgreich gestartet. GitHub-Uploadgröße und SHA-256 entsprechen dem lokalen ZIP; Repository vor Upload als privat geprüft und unverändert.
 - 136 Kern- und 379 Fenster-/Integrationsprüfungen (515). Native Tray-Registrierung, eigene GUID-Autostartregistrierung, fensterloser Testprozess, gemeinsame Suche/Indexneuaufbau und kontrolliertes Prozessende geprüft. Echten Autostart nicht geändert; laufende Nutzerinstanz 0.7.3 unberührt.
 - Vor Versionswechsel alte Instanz schließen; ab dieser Version vollständig über das Tray-Menü beenden. Bestehender Benutzerindex bleibt erhalten. Historische lokale ZIP 0.6.4 weiterhin unversioniert/unberührt.
+
+### Neue Vormerkungen nach 0.7.4 (18.11.2026)
+
+- Mehrfach-Eigenschaften künftig mit lesbarer Größe und zusätzlichem exaktem Byte-Wert.
+- Oberflächenweit Texte auf das absolute Minimum reduzieren; kurze positive Hinweise wie „Versteckte und Systemdateien inklusive.“ Nicht enthaltene Funktionen nicht erläutern. Ausführliche Erklärung bleibt unter Hilfe; vorläufige/unvollständige Ergebnisse weiterhin knapp kennzeichnen.
+- Nur dokumentiert, noch nicht umgesetzt. Version 0.7.4 unverändert.

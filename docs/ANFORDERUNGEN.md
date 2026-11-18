@@ -436,3 +436,10 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Hintergrundbetrieb standardmäßig an; Autostart als bewusste Option in Einstellungen standardmäßig aus. Für diese Funktion ist ausschließlich benutzerspezifischer Autostart freigegeben. Das hebt die Zurückstellung des Installers und seiner übrigen Integrationen nicht auf.
 - Wiederaufnahme/Abgleich bei Start, Verbindungs- und Überwachungsfehlern; keine Behauptung lückenloser Ereignisse. Nur angebundene Speicherorte, keine Cloud-Originaldownloads.
 - Keine zusätzliche Umsetzung von Windows-Search-Anbindung, Graph-Zugriff, Updates, Installer, eigenen Darstellungsprofilen oder integriertem Papierkorb.
+
+## Vorgemerkt für die nächste Änderung: Byte-Größe und knappe Oberfläche (18.11.2026)
+
+- Mehrfach-Eigenschaften: zusätzlich zur lesbaren Größe in KB/MB/GB/TB usw. die exakte Gesamtgröße in Byte anzeigen, ohne Rundung; gut lesbare Tausendertrennung gemäß Programmgebietsschema.
+- Oberflächentexte in allen Bereichen auf das notwendige Minimum kürzen. Beispiel im Eigenschaftenfenster: „Versteckte und Systemdateien inklusive.“
+- Nicht enthaltene bzw. nicht ausgeführte Funktionen dort nicht beschreiben. Ausführliche Anleitungen/Erklärungen ausschließlich unter Hilfe beibehalten bzw. dorthin verlagern. Erforderliche Hinweise auf vorläufige oder unvollständige Ergebnisse kurz und eindeutig erhalten.
+- Nutzer verlangt ausdrücklich nur Vormerkung für die nächste Änderung; jetzt keine Programmänderung, kein Build und kein Release.
