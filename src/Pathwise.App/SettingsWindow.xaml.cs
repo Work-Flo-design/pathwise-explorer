@@ -23,7 +23,7 @@ public partial class SettingsWindow : Window
         SystemFiles.IsChecked = system;
         TooltipDelaySlider.Value = tooltipDelayMilliseconds < 0 ? 500 : Math.Min(3000, tooltipDelayMilliseconds);
         TooltipOpacitySlider.Value = double.IsFinite(tooltipOpacity) && tooltipOpacity >= 0 && tooltipOpacity <= 1 ? tooltipOpacity : 0.75;
-        IndexLimitInput.Text = (indexLimitMb is >= 16 and <= 65536 ? indexLimitMb : 1024).ToString(CultureInfo.CurrentCulture);
+        IndexLimitInput.Text = ((indexLimitMb >= 16 ? indexLimitMb : 1024) / 1024d).ToString("0.####", CultureInfo.CurrentCulture);
         IndexPause.IsChecked = indexPaused;
         numbersReady = true;
         SyncNumericText();
@@ -51,8 +51,14 @@ public partial class SettingsWindow : Window
             if (delayValid) TooltipDelaySlider.Value = delay;
         }
         finally { syncingNumbers = false; }
-        bool cacheValid = TryNumber(IndexLimitInput, 65536, out int cacheLimit) && cacheLimit >= 16;
-        IndexInputError.Text = cacheValid ? "" : "Bitte eine ganze Zahl von 16 bis 65536 MB eingeben.";
+        bool cacheValid = TryCacheSize(out int cacheLimit);
+        if (cacheValid)
+        {
+            syncingIndex = true;
+            try { IndexSizeSlider.Value = Math.Clamp(Math.Round(cacheLimit / 512d) / 2, .5, 5); }
+            finally { syncingIndex = false; }
+        }
+        IndexInputError.Text = cacheValid ? "" : "Bitte eine gültige Größe in GB eingeben (mindestens 0,016 GB).";
         IndexInputError.Visibility = cacheValid ? Visibility.Collapsed : Visibility.Visible;
         bool valid = opacityValid && delayValid && cacheValid && !indexActionBusy;
         ApplyButton.IsEnabled = valid;
@@ -97,10 +103,27 @@ public partial class SettingsWindow : Window
         SyncNumericText();
     }
 
+
+    private bool syncingIndex;
+    private bool TryCacheSize(out int megabytes)
+    {
+        megabytes = 1024;
+        string text = IndexLimitInput.Text.Trim().Replace(',', '.');
+        if (!double.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out double gb)
+            || !double.IsFinite(gb) || gb * 1024 < 16 || gb * 1024 > int.MaxValue) return false;
+        megabytes = (int)Math.Round(gb * 1024, MidpointRounding.AwayFromZero);
+        return true;
+    }
+    private void IndexSize_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!numbersReady || syncingIndex) return;
+        IndexLimitInput.Text = IndexSizeSlider.Value.ToString("0.0", CultureInfo.CurrentCulture);
+    }
+
     private Func<IndexStatistics>? indexStatistics;
     private Func<bool, Task>? resetIndex;
     private readonly System.Windows.Threading.DispatcherTimer indexStatsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
-    internal int IndexLimitChoice => int.TryParse(IndexLimitInput.Text, out int value) && value is >= 16 and <= 65536 ? value : 1024;
+    internal int IndexLimitChoice => TryCacheSize(out int value) ? value : 1024;
     internal bool IndexPausedChoice => IndexPause.IsChecked == true;
     internal void ConfigureIndexUi(Func<IndexStatistics> statistics, Func<bool, Task> reset)
     {
@@ -114,7 +137,7 @@ public partial class SettingsWindow : Window
         if (indexStatistics == null) return;
         var value = await Task.Run(indexStatistics);
         if (!IsVisible) return;
-        IndexUsage.Text = $"Aktueller Cache: {StatusSummary.Size(value.Bytes)} · {value.Directories:N0} Ordner";
+        IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · {value.Directories:N0} Ordner";
         IndexState.Text = (value.Paused ? "Automatische Erfassung pausiert." : value.Working ? "Speicherorte werden im Hintergrund erfasst …" : "Index bereit; Änderungen werden nachgeführt.")
             + (value.Unavailable > 0 ? $" {value.Unavailable:N0} Bereiche nicht erreichbar oder geschützt." : "")
             + (value.Error == null ? "" : " " + value.Error);

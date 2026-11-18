@@ -366,3 +366,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Größenlimit als echte Verdrängungsgrenze für Indexdaten statt bloßer Warnschwelle: 1024 MB Standard, einstellbar 16..65536 MB. Häufig/kürzlich gesuchte Bereiche bevorzugen; nie gesuchte/alte Datensätze zuerst verwerfen. Verdrängte Bereiche bei Suche direkt nachlesen, kein automatischer endloser Neuaufbau.
 - Dritter Einstellungsreiter Suchindex: Verbrauch, Limit, Pause, Löschen und Neu aufbauen. Cachelöschung pausiert Erfassung, Originale bleiben unverändert. Indexierung nur im geöffneten Programm, gespeicherte Daten beim Neustart prüfen/weiterverwenden. Keine Inhalts-/Cloud-Originaldownloads.
 - Vollständige technische Gültigkeitsregeln, Leistungsgrenzen und Cachekosten in docs/SUCHE.md dokumentiert.
+
+## Freigegebene Anpassungen 0.7.1 (18.11.2026)
+
+- Große Suchergebnisse dürfen die Bedienung/Abbruchfunktion nicht blockieren. Trefferaufbereitung aus UI auslagern, überholte Aufträge/Rückmeldungen verwerfen. Suchneustartschleifen durch Dateisystemänderungen beseitigen; F5 für die bewusste Aktualisierung fertiger Ergebnisse.
+- Kopfzeilen: Suchfeld neben Titel an rechter Seite, Filter ganz rechts. Höhe an Titelzeile, Eingabetext Standardschrift. Mittel-/Rechts-Kopf gleich hoch, bisherige Bereichsmindestbreiten behalten. Bei Platzmangel zuerst Suchfeld bis zehn Zeichen Mindestbreite, danach Checkboxtext „Mit Dateien“, zuletzt Ordnername mit … kürzen.
+- Zusätzliche Freigabe: Cacheregler .5..5 GB in .5-GB-Stufen. Freies Zahlenfeld ebenfalls GB, unabhängig vom Reglerlimit, Standard 1 GB. Anzeige des Verbrauchs in GB. Bestehende gespeicherte Größen/Indexdaten erhalten.

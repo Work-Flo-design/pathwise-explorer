@@ -313,6 +313,21 @@ finally
     Directory.Delete(searchFixture, true);
 }
 
+
+var orderFixture = Enumerable.Range(0, 12000).Select(i => new BrowserEntry(
+    $"item-{i % 79:D3}.{(i % 2 == 0 ? "dll" : "txt")}", $@"C:\Synthetic\{i}", i % 13 == 0,
+    i % 5 == 0 ? null : i, i % 7 == 0 ? null : new DateTime(2025, 1, 1).AddDays(i % 30),
+    new DateTime(2024, 1, 1).AddDays(i % 11), IsParent: i == 0)).ToArray();
+foreach (var field in Enum.GetValues<SortField>())
+foreach (bool descending in new[] { false, true })
+    Check(SearchOrdering.Sort(orderFixture, field, descending, CancellationToken.None)
+        .SequenceEqual(InteractionRules.Sort(orderFixture, field, descending)),
+        $"Cancellable background sort preserves stable {field} ordering, descending={descending}");
+bool sortingCancelled = false;
+try { SearchOrdering.Sort(orderFixture, SortField.Name, false, new CancellationToken(true)); }
+catch (OperationCanceledException) { sortingCancelled = true; }
+Check(sortingCancelled, "Cancelled result ordering stops without producing a stale presentation");
+
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

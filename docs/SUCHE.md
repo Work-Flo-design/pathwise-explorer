@@ -1,4 +1,4 @@
-# Suche und Indexcache 0.7.0
+# Suche und Indexcache 0.7.1
 
 Stand: 18.11.2026.
 
@@ -20,7 +20,7 @@ Eigenständiger Namens-/Metadatenindex unter %LOCALAPPDATA%/PathwiseExplorer/Sea
 
 Persistente JSON-Verzeichnissätze mit atomarem Dateiaustausch und Manifest. Kein Paket-/Lizenzzuwachs. Ein eigener Index ermöglicht die vereinbarte Verdrängungsregel auch für angebundene Netzwerk-/Cloudpfade, unabhängig von der konfigurierten Abdeckung des Windows-Suchdiensts. Nur Windows/.NET-Schnittstellen verwenden.
 
-Der Reiter Suchindex zeigt Verbrauch und Limit, Standard 1024 MB (1024-basierte Einheiten), einstellbar 16..65536 MB. Limit berücksichtigt Datensatzdateien und reservierten Manifestbedarf; der angezeigte Verbrauch enthält das geschriebene Manifest. Dateisystem-Verwaltungs-/Blockbelegung und kurzfristige atomare Schreibdateien kommen technisch hinzu. Bei Speicherfehlern direkte Suche weiter ermöglichen und den Cachefehler anzeigen.
+Der Reiter Suchindex zeigt Verbrauch und Limit in GB (1024-basierte Einheiten), Standard 1 GB. Regler 0,5..5 GB in halben GB-Schritten; freie Zahleneingabe unabhängig vom Reglerlimit, Punkt/Komma möglich. Bestehende ganze MB intern zur Kompatibilität erhalten; technischer Bereich 16 MB bis Int32.MaxValue MB. Limit berücksichtigt Datensatzdateien und reservierten Manifestbedarf; der angezeigte Verbrauch enthält das geschriebene Manifest. Dateisystem-Verwaltungs-/Blockbelegung und kurzfristige atomare Schreibdateien kommen technisch hinzu. Bei Speicherfehlern direkte Suche weiter ermöglichen und den Cachefehler anzeigen.
 
 Bei Platzbedarf zuerst nie gesuchte Datensätze, dort ältere zuerst, entfernen. Für verwendete Datensätze kombinierten Häufigkeits-/Aktualitätswert verwenden: log2(Zugriffe+1) minus Alter in Tagen / 7. Verdrängung gilt auch für den RAM-Cache. Ein Satz oberhalb des verfügbaren Budgets wird direkt durchsucht und nicht dauerhaft gespeichert. Zusätzlicher RAM-Cache höchstens 128 Verzeichnissätze und geschätzte 32 MiB Eintragsdaten.
 
@@ -34,7 +34,7 @@ Beim normalen Start bekannte angebundene Pfade aus Navigation/Schnellzugriff/Lau
 
 Ein gedrosselter Hintergrunddurchlauf; maximal zwei Vordergrundsuchaufträge. Dateisystembeobachter für überlappende Wurzeln zusammenfassen und außerhalb der UI einrichten. Änderungsereignisse pro Elternordner bündeln, auch während Pause. Umbenannte/gelöschte Verzeichnisse und Beobachterfehler invalidieren die betroffenen Bereiche.
 
-Cache nach Programmneustart vor seiner Live-Prüfung für frühe Treffer verwenden, danach direkt überprüfen. Validierte Datensätze spätestens nach zwei Minuten erneut prüfen; zusätzlich gespeicherte Bereiche etwa alle fünf Minuten im Hintergrund abgleichen. Bei einer vollständigen Suchabfrage unbekannte Bereiche direkt lesen. F5 invalidiert den Suchbereich. Nicht mehr gespeicherte Bereiche nicht ständig über einen automatischen Vollscan neu aufbauen.
+Cache nach Programmneustart vor seiner Live-Prüfung für frühe Treffer verwenden, danach direkt überprüfen. Validierte, verlässlich überwachte Datensätze bis zur gemeldeten Änderung verwenden. Für nicht überwachte bzw. ausgefallene Quellen nach zwei Minuten erneut prüfen und gespeicherte Bereiche etwa alle fünf Minuten im Hintergrund abgleichen. Fertige Suchergebnisse bei Dateiänderungen mit F5-Hinweis markieren, statt die gesamte Suche automatisch neu zu starten. Bei einer vollständigen Suchabfrage unbekannte Bereiche direkt lesen. F5 invalidiert den Suchbereich. Nicht mehr gespeicherte Bereiche nicht ständig über einen automatischen Vollscan neu aufbauen.
 
 Die automatische Erfassung läuft nur bei geöffnetem Programm. Pause stoppt die automatische Erfassung, eine ausdrücklich gestartete Suche darf weiter lesen/speichern. Cache löschen wirkt sofort, pausiert automatische Erfassung und verändert keine Originale; die nächste Suchanfrage darf benötigte Daten erneut speichern. Neu aufbauen leert den Index und startet die bekannten Quellen erneut.
 
@@ -45,3 +45,11 @@ Junctions und symbolische Verzeichnislinks nicht verfolgen. Erkannte Cloud-Verze
 Eigene synthetische Dateien/Ordner, keine Nutzerbestände verändert. Prüfen: Wort-/Mustersuche, Hidden-/Systemregeln, rekursive Vollständigkeit, Absage alter Suchanfragen, Neustart, Offline-Treffer, geänderte/gelöschte Dateien, automatische Beobachtung, Größenlimit, Nutzungsvorrang und Vermeiden von Verdrängungs-Neuaufbauschleifen.
 
 Größerer lokaler Test: 2002 künstliche Dateien, absichtlich 64 KiB Cache; vollständige Suche trotz Verdrängung ca. 164–178 ms. Fünf warme Suchläufe mit ausreichendem Cache zusammen ca. 34–39 ms. Einzelne Entwicklungsrechner-Läufe, ohne statistische Aussage oder Zusage für echte Netzwerk-/Cloud-Latenzen.
+
+## Anpassung 0.7.1 (18.11.2026)
+
+- Breite Suche nach .dll blockierte durch wiederholte UI-Sortierung/Listenaufbau und ereignisgesteuerte Suchneustarts. Trefferaufbereitung nun im Hintergrund, kooperativ abbrechbar und Eingaben gegenüber Rückmeldungen priorisiert. Keine erneute Gesamtanzeige bei bloßen Fortschrittsänderungen.
+- Fertige Ergebnisse bleiben bei Dateiänderungen stabil; Status fordert F5 zum Aktualisieren an. Automatische Indexnachführung bleibt bestehen. Nicht überwachte oder ausgefallene Quellen weiterhin verifizieren; gesund überwachte Bereiche nicht zyklisch vollständig erneut lesen.
+- Fortschritt unten im vorhandenen Statusbereich; Kopfzeilen beider Dateibereiche bleiben gleich hoch. Reihenfolge bei Platzmangel: Suchfeld 12 → 10 Zeichen, Filtertext kürzen, erst dann Ordnertitel.
+- Cachelimit/-verbrauch in GB. Regler 0,5–5 GB, halbe GB-Schritte. Zahlenfeld unabhängig und auch oberhalb von 5 GB nutzbar. Speicherung in MB kompatibel beibehalten; bestehender Index kann weiterverwendet werden.
+- Manifest schreiben außerhalb der zentralen Suchsperre, etwa alle 30 Sekunden/bei Abschluss der Anwendung. Temporäre native Speicherzugriffe können nach einem UI-Abbruch noch bis zu ihrer Rückkehr auslaufen; alte Treffer werden nicht mehr angewendet.

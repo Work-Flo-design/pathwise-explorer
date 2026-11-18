@@ -22,6 +22,9 @@ public sealed class SearchIndex : IDisposable
     private BoundedCache<string, IndexedDirectory> memory = NewMemory();
     private readonly ConcurrentDictionary<string, byte> changes = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<FileSystemWatcher> watchers = [];
+    private readonly HashSet<string> monitoredRoots = new(StringComparer.OrdinalIgnoreCase);
+    private bool IsFresh(string path, DateTime scannedUtc) => scannedUtc >= DateTime.UtcNow.AddMinutes(-2)
+        || monitoredRoots.Any(root => InteractionRules.IsInsideOrSame(path, root));
     private readonly CancellationTokenSource lifetime = new();
     private readonly SemaphoreSlim searchSlots = new(2);
     private readonly Timer flushTimer;
@@ -64,7 +67,7 @@ public sealed class SearchIndex : IDisposable
                 && !knownFiles.Contains(file))
                 try { File.Delete(file); } catch (Exception ex) when (StorageError(ex)) { }
         }
-        flushTimer = new(_ => Flush(), null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        flushTimer = new(_ => Flush(), null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
     }
     private static BoundedCache<string, IndexedDirectory> NewMemory() => new(128, 32 * 1024 * 1024, StringComparer.OrdinalIgnoreCase);
     private string DataPath(string path) => Path.Combine(cachePath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(path).ToUpperInvariant()))) + ".json");
@@ -95,20 +98,28 @@ public sealed class SearchIndex : IDisposable
         }
 
     }
+    private readonly object flushGate = new();
     public void Flush()
     {
-        lock (gate)
+        lock (flushGate)
         {
-            if (!dirty || disposed) return;
+            IndexRecord[] snapshot;
+            lock (gate)
+            {
+                if (!dirty || disposed) return;
+                snapshot = records.Values.ToArray();
+                dirty = false;
+            }
             string temporary = Path.Combine(cachePath, "manifest.part");
             try
             {
-                using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, records.Values.ToArray());
+                using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, snapshot);
                 File.Move(temporary, Path.Combine(cachePath, "manifest.json"), true);
-                manifestBytes = new FileInfo(Path.Combine(cachePath, "manifest.json")).Length;
-                dirty = false;
+                long size = new FileInfo(Path.Combine(cachePath, "manifest.json")).Length;
+                lock (gate) manifestBytes = size;
             }
-            catch (Exception ex) when (StorageError(ex)) { error = "Indexübersicht konnte nicht gespeichert werden."; }
+            catch (Exception ex) when (StorageError(ex))
+            { lock (gate) { dirty = true; error = "Indexübersicht konnte nicht gespeichert werden."; } }
         }
     }
     private IndexedDirectory? Cached(string path, bool searched)
@@ -137,6 +148,9 @@ public sealed class SearchIndex : IDisposable
         {
             using (var stream = File.Create(temporary)) JsonSerializer.Serialize(stream, value);
             long size = new FileInfo(temporary).Length;
+            var metadata = new IndexRecord(value.Path, size, value.ScannedUtc, DateTime.MinValue, 0,
+                value.Entries.Where(e => e.Traverse).ToArray(), NameQuery.SummarizeNames(value.Entries.Select(e => e.Entry.Name)), value.Skipped);
+            long reserve = Reserve(metadata);
             lock (gate)
             {
                 if (disposed || Revision(value.Path) != expectedGeneration) return;
@@ -144,12 +158,12 @@ public sealed class SearchIndex : IDisposable
                 records.TryGetValue(value.Path, out var previous);
                 if (previous != null && previous.ScannedUtc > value.ScannedUtc) return;
                 File.Move(temporary, DataPath(value.Path), true);
-                records[value.Path] = new(value.Path, size, value.ScannedUtc,
-                    searched ? DateTime.UtcNow : previous?.LastSearchUtc ?? DateTime.MinValue,
-                    (previous?.Searches ?? 0) + (searched ? 1 : 0),
-                    value.Entries.Where(e => e.Traverse).ToArray(), NameQuery.SummarizeNames(value.Entries.Select(e => e.Entry.Name)), value.Skipped);
+                records[value.Path] = metadata with
+                {
+                    LastSearchUtc = searched ? DateTime.UtcNow : previous?.LastSearchUtc ?? DateTime.MinValue,
+                    Searches = (previous?.Searches ?? 0) + (searched ? 1 : 0)
+                };
                 bytes += size - (previous?.Bytes ?? 0);
-                long reserve = Reserve(records[value.Path]);
                 manifestReserve += reserve - reserves.GetValueOrDefault(value.Path);
                 reserves[value.Path] = reserve;
                 validated.Add(value.Path);
@@ -203,16 +217,40 @@ public sealed class SearchIndex : IDisposable
         var matches = new Dictionary<string, BrowserEntry[]>(StringComparer.OrdinalIgnoreCase);
         int scanned = 0, missing = 0;
         var timer = Stopwatch.StartNew();
+        long matchVersion = 0, publishedVersion = -1;
+        BrowserEntry[] published = [];
         void Emit(bool finished, bool verifying)
         {
             token.ThrowIfCancellationRequested();
-            publish(new(matches.Values.SelectMany(e => e).ToArray(), scanned, missing, finished, verifying));
+            if (publishedVersion != matchVersion)
+            {
+                var items = new List<BrowserEntry>();
+                foreach (var group in matches.Values) { token.ThrowIfCancellationRequested(); items.AddRange(group); }
+                published = items.ToArray();
+                publishedVersion = matchVersion;
+            }
+            publish(new(published, scanned, missing, finished, verifying));
             timer.Restart();
         }
         void Collect(IndexedDirectory value, bool offline)
         {
-            matches[value.Path] = value.Entries.Where(e => FileVisibility.Includes(e.Attributes, hidden, system) && query.Matches(e.Entry.Name))
-                .Select(e => e.Entry with { IsOffline = offline }).ToArray();
+            var found = new List<BrowserEntry>();
+            foreach (var item in value.Entries)
+            {
+                token.ThrowIfCancellationRequested();
+                if (FileVisibility.Includes(item.Attributes, hidden, system) && query.Matches(item.Entry.Name))
+                    found.Add(item.Entry with { IsOffline = offline });
+            }
+            var next = found.ToArray();
+            if (next.Length == 0)
+            {
+                if (matches.Remove(value.Path)) matchVersion++;
+            }
+            else if (!matches.TryGetValue(value.Path, out var previous) || !previous.SequenceEqual(next))
+            {
+                matches[value.Path] = next;
+                matchVersion++;
+            }
         }
         while (pending.Count > 0)
         {
@@ -223,28 +261,29 @@ public sealed class SearchIndex : IDisposable
             lock (gate)
             {
                 hint = validated.Contains(path) ? records.GetValueOrDefault(path) : null;
+                if (hint != null && !IsFresh(path, hint.ScannedUtc)) hint = null;
                 if (hint != null)
                 {
                     records[path] = hint with { LastSearchUtc = DateTime.UtcNow, Searches = hint.Searches + 1 };
                     dirty = true;
                 }
             }
-            if (hint?.Children != null && hint.ScannedUtc >= DateTime.UtcNow.AddMinutes(-2)
+            if (hint?.Children != null
                 && hint.Children.All(e => InteractionRules.SamePath(Path.GetDirectoryName(e.Entry.FullPath), path)) && !query.CouldMatch(hint.Names))
             {
                 scanned++; missing += hint.Skipped;
                 foreach (var child in hint.Children)
                     if (FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
-                if (timer.ElapsedMilliseconds >= 150) Emit(false, false);
+                if (timer.ElapsedMilliseconds >= 500) Emit(false, false);
                 continue;
             }
             var snapshot = Cached(path, true);
             bool fresh; long revision;
-            lock (gate) { fresh = snapshot != null && validated.Contains(path) && snapshot.ScannedUtc >= DateTime.UtcNow.AddMinutes(-2); revision = Revision(path); }
+            lock (gate) { fresh = snapshot != null && validated.Contains(path) && IsFresh(path, snapshot.ScannedUtc); revision = Revision(path); }
             if (snapshot != null && !fresh)
             {
                 Collect(snapshot, true);
-                if (scanned == 0 || timer.ElapsedMilliseconds >= 150) Emit(false, true);
+                if (scanned == 0 || timer.ElapsedMilliseconds >= 500) Emit(false, true);
             }
             bool offline = false;
             if (!fresh)
@@ -260,7 +299,7 @@ public sealed class SearchIndex : IDisposable
                 foreach (var child in snapshot.Entries)
                     if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
             }
-            if (timer.ElapsedMilliseconds >= 150) Emit(false, false);
+            if (timer.ElapsedMilliseconds >= 500) Emit(false, false);
         }
         Emit(true, false);
     }
@@ -321,7 +360,7 @@ public sealed class SearchIndex : IDisposable
                     if (reconcile.Elapsed > TimeSpan.FromMinutes(5))
                     {
                         lock (gate) foreach (var record in records.Values)
-                            if (queuedChanges.Add(record.Path)) queue.Enqueue((record.Path, true), 30);
+                            if (!monitoredRoots.Any(root => InteractionRules.IsInsideOrSame(record.Path, root)) && queuedChanges.Add(record.Path)) queue.Enqueue((record.Path, true), 30);
                         reconcile.Restart();
                     }
                     if (!queue.TryDequeue(out var item, out int priority))
@@ -358,7 +397,7 @@ public sealed class SearchIndex : IDisposable
             if (lifetime.IsCancellationRequested) return;
             try
             {
-                var watcher = new FileSystemWatcher(root.Path) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size };
+                var watcher = new FileSystemWatcher(root.Path) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.Attributes | NotifyFilters.CreationTime };
                 void ChangedPath(string path)
                 {
                     if (!InteractionRules.IsInsideOrSame(path, cachePath) && Path.GetDirectoryName(path) is { } parent) Invalidate(parent);
@@ -376,6 +415,7 @@ public sealed class SearchIndex : IDisposable
                 watcher.Renamed += (_, e) => { RemovedPath(e.OldFullPath); ChangedPath(e.FullPath); };
                 watcher.Error += (_, _) =>
                 {
+                    lock (gate) monitoredRoots.Remove(root.Path);
                     InvalidateScope(root.Path);
                     changes.TryAdd(root.Path, 0); Changed?.Invoke(root.Path);
                 };
@@ -383,7 +423,7 @@ public sealed class SearchIndex : IDisposable
                 lock (gate)
                 {
                     if (disposed || lifetime.IsCancellationRequested) watcher.Dispose();
-                    else watchers.Add(watcher);
+                    else { watchers.Add(watcher); monitoredRoots.Add(root.Path); }
                 }
             }
             catch (Exception ex) when (StorageError(ex) || ex is ArgumentException) { lock (gate) error = "Einige Quellen werden bei der Suche direkt aktualisiert."; }

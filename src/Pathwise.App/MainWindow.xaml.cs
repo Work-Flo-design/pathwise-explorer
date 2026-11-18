@@ -464,6 +464,7 @@ public partial class MainWindow : Window
         if (fileOperationBusy) { e.Cancel = true; Status.Text = "Bitte die laufende Dateiaktion abschliessen oder im Windows-Dialog abbrechen."; return; }
         closing = true;
         CancelRightSearch();
+        searchNoticeTimer.Stop();
         searchIndex?.Dispose();
         middleFilterCancellation?.Cancel(); rightFilterCancellation?.Cancel();
         CancelFolderHover();
@@ -498,6 +499,13 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--headers-only"))
+            {
+                CheckHeaderLayout(Assert);
+                await RenderCompactHeadersAsync();
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--search-only"))
             {
                 await RunSearchChecksAsync(fixture, Assert);

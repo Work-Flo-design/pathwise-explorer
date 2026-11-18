@@ -60,8 +60,14 @@
       <TextBlock Text="Namen und Metadaten angebundener Speicherorte werden lokal gespeichert. Keine Dokumentinhalte, keine Suche nach zusätzlichen Netzwerkfreigaben." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <TextBlock x:Name="IndexUsage" Text="Aktueller Cache: noch nicht ermittelt" Margin="0,16,0,8" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <TextBlock x:Name="IndexState" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
-      <TextBlock Text="Maximale Cachegröße in MB (16–65536)" Margin="0,18,0,5"/>
-      <TextBox x:Name="IndexLimitInput" Text="1024" Width="130" HorizontalAlignment="Left" TextChanged="TooltipNumbers_Changed" AutomationProperties.Name="Suchindex Cachelimit in Megabyte"/>
+      <TextBlock Text="Maximale Cachegröße" Margin="0,18,0,5"/>
+      <Slider x:Name="IndexSizeSlider" Minimum="0.5" Maximum="5" Value="1" SmallChange="0.5" LargeChange="0.5" TickFrequency="0.5" IsSnapToTickEnabled="True" ValueChanged="IndexSize_Changed" AutomationProperties.Name="Cachegröße von 0,5 bis 5 GB"/>
+      <TextBlock Text="0,5 bis 5 GB in halben GB-Schritten" Margin="0,5,0,10" Foreground="{DynamicResource MutedBrush}"/>
+      <StackPanel Orientation="Horizontal">
+       <TextBox x:Name="IndexLimitInput" Text="1" Width="130" TextChanged="TooltipNumbers_Changed" AutomationProperties.Name="Suchindex Cachelimit in GB"/>
+       <TextBlock Text="GB" Margin="8,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+      <TextBlock Text="Im Zahlenfeld sind auch andere Größen und Werte über 5 GB möglich." TextWrapping="Wrap" Margin="0,7,0,0" Foreground="{DynamicResource MutedBrush}"/>
       <TextBlock x:Name="IndexInputError" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,7,0,0"/>
       <CheckBox x:Name="IndexPause" Content="Automatische Indexierung pausieren" Margin="0,16,0,0" Foreground="{DynamicResource TextBrush}"/>
       <TextBlock Text="Häufig und kürzlich durchsuchte Orte bleiben bevorzugt gespeichert. Verdrängte Bereiche werden bei einer Suche direkt gelesen. Die erste Suche kann deshalb länger dauern. Die Erfassung läuft nur bei geöffnetem Programm." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,0"/>

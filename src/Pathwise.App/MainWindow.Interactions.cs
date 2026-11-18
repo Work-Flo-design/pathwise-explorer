@@ -62,8 +62,11 @@ public partial class MainWindow
     private object? summarySource;
     private EntryTotals visibleTotals, selectedTotals;
 
-    private void ApplySort()
+    private void ApplySort(EntryTotals? preparedTotals = null)
     {
+        if (SearchActive && !applyingSearchPresentation
+            && (!ReferenceEquals(sortedSnapshot, rightEntries) || cachedSortField != sortField || cachedSortDescending != sortDescending))
+        { _ = ResortSearchAsync(); return; }
         EnsureRightFilter();
         if (!ReferenceEquals(sortedSnapshot, rightEntries) || cachedSortField != sortField || cachedSortDescending != sortDescending)
         {
@@ -81,9 +84,9 @@ public partial class MainWindow
             try
             {
                 Contents.ItemsSource = next;
-                if (selected.Count > 0)
-                    foreach (var entry in next)
-                        if (selected.Contains(entry.FullPath)) Contents.SelectedItems.Add(entry);
+                if (preparedTotals.HasValue && rightEmptyPaths.Count == 0)
+                { summarySource = next; visibleTotals = preparedTotals.Value; }
+                if (selected.Count > 0) Contents.RestoreSelection(next.Where(e => selected.Contains(e.FullPath)));
             }
             finally { suppressSummary = false; }
         }

@@ -50,7 +50,7 @@ public partial class MainWindow
         }
         tooltipOpacity = double.IsFinite(value.TooltipOpacity) && value.TooltipOpacity >= 0 && value.TooltipOpacity <= 1 ? value.TooltipOpacity : 0.75;
         SetTooltipDelay(value.TooltipDelayMilliseconds);
-        indexLimitMb = value.IndexLimitMb is >= 16 and <= 65536 ? value.IndexLimitMb : 1024;
+        indexLimitMb = value.IndexLimitMb >= 16 ? value.IndexLimitMb : 1024;
         indexPaused = value.IndexPaused;
         sourceOrder = value.SourceOrder ?? [];
         theme = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" }.Contains(value.Theme) ? value.Theme : "System übernehmen";

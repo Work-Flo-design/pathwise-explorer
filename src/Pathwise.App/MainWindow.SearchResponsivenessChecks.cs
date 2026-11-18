@@ -1,0 +1,134 @@
+using System.Diagnostics;
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Pathwise.Core;
+
+namespace Pathwise.App;
+
+public partial class MainWindow
+{
+    private async Task RunSearchResponsivenessChecksAsync(string root, Action<bool, string> check)
+    {
+        var rows = Enumerable.Range(0, 150000).Select(i =>
+            new BrowserEntry($"module-{150000 - i:D7}.dll", Path.Combine(root, $"module-{i:D7}.dll"), false, i, null)).ToArray();
+        var timer = Stopwatch.StartNew();
+        double previous = 0, maximum = 0;
+        int ticks = 0;
+        var heartbeat = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(10) };
+        heartbeat.Tick += (_, _) =>
+        {
+            double now = timer.Elapsed.TotalMilliseconds;
+            if (previous > 0) maximum = Math.Max(maximum, now - previous);
+            previous = now; ticks++;
+        };
+        searchTestSource = (_, _, _, _, publish, token) => Task.Run(() =>
+        {
+            for (int i = 0; i < 12; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                publish(new(rows, i + 1, 0, false, false));
+                Thread.Sleep(30);
+            }
+            token.WaitHandle.WaitOne();
+            token.ThrowIfCancellationRequested();
+        }, token);
+        heartbeat.Start();
+        Task? running = null;
+        try
+        {
+            SearchInput.Text = ".dll";
+            running = RunRightSearchAsync(0);
+            var deadline = DateTime.UtcNow.AddSeconds(20);
+            while (Contents.Items.Count != rows.Length && DateTime.UtcNow < deadline) await Task.Delay(20);
+            check(Contents.Items.Count == rows.Length && ticks >= 3,
+                "150000 DLL hits are prepared while the input dispatcher continues processing");
+            var cancel = Stopwatch.StartNew();
+            SearchInput.Clear();
+            await running.WaitAsync(TimeSpan.FromSeconds(5));
+            cancel.Stop();
+            await Task.Delay(120);
+            check(!searchRunning && SearchStatus.Visibility == Visibility.Collapsed && Contents.Items.Count == 2,
+                "Escape/clear cancels an active broad search and restores the normal folder immediately");
+            check(cancel.ElapsedMilliseconds < 500 && maximum < 500,
+                "Large-result search keeps input gaps and cancellation below 500 ms in the synthetic responsiveness check");
+            File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "search-responsiveness.txt"),
+                [$"150000 hits: maximum input gap {maximum:F2} ms; clear and cancel {cancel.Elapsed.TotalMilliseconds:F2} ms; ticks {ticks}."]);
+        }
+        finally
+        {
+            SearchInput.Clear();
+            searchTestSource = null;
+            heartbeat.Stop();
+            if (running != null) await running;
+        }
+    }
+
+    private void CheckHeaderLayout(Action<bool, string> check)
+    {
+        var title = new TextBlock { Text = "An example folder name", FontSize = 18, TextTrimming = TextTrimming.CharacterEllipsis };
+        var input = new TextBox { FontSize = SystemFonts.MessageFontSize, Padding = new Thickness(4, 0, 4, 0), BorderThickness = new Thickness(0) };
+        var grid = new Grid(); grid.Children.Add(input);
+        var border = new Border { Child = grid, BorderThickness = new Thickness(1) };
+        var filter = new CheckBox { Content = "Nur Ordner mit Dateien", FontSize = 12, MinHeight = 0, Padding = new Thickness(0) };
+        var header = new PaneHeaderPanel();
+        header.Children.Add(title); header.Children.Add(border); header.Children.Add(filter);
+        void Layout(double width)
+        {
+            header.Measure(new Size(width, 100));
+            header.Arrange(new Rect(0, 0, width, header.DesiredSize.Height));
+        }
+        Layout(900);
+        double natural = title.DesiredSize.Width, full = header.FullFilterWidth;
+        double width = natural + header.MinimumSearchWidth + full + 17;
+        Layout(width);
+        check(Equals(filter.Content, "Nur Ordner mit Dateien") && border.RenderSize.Width >= header.MinimumSearchWidth,
+            "Header first shrinks search to ten characters before shortening the filter caption");
+        Layout(width - 2);
+        check(Equals(filter.Content, "Mit Dateien") && title.RenderSize.Width >= natural - 1,
+            "Header then shortens the filter caption before trimming the folder title");
+        Layout(286);
+        check(border.RenderSize.Width >= header.MinimumSearchWidth && title.RenderSize.Width < natural
+            && border.TranslatePoint(new Point(), header).X >= title.RenderSize.Width,
+            "At the existing minimum pane width the title trims last and controls stay separate");
+        check(Math.Abs(MiddleHeading.ActualHeight - RightHeading.ActualHeight) < 1,
+            "Middle and right headers stay equally high without separate search or filter rows");
+    }
+    private async Task RenderCompactHeadersAsync()
+    {
+        var width = RightWidth.Width;
+        string text = SearchInput.Text;
+        bool wasReady = ready;
+        try
+        {
+            ready = false;
+            SearchInput.Text = ".dll";
+            RightWidth.Width = new GridLength(320);
+            UpdateLayout();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            double left = MiddleHeading.ActualWidth, right = RightHeading.ActualWidth;
+            double height = Math.Max(MiddleHeading.ActualHeight, RightHeading.ActualHeight);
+            var drawing = new System.Windows.Media.DrawingVisual();
+            using (var dc = drawing.RenderOpen())
+            {
+                dc.DrawRectangle((System.Windows.Media.Brush)Application.Current.Resources["SurfaceBrush"], null, new Rect(0, 0, left + right + 16, height));
+                dc.DrawRectangle(new System.Windows.Media.VisualBrush(MiddleHeading), null, new Rect(0, 0, left, MiddleHeading.ActualHeight));
+                dc.DrawRectangle(new System.Windows.Media.VisualBrush(RightHeading), null, new Rect(left + 16, 0, right, RightHeading.ActualHeight));
+            }
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(left + right + 16),
+                (int)Math.Ceiling(height), 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+            bitmap.Render(drawing);
+            var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+            encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+            using var output = File.Create(Path.Combine(AppContext.BaseDirectory, "compact-headers-check.png"));
+            encoder.Save(output);
+        }
+        finally
+        {
+            SearchInput.Text = text; ready = wasReady;
+            RightWidth.Width = width; UpdateLayout();
+        }
+    }
+
+}

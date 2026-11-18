@@ -1,4 +1,30 @@
-# Aktueller Stand 0.7.0 – Rechte Namenssuche und begrenzter Indexcache (18.11.2026)
+# Aktueller Stand 0.7.1 – Abbrechbare Suche, kompakte Köpfe und GB-Regler (18.11.2026)
+
+Freigabe: Suche beschleunigen/bedienbar abbrechen, Kopfzeilen gemäß Zeichnung, Suchfeld mindestens zehn Zeichen, zuerst Feld verkleinern, danach Filterlabel, zuletzt Titel. Während Arbeit zusätzlich freigegeben: Cacheregler bis 5 GB in halben GB-Stufen, freie Zahleneingabe in GB auch darüber.
+
+## Umsetzung
+
+- SearchOrdering: eigene stabile Merge-Sortierung mit Tokenprüfung beim Schlüsselaufbau, jeder 256. Mergeoperation und Ausgabe. Bisherige Regeln für alle fünf Felder/Richtungen, Eltern/Ordner und Namensgleichstände erhalten.
+- Präsentationsschleife bereitet Treffer und Summen im Hintergrund vor, übergibt nur die neueste wartende Rückmeldung mit DispatcherPriority.Background und prüft Suchversion/Ort/Sortierung erneut. Änderung des Sortierfelds in der Suche ebenfalls asynchron.
+- Bestehende Trefferarrays bei reinen Fortschrittsänderungen wiederverwenden. Core sammelt keine leeren Treffermengen je Verzeichnis, erstellt Gesamtsnapshots nur bei geänderten Treffern, meldet etwa alle 500 ms. Prüfung jedes Dateitreffers ist abbrechbar.
+- ResultListView stellt Mehrfachauswahl als eine Auswahländerung wieder her statt pro Element mit voller Statusaktualisierung. Normale Sortierung weiterhin kompatibel.
+- Änderungsbenachrichtigungen ohne UI-Post pro Dateisystemereignis zusammenfassen. Keine automatische Vollsuche nach jeder Änderung an C:; fertige Ansicht bleibt stabil, F5-Hinweis im Status. Index selbst wird weiterhin automatisch aktualisiert.
+- Gesund überwachte Quellen bleiben bis zu einer gemeldeten Änderung validiert. Keine vollständigen 2-/5-Minuten-Wiederholungen für solche Quellen. Bei fehlender/ausgefallener Überwachung weiterhin Zeitvalidierung und periodischer Abgleich gespeicherter Bereiche. Attribute/Erstellungszeit zusätzlich beobachten.
+- Manifest-Snapshot unter kurzer Sperre kopieren, Schreiben außerhalb der Suchsperre, gesonderte Flush-Sperre und 30-s-Intervall. Namenssignatur und Metadatenreserve außerhalb der Kern-Sperre berechnen. Indexformat unverändert.
+- PaneHeaderPanel misst anhand der Standardschrift zwölf bzw. zehn Zeichen. Reihenfolge Suchfeld → Filterlabel → Titel eingehalten. Suche auf Höhe der Titelzeile, Standardschrift im Eingabefeld, Filter rechts. Fortschritt im vorhandenen unteren Statusbereich, Filterdetails im Tooltip. Linke/Mitte/Rechts-Mindestbreiten unverändert.
+- GB-Regler .5..5, Schritte .5; Textfeld unabhängig davon, Punkt/Komma akzeptieren, auch über 5/64 GB. Gespeichert weiterhin ganze MB zur Kompatibilität (technisch 16 MB Mindestwert und positiver Int32-Bereich). Standard 1024 MB. Anzeige Verbrauch in GB.
+
+## Validierung
+
+Release-Build ohne Warnungen/Fehler. 117 Kernprüfungen, 337 vollständige Fenster-/Integrationsprüfungen. Anschließend reine Abstandskorrektur und gezielte Header-/Suchprüfungen erfolgreich wiederholt (6 bzw. 26 Prüfungen, in den 454 unterschiedlichen Prüfungen enthalten).
+
+150000 synthetische DLL-Ergebnisse mit wiederholten Zwischenständen und gehaltenem Suchauftrag: Eingabe-Dispatcher läuft weiter; Escape/Leeren verwirft den Auftrag und alte Rückmeldungen und stellt normale Liste wieder her. Gemessene Abbruchzeit über die Läufe ca. 17–53 ms, längster Input-Abstand ca. 74–312 ms. Hardware-/Lastabhängig, kein Beleg für Laufzeit kompletter realer Laufwerkssuchen.
+
+Sortiervergleich: alle Felder/Richtungen mit 12000 synthetischen Einträgen, Nullwerten und Gleichständen entsprechen bestehender stabiler Reihenfolge. Früher Abbruch gibt kein altes Präsentationsergebnis aus. Kopfzeilen bei Mindestbreite und GB-Einstellungen als eigene WPF-Bilder gerendert/visuell geprüft. Eigene Testdaten, laufende Benutzerinstanz weder beendet noch verändert.
+
+---
+
+# Vorheriger Stand 0.7.0 – Rechte Namenssuche und begrenzter Indexcache (18.11.2026)
 
 Nutzer hat Suchfunktion, automatische Erfassung nur angebundener Speicher und einen anpassbaren nutzungspriorisierten Cache zur Umsetzung freigegeben. Keine Netzwerk-/Freigabensuche, keine Inhaltssuche. Alle besprochenen Details in docs/SUCHE.md.
 

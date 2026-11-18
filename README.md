@@ -1,3 +1,19 @@
+# PathWise Explorer – Stand 0.7.1
+
+- **Große Suchergebnisse bleiben bedienbar:** abbrechbare Sortierung und Summenberechnung im Hintergrund, gebündelte Rückmeldungen mit niedriger UI-Priorität, keine erneuten Listenaufbauten bei unveränderten Treffern. Escape oder × bricht ab und stellt den normalen Ordner wieder her.
+- Keine endlosen Suchneustarts durch Dateisystemaktivität. Indexdaten werden weiter nachgeführt; Änderungen an bereits angezeigten Ergebnissen werden mit **„Inhalt geändert – F5 aktualisiert“** kenntlich gemacht.
+- **Kompakte Kopfzeilen:** Titel links, Suchfeld und Ordnerfilter rechts in derselben Zeile. Suchfeld zunächst von zwölf auf mindestens zehn Zeichen verkleinern, dann Filterbeschriftung zu „Mit Dateien“, zuletzt Titel mit … kürzen. Bisherige Bereichsmindestbreiten erhalten.
+- **Cache in GB:** Regler **0,5–5 GB in 0,5-GB-Schritten**, Zahlenfeld unabhängig davon auch für größere und andere Werte. Verbrauch ebenfalls in GB anzeigen. Standard bleibt 1 GB; vorhandene MB-Einstellungen und Indexdaten bleiben erhalten.
+- Verlässliche Änderungsüberwachung verwenden, statt unveränderte überwachte Quellen alle paar Minuten erneut komplett zu lesen. Manifest außerhalb der Suchsperre schreiben.
+
+117 Kern- und 337 Fenster-/Integrationsprüfungen bestanden (454 insgesamt). Nach der abschließenden Abstandskorrektur gezielte Such-/Layoutprüfungen erneut erfolgreich. Mit 150000 künstlichen DLL-Treffern Eingabe und Abbruch geprüft; im letzten gezielten Lauf maximal 74 ms Eingabepause, Abbruch/Ansichtsrückkehr rund 17 ms. Entwicklungsrechnerwerte, keine universelle Geschwindigkeitszusage.
+
+Zum Versionswechsel die alte Anwendung schließen und die neue EXE starten. Kein Cache-Neuaufbau erforderlich. Erste Erfassung und Zugriffe auf langsame Speicher können weiterhin dauern; die Oberflächenbedienung wartet auf diese Arbeit nicht synchron.
+
+C#, WPF und .NET 10 beibehalten. Keine neue Fremdbibliothek. Updateprüfung/Installer weiterhin zurückgestellt, Repository privat. Erstellt mit **OpenAI Codex (GPT-6)**.
+
+---
+
 # PathWise Explorer – Stand 0.7.0
 
 **Die Suche im rechten Bereich ist verfügbar.**

@@ -13,6 +13,7 @@ public partial class MainWindow
     private CancellationTokenSource? searchCancellation;
     private int searchVersion;
     private bool searchRunning;
+    private Func<string, string, bool, bool, Action<SearchBatch>, CancellationToken, Task>? searchTestSource;
     private DirectorySnapshot? searchOriginal;
     private GridViewColumn searchLocationColumn = null!;
     private int indexLimitMb = 1024;
@@ -20,8 +21,30 @@ public partial class MainWindow
     private string[] indexedRoots = [];
     private bool SearchActive => rightPath != null && !string.IsNullOrWhiteSpace(SearchInput.Text);
     private bool IsSearchTest => Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview");
+    private string? watchedSearchScope;
+    private int searchDirty;
+    private bool searchChangesShown;
+    private readonly System.Windows.Threading.DispatcherTimer searchNoticeTimer = new(System.Windows.Threading.DispatcherPriority.Background)
+        { Interval = TimeSpan.FromMilliseconds(500) };
     private void InitializeSearch()
     {
+        searchNoticeTimer.Tick += (_, _) =>
+        {
+            if (!SearchActive || searchRunning || searchChangesShown || Interlocked.Exchange(ref searchDirty, 0) == 0) return;
+            searchChangesShown = true;
+            SearchStatus.Text += " · Inhalt geändert – F5 aktualisiert.";
+        };
+        void BindFilterTip(CheckBox filter, TextBlock status)
+        {
+            var text = new TextBlock { Text = "Blendet vollständig dateilose Ordnerzweige aus. Nicht prüfbare Zweige bleiben sichtbar.", TextWrapping = TextWrapping.Wrap, MaxWidth = 350 };
+            var result = new TextBlock();
+            result.SetBinding(TextBlock.TextProperty, new Binding(nameof(TextBlock.Text)) { Source = status });
+            var content = new StackPanel(); content.Children.Add(text); content.Children.Add(result);
+            filter.ToolTip = new ToolTip { Content = content };
+        }
+        BindFilterTip(MiddleFileFilter, MiddleFilterStatus);
+        BindFilterTip(RightFileFilter, RightFilterStatus);
+        searchNoticeTimer.Start();
         searchLocationColumn = new GridViewColumn { Header = "Speicherort", Width = 320, DisplayMemberBinding = new Binding(nameof(BrowserEntry.SearchLocation)) };
     }
     private readonly object searchIndexGate = new();
@@ -38,12 +61,9 @@ public partial class MainWindow
         searchIndex.Configure(indexLimitMb * 1024L * 1024, indexPaused);
         searchIndex.Changed += path =>
         {
-            if (closing) return;
-            Dispatcher.BeginInvoke(() =>
-            {
-                if (!closing && SearchActive && rightPath != null && (InteractionRules.IsInsideOrSame(path, rightPath)
-                    || InteractionRules.IsInsideOrSame(rightPath, path)) && !searchRunning) QueueRightSearch();
-            });
+            string? scope = Volatile.Read(ref watchedSearchScope);
+            if (scope != null && (InteractionRules.IsInsideOrSame(path, scope) || InteractionRules.IsInsideOrSame(scope, path)))
+                Interlocked.Exchange(ref searchDirty, 1);
         };
         return searchIndex;
     }
@@ -99,6 +119,9 @@ public partial class MainWindow
     {
         searchVersion++;
         searchCancellation?.Cancel();
+        searchResortCancellation?.Cancel();
+        Volatile.Write(ref watchedSearchScope, null);
+        Interlocked.Exchange(ref searchDirty, 0);
         searchCancellation = null;
         searchRunning = false;
     }
@@ -121,6 +144,8 @@ public partial class MainWindow
         var token = owner.Token;
         int version = searchVersion;
         string scope = rightPath, text = SearchInput.Text;
+        Volatile.Write(ref watchedSearchScope, scope);
+        searchChangesShown = false;
         bool hidden = showHidden, system = showSystem;
         searchRunning = true;
         SearchStatus.Text = "Suche wird vorbereitet …";
@@ -133,25 +158,55 @@ public partial class MainWindow
             token.ThrowIfCancellationRequested();
             object publishGate = new();
             SearchBatch? latest = null;
-            bool queued = false;
+            bool presenting = false;
+            Task presentation = Task.CompletedTask;
+            async Task PresentAsync()
+            {
+                try
+                {
+                    while (true)
+                    {
+                        SearchBatch current;
+                        lock (publishGate)
+                        {
+                            if (latest == null) { presenting = false; return; }
+                            current = latest; latest = null;
+                        }
+                        token.ThrowIfCancellationRequested();
+                        var order = await Dispatcher.InvokeAsync(() => (Field: sortField, Descending: sortDescending, Source: sortedSnapshot, Sorted: sortedEntries, CachedField: cachedSortField, CachedDescending: cachedSortDescending),
+                            System.Windows.Threading.DispatcherPriority.Background, token);
+                        var prepared = await Task.Run(() =>
+                        {
+                            var sorted = ReferenceEquals(order.Source, current.Entries) && order.Field == order.CachedField && order.Descending == order.CachedDescending
+                                ? order.Sorted : SearchOrdering.Sort(current.Entries, order.Field, order.Descending, token);
+                            return (Sorted: sorted, Totals: EntryTotals.From(sorted));
+                        }, token);
+                        await Dispatcher.InvokeAsync(() =>
+                        {
+                            if (closing || version != searchVersion || rightPath != scope) return;
+                            if (order.Field != sortField || order.Descending != sortDescending)
+                            { lock (publishGate) latest ??= current; return; }
+                            ApplySearchBatch(current, prepared.Sorted, prepared.Totals);
+                        }, System.Windows.Threading.DispatcherPriority.Background, token);
+                    }
+                }
+                catch (OperationCanceledException) { lock (publishGate) { latest = null; presenting = false; } }
+            }
             void Publish(SearchBatch batch)
             {
                 lock (publishGate)
                 {
                     latest = batch;
-                    if (queued) return;
-                    queued = true;
+                    if (presenting) return;
+                    presenting = true;
+                    presentation = PresentAsync();
                 }
-                Dispatcher.BeginInvoke(() =>
-                {
-                    SearchBatch current;
-                    lock (publishGate) { current = latest!; latest = null; queued = false; }
-                    if (closing || token.IsCancellationRequested || version != searchVersion || rightPath != scope) return;
-                    ApplySearchBatch(current);
-                });
             }
-            await index.SearchAsync(scope, text, hidden, system, Publish, token);
-            await Dispatcher.InvokeAsync(() => { });
+            if (searchTestSource != null) await searchTestSource(scope, text, hidden, system, Publish, token);
+            else await index.SearchAsync(scope, text, hidden, system, Publish, token);
+            Task lastPresentation;
+            lock (publishGate) lastPresentation = presentation;
+            await lastPresentation;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
@@ -164,11 +219,15 @@ public partial class MainWindow
             owner.Dispose();
         }
     }
-    private void ApplySearchBatch(SearchBatch batch)
+    private void ApplySearchBatch(SearchBatch batch, BrowserEntry[] prepared, EntryTotals totals)
     {
         rightEntries = batch.Entries;
         skippedRightEntries = batch.Unavailable;
-        ApplySort();
+        sortedEntries = prepared; sortedSnapshot = rightEntries;
+        cachedSortField = sortField; cachedSortDescending = sortDescending;
+        applyingSearchPresentation = true;
+        try { ApplySort(totals); }
+        finally { applyingSearchPresentation = false; }
         string count = $"{batch.Entries.Length:N0} Treffer · {batch.Directories:N0} Ordner";
         SearchStatus.Text = batch.Finished
             ? count + (batch.Unavailable > 0 ? $" · {batch.Unavailable:N0} Bereiche ungeprüft / nicht erreichbar" : " · Suche abgeschlossen")
@@ -177,8 +236,44 @@ public partial class MainWindow
         RightEmpty.Visibility = Contents.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+
+    private bool applyingSearchPresentation;
+    private CancellationTokenSource? searchResortCancellation;
+    private async Task ResortSearchAsync()
+    {
+        searchResortCancellation?.Cancel();
+        var owner = new CancellationTokenSource();
+        searchResortCancellation = owner;
+        var token = owner.Token;
+        var source = rightEntries;
+        var field = sortField; bool descending = sortDescending;
+        int version = searchVersion;
+        try
+        {
+            var prepared = await Task.Run(() =>
+            {
+                var sorted = SearchOrdering.Sort(source, field, descending, token);
+                return (Sorted: sorted, Totals: EntryTotals.From(sorted));
+            }, token);
+            if (closing || token.IsCancellationRequested || !SearchActive || version != searchVersion
+                || !ReferenceEquals(source, rightEntries) || field != sortField || descending != sortDescending) return;
+            sortedEntries = prepared.Sorted; sortedSnapshot = source;
+            cachedSortField = field; cachedSortDescending = descending;
+            applyingSearchPresentation = true;
+            try { ApplySort(prepared.Totals); }
+            finally { applyingSearchPresentation = false; }
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            if (ReferenceEquals(searchResortCancellation, owner)) searchResortCancellation = null;
+            owner.Dispose();
+        }
+    }
+
     private void UpdateSearchColumn()
     {
+        Status.Visibility = SearchActive ? Visibility.Collapsed : Visibility.Visible;
         bool attached = detailsView.Columns.Contains(searchLocationColumn);
         if (SearchActive && !attached) detailsView.Columns.Add(searchLocationColumn);
         else if (!SearchActive && attached) detailsView.Columns.Remove(searchLocationColumn);

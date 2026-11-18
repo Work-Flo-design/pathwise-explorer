@@ -63,10 +63,20 @@ public partial class MainWindow
                     "Search Index tab shows default budget and current disk usage");
                 dialog.IndexLimitInput.Text = "0";
                 check(!dialog.ApplyButton.IsEnabled, "An invalid index budget cannot be applied");
-                dialog.IndexLimitInput.Text = "2048";
+                dialog.IndexLimitInput.Text = "2";
                 dialog.IndexPause.IsChecked = true;
                 check(dialog.ApplyButton.IsEnabled && dialog.IndexLimitChoice == 2048 && dialog.IndexPausedChoice,
                     "Index budget and automatic pause are editable");
+
+                dialog.IndexLimitInput.Text = "128";
+                check(dialog.IndexLimitChoice == 131072 && dialog.IndexSizeSlider.Value == 5 && dialog.ApplyButton.IsEnabled,
+                    "Free GB input accepts values above the slider maximum without clamping them");
+                dialog.IndexLimitInput.Text = "1,5";
+                check(dialog.IndexLimitChoice == 1536, "GB input accepts a decimal comma");
+                dialog.IndexSizeSlider.Value = 4.5;
+                check(dialog.IndexLimitChoice == 4608 && dialog.IndexSizeSlider.Maximum == 5
+                    && dialog.IndexSizeSlider.TickFrequency == .5, "Cache slider selects half-GB steps up to 5 GB");
+
 
                 dialog.UpdateLayout();
                 var content = (FrameworkElement)dialog.Content;
@@ -88,6 +98,20 @@ public partial class MainWindow
 
             }
             finally { dialog.Close(); }
+
+            SearchInput.Text = "annual";
+            await RunRightSearchAsync(0);
+            int completedVersion = searchVersion;
+            EnsureSearchIndex().Invalidate(root);
+            await Task.Delay(650);
+            check(!searchRunning && completedVersion == searchVersion && SearchStatus.Text.Contains("F5"),
+                "Filesystem changes mark completed results for refresh without restarting a broad search");
+            SearchInput.Clear();
+
+            CheckHeaderLayout(check);
+            await RenderCompactHeadersAsync();
+            await NavigateAsync(root);
+            await RunSearchResponsivenessChecksAsync(root, check);
             await ResetSearchIndexAsync(false);
             check(EnsureSearchIndex().Statistics.Directories == 0 && indexPaused && File.Exists(Path.Combine(root, "annual report.pdf")),
                 "Cache deletion pauses automatic indexing without touching source files");
