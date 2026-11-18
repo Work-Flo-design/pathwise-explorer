@@ -860,3 +860,13 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Details und Plattformquellen in docs/HINTERGRUNDINDEX.md. Updateprüfung/Installer und übrige zurückgestellte Funktionen unverändert.
 
 - Abschlussprüfung 0.7.4: Build ohne Warnungen/Fehler, 136 Kern- und 379 Fenster-/Integrationsprüfungen bestanden (515). Isolierte Mehrprozessprüfung umfasst tatsächliche gemeinsame Suche und Instanzwechsel nach Neuaufbau. Native Tray-Registrierung und GUID-Autostart-Testschlüssel geprüft. Echter Nutzer-Autostart und laufende 0.7.3-Instanz unverändert; keine Nutzerdateien mutiert. Suchtest 150000 DLLs: 98,07 ms maximale Eingabepause, 17,51 ms Abbruch. Suchindex-Einstellungen gerendert und visuell geprüft.
+
+### Auslieferung 0.7.4 bestätigt (18.11.2026)
+
+- Code-Commit: 1e24f89533edb9dbcc38d4400eff3a3a6fca1e19.
+- GitHub-Test-Release: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.7.4
+- Programm-ZIP: Pathwise-Explorer-0.7.4.zip, 500164 Bytes, 7 freigegebene Dateien. SHA-256: 96e25b592908df29f76eed5a2517974eae875cd4b59cbb474ae50af6dd2223a0.
+- Lokales Quellcodearchiv aus Code-Commit: 97 Einträge. Beide Archive ohne private Index-/Cachedateien, Einstellungen, Nutzer-Testbestände oder Testprotokolle geprüft.
+- Entpacktes Paket erfolgreich gestartet. GitHub-Uploadgröße und SHA-256 entsprechen dem lokalen ZIP; Repository vor Upload als privat geprüft und unverändert.
+- 136 Kern- und 379 Fenster-/Integrationsprüfungen (515). Native Tray-Registrierung, eigene GUID-Autostartregistrierung, fensterloser Testprozess, gemeinsame Suche/Indexneuaufbau und kontrolliertes Prozessende geprüft. Echten Autostart nicht geändert; laufende Nutzerinstanz 0.7.3 unberührt.
+- Vor Versionswechsel alte Instanz schließen; ab dieser Version vollständig über das Tray-Menü beenden. Bestehender Benutzerindex bleibt erhalten. Historische lokale ZIP 0.6.4 weiterhin unversioniert/unberührt.
