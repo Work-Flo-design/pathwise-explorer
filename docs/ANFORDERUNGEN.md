@@ -467,3 +467,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Gemäß Screenshot außerdem die rot markierten Erläuterungszusätze kürzen: unter Darstellungsprofil nur die knappe Aussage zur Übernahme der Windows-Einstellungen behalten; Zusatz zur unabhängigen Anpassung von Deckkraft/Wartezeit entfernen.
 - Bei Deckkraft nur „0 % = durchsichtig · 100 % = vollständig deckend.“ behalten; Erläuterung über Hintergrund statt Schrift entfernen.
 - Bei Verweildauer nur „0 bis 3000 ms.“ behalten; Erläuterung zu allen Bereichen/Eintragswechsel und Umrechnung von 500 ms entfernen. Ausführliche Erklärung weiterhin in Hilfe möglich.
+
+## Weitere Vormerkung: Allgemein (18.11.2026)
+
+- Im Reiter Allgemein „Gelten für Ordner ohne eigene Einstellung.“ durch „Standardwerte für den rechten Bereich“ ersetzen.
+- Weiterhin nur sammeln, noch keine Umsetzung.
+- Auf Nutzerfrage zur mittleren Liste geprüft: deren Reihenfolge ist aktuell fest nach Name aufsteigend, mit .. an erster Stelle. Änderbare Sortierung und globale Sortiervorgaben betreffen ausschließlich rechts. Eine Sortiererweiterung für Mitte wurde damit noch nicht beauftragt.

@@ -896,3 +896,8 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Nutzer hat die Umsetzung bis zum Abschluss seiner Sammlung zurückgestellt.
 - Darstellung: „Wartezeit“ zu „Verweildauer“ umbenennen; Funktion weiterhin Verzögerung vor Tooltip-Anzeige.
 - Rot markierte Erläuterungszusätze unter Darstellungsprofil, Deckkraft und Verzögerungsbereich wie in ANFORDERUNGEN.md kürzen. Nur vorgemerkt, keine Programmänderung.
+
+### Sammlung: Text im Reiter Allgemein (18.11.2026)
+
+- Künftig „Standardwerte für den rechten Bereich“ statt „Gelten für Ordner ohne eigene Einstellung.“ Noch nicht umgesetzt.
+- Sortierumfang bestätigt: Mitte fest Name aufsteigend, .. zuerst; auswählbare Sortierung nur rechts.
