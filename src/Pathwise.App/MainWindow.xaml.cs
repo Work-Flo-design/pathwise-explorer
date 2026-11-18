@@ -30,7 +30,7 @@ public partial class MainWindow : Window
     private readonly TaskCompletionSource knownLocationsLoaded = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private string? rightPath;
     private string theme = "System übernehmen";
-    private readonly string settingsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PathwiseExplorer", "settings.json");
+    private readonly string settingsPath = Path.Combine(App.ProfilePath, "settings.json");
 
     public MainWindow()
     {
@@ -52,9 +52,12 @@ public partial class MainWindow : Window
         if (ready) return; // Theme template reloads must not initialize the window again.
         ready = true;
         ApplyTheme();
+        if (App.IsSessionProbe) { await NavigateAsync(App.ProbeData); return; }
         await NavigateAsync(null);
+        if (closing) return;
         Status.Text = "Speicherorte werden im Hintergrund geladen …";
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
+        if (closing) return;
         bool selfTest = Environment.GetCommandLineArgs().Contains("--self-test");
         var extraDiscoveryGate = selfTest ? new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously) : null;
         var locationsTask = BuildLocationsAsync(extraDiscoveryGate?.Task);
@@ -168,7 +171,7 @@ public partial class MainWindow : Window
         }).ToList();
     }
 
-    private static string DownloadPath()
+    internal static string DownloadPath()
     {
         try
         {
@@ -467,7 +470,7 @@ public partial class MainWindow : Window
         closing = true;
         CancelRightSearch();
         searchNoticeTimer.Stop();
-        searchIndex?.Dispose();
+        ReleaseWindowIndex();
         middleFilterCancellation?.Cancel(); rightFilterCancellation?.Cancel();
         CancelFolderHover();
         navigationCancellation?.Cancel();
@@ -505,6 +508,12 @@ public partial class MainWindow : Window
             {
                 CheckHeaderLayout(Assert);
                 await RenderCompactHeadersAsync();
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
+            if (Environment.GetCommandLineArgs().Contains("--background-only"))
+            {
+                await RunBackgroundChecksAsync(Assert);
                 report.Add($"{report.Count} window checks passed.");
                 return;
             }
@@ -605,6 +614,7 @@ public partial class MainWindow : Window
             await RunDisplaySettingsChecksAsync(fixture, Assert);
             RunPerformanceMeasurements(fixture, Assert);
             await RunSearchChecksAsync(fixture, Assert);
+            await RunBackgroundChecksAsync(Assert);
             await NavigateAsync(null);
             Assert(MiddleTitle.Text == "Schnellzugriff", "Favorites can be reopened");
             report.Add($"{report.Count} window checks passed.");

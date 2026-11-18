@@ -8,7 +8,7 @@ public partial class SettingsWindow : Window
 {
     private bool numbersReady, syncingNumbers;
 
-    internal SettingsWindow(ContentView view, SortField sort, bool descending, string theme, bool hidden, bool system, double tooltipOpacity = 0.75, int tooltipDelayMilliseconds = 500, int indexLimitMb = 1024, bool indexPaused = false)
+    internal SettingsWindow(ContentView view, SortField sort, bool descending, string theme, bool hidden, bool system, double tooltipOpacity = 0.75, int tooltipDelayMilliseconds = 500, int indexLimitMb = 1024, bool indexPaused = false, bool backgroundIndex = true, bool autoStart = false)
     {
         InitializeComponent();
         MaxHeight = Math.Max(300, SystemParameters.WorkArea.Height - 32);
@@ -25,9 +25,13 @@ public partial class SettingsWindow : Window
         TooltipOpacitySlider.Value = double.IsFinite(tooltipOpacity) && tooltipOpacity >= 0 && tooltipOpacity <= 1 ? tooltipOpacity : 0.75;
         IndexLimitInput.Text = ((indexLimitMb >= 16 ? indexLimitMb : 1024) / 1024d).ToString("0.####", CultureInfo.CurrentCulture);
         IndexPause.IsChecked = indexPaused;
+        BackgroundIndexChoice.IsChecked = backgroundIndex;
+        AutoStartChoiceBox.IsChecked = autoStart;
         numbersReady = true;
         SyncNumericText();
     }
+    internal bool BackgroundChoice => BackgroundIndexChoice.IsChecked == true;
+    internal bool AutoStartChoice => BackgroundChoice && AutoStartChoiceBox.IsChecked == true;
     internal ContentView ViewChoice => (ContentView)DefaultView.SelectedIndex;
     internal SortField SortChoice => (SortField)DefaultSort.SelectedIndex;
     internal bool DescendingChoice => DefaultDescending.IsChecked == true;
@@ -143,6 +147,8 @@ public partial class SettingsWindow : Window
             : !value.InitialComplete ? value.Working ? "Erster Durchlauf läuft …" : "Erster Durchlauf noch nicht gestartet."
             : value.Working ? "Erster Durchlauf abgeschlossen. Änderungen werden im Hintergrund abgeglichen …"
             : "Erster Durchlauf abgeschlossen. Index wartet auf Änderungen.")
+            + (App.CurrentApp.IndexHost == null ? "" : App.CurrentApp.BackgroundEnabled ? "\nHintergrundbetrieb aktiv – Schließen des Fensters beendet die Indexierung nicht." : "\nFensterbetrieb – Schließen beendet PathWise vollständig.")
+            + (App.CurrentApp.IndexHost?.DiscoveryError is { } discovery ? "\n" + discovery : "")
             + $"\nIn dieser Sitzung: {value.Processed:N0} Verzeichnisabgleiche."
             + (value.Unavailable > 0 ? $" {value.Unavailable:N0} Bereiche nicht erreichbar oder geschützt." : "")
             + "\nEin abgeschlossener Durchlauf bedeutet nicht, dass alle Daten im Cache bleiben: ältere Bereiche können wegen des Limits verdrängt werden. Der Verbrauch kann bei Aktualisierungen gleich bleiben. Gespeicherte Suchdaten können bis zum nächsten Abgleich veraltet sein."

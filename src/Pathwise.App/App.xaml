@@ -1,4 +1,4 @@
-<Application x:Class="Pathwise.App.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Pathwise.App" StartupUri="MainWindow.xaml">
+<Application x:Class="Pathwise.App.App" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Pathwise.App">
   <Application.Resources>
     <SolidColorBrush x:Key="CanvasBrush" Color="#F4F6FA"/>
     <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF"/>

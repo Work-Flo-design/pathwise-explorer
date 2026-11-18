@@ -19,6 +19,8 @@ public partial class MainWindow
     private int tooltipDelayMilliseconds = 500;
     private bool showHidden;
     private bool showSystem;
+    private bool backgroundIndex = true, autoStart;
+    private SettingsWindow? activeSettings;
     private WindowState lastWindowState = WindowState.Normal;
     private string PreferenceKey => rightPath == null ? "@favorites" : Path.TrimEndingDirectorySeparator(Path.GetFullPath(rightPath));
 
@@ -52,6 +54,8 @@ public partial class MainWindow
         SetTooltipDelay(value.TooltipDelayMilliseconds);
         indexLimitMb = value.IndexLimitMb >= 16 ? value.IndexLimitMb : 1024;
         indexPaused = value.IndexPaused;
+        backgroundIndex = value.BackgroundIndex;
+        autoStart = value.AutoStart && backgroundIndex;
         sourceOrder = value.SourceOrder ?? [];
         theme = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" }.Contains(value.Theme) ? value.Theme : "System übernehmen";
         defaultSort = Enum.IsDefined(value.Sort) ? value.Sort : SortField.Name;
@@ -76,7 +80,7 @@ public partial class MainWindow
             theme, WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && lastWindowState == WindowState.Maximized),
             defaultSort, defaultDescending, sourceOrder,
             RightWidth.ActualWidth > 0 ? RightWidth.ActualWidth : RightWidth.Width.Value,
-            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused);
+            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused, BackgroundIndex: backgroundIndex, AutoStart: autoStart);
     }
 
     private void SetTooltipDelay(int milliseconds)
@@ -144,17 +148,34 @@ public partial class MainWindow
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused) { Owner = this };
+        if (activeSettings != null) { activeSettings.Activate(); return; }
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused, backgroundIndex, autoStart) { Owner = this };
         dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
         dialog.ApplySettingsAsync = ApplyDialogSettingsAsync;
-        dialog.ShowDialog();
+        activeSettings = dialog;
+        try { dialog.ShowDialog(); }
+        finally { activeSettings = null; }
+    }
+
+    internal void OpenSettingsFromBackground() => Settings_Click(this, new RoutedEventArgs());
+    internal async Task SetIndexPauseFromBackgroundAsync(bool paused)
+    {
+        bool previous = indexPaused;
+        indexPaused = paused;
+        if (!SaveSettings()) { indexPaused = previous; throw new IOException(Status.Text); }
+        if (App.CurrentApp.IndexHost is { } shared) await Task.Run(() => shared.Configure(indexLimitMb, paused));
+        if (activeSettings != null) activeSettings.IndexPause.IsChecked = paused;
     }
 
     private async Task ApplyDialogSettingsAsync(SettingsWindow dialog)
     {
         indexLimitMb = dialog.IndexLimitChoice;
         indexPaused = dialog.IndexPausedChoice;
-        await Task.Run(() => EnsureSearchIndex().Configure(indexLimitMb * 1024L * 1024, indexPaused));
+        await Task.Run(() =>
+        {
+            if (!IsSearchTest && App.CurrentApp.IndexHost is { } shared) shared.Configure(indexLimitMb, indexPaused);
+            else EnsureSearchIndex().Configure(indexLimitMb * 1024L * 1024, indexPaused);
+        });
         defaultView = dialog.ViewChoice;
         defaultSort = dialog.SortChoice;
         defaultDescending = dialog.DescendingChoice;
@@ -166,7 +187,20 @@ public partial class MainWindow
         showHidden = dialog.HiddenChoice; showSystem = dialog.SystemChoice;
         ApplyFolderPreferences();
         ApplySort();
-        if (!SaveSettings()) throw new IOException(Status.Text);
+        bool previousBackground = backgroundIndex, previousAutoStart = autoStart;
+        backgroundIndex = dialog.BackgroundChoice;
+        autoStart = dialog.AutoStartChoice;
+        try
+        {
+            if (!IsSearchTest) App.CurrentApp.ApplyBackgroundPolicy(backgroundIndex, autoStart);
+            if (!SaveSettings()) throw new IOException(Status.Text);
+        }
+        catch
+        {
+            backgroundIndex = previousBackground; autoStart = previousAutoStart;
+            if (!IsSearchTest) App.CurrentApp.ApplyBackgroundPolicy(previousBackground, previousAutoStart);
+            throw;
+        }
         if (visibilityChanged) await RefreshVisibilityAsync();
         else if (SearchActive) QueueRightSearch();
     }

@@ -21,8 +21,12 @@ public sealed class SearchIndex : IDisposable
     private readonly HashSet<string> validated = new(StringComparer.OrdinalIgnoreCase);
     private BoundedCache<string, IndexedDirectory> memory = NewMemory();
     private readonly ConcurrentDictionary<string, byte> changes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentQueue<SearchRoot> addedRoots = new();
+    private readonly HashSet<string> registeredRoots = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<FileSystemWatcher> watchers = [];
     private readonly HashSet<string> monitoredRoots = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<string, byte> watchAttempts = new(StringComparer.OrdinalIgnoreCase);
+    private const string WatchRepair = "Änderungsüberwachung unterbrochen; betroffene Metadaten werden abgeglichen.";
     private bool IsFresh(string path, DateTime scannedUtc) => scannedUtc >= DateTime.UtcNow.AddMinutes(-2)
         || monitoredRoots.Any(root => InteractionRules.IsInsideOrSame(path, root));
     private readonly CancellationTokenSource lifetime = new();
@@ -103,6 +107,7 @@ public sealed class SearchIndex : IDisposable
     private string DataPath(string path) => Path.Combine(cachePath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(path).ToUpperInvariant()))) + ".json");
     private static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
     private static bool StorageError(Exception ex) => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException;
+    public (bool Paused, bool Working) Activity { get { lock (gate) return (paused, working); } }
     public IndexStatistics Statistics
     {
         get
@@ -398,6 +403,15 @@ public sealed class SearchIndex : IDisposable
             generation++;
         }
     }
+    public void RequestScopeRefresh(string path)
+    {
+        InvalidateScope(path);
+        string[] affected;
+        lock (gate) { affected = records.Keys.Where(p => InteractionRules.IsInsideOrSame(p, path)).ToArray(); error = WatchRepair; }
+        foreach (var entry in affected) changes.TryAdd(entry, 0);
+        changes.TryAdd(Normalize(path), 0);
+        Changed?.Invoke(path);
+    }
     public void Clear()
     {
         lock (gate)
@@ -422,12 +436,20 @@ public sealed class SearchIndex : IDisposable
     }
     public void Start(IEnumerable<SearchRoot> sources, bool pause = false)
     {
-        if (worker != null) return;
         var roots = sources.Where(r => Path.IsPathFullyQualified(r.Path)).Select(r => r with { Path = Normalize(r.Path) })
             .DistinctBy(r => r.Path, StringComparer.OrdinalIgnoreCase).ToArray();
         lock (gate)
         {
             if (disposed) return;
+            if (worker != null)
+            {
+                foreach (var root in roots)
+                    if (registeredRoots.Add(root.Path)) { addedRoots.Enqueue(root); initialComplete = false; }
+                startedRoots = registeredRoots.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+                _ = Task.Run(() => WatchRoots(roots));
+                return;
+            }
+            foreach (var root in roots) registeredRoots.Add(root.Path);
             paused = pause; working = true;
             startedRoots = roots.Select(r => r.Path).Order(StringComparer.OrdinalIgnoreCase).ToArray();
             try
@@ -453,12 +475,15 @@ public sealed class SearchIndex : IDisposable
                     bool wait;
                     lock (gate) wait = paused;
                     if (wait) { await Task.Delay(250, lifetime.Token); continue; }
+                    while (addedRoots.TryDequeue(out var addition)) queue.Enqueue((addition.Path, false), addition.Priority);
                     foreach (var path in changes.Keys)
                         if (changes.TryRemove(path, out _) && queuedChanges.Add(path)) queue.Enqueue((path, true), -1);
                     if (reconcile.Elapsed > TimeSpan.FromMinutes(5))
                     {
                         lock (gate) foreach (var record in records.Values)
                             if (!monitoredRoots.Any(root => InteractionRules.IsInsideOrSame(record.Path, root)) && queuedChanges.Add(record.Path)) queue.Enqueue((record.Path, true), 30);
+                        lock (gate) foreach (var path in unavailablePaths)
+                            if (queuedChanges.Add(path)) queue.Enqueue((path, true), 30);
                         reconcile.Restart();
                     }
                     if (!queue.TryDequeue(out var item, out int priority))
@@ -466,6 +491,7 @@ public sealed class SearchIndex : IDisposable
                         lock (gate)
                         {
                             working = false; currentPath = null;
+                            if (error == WatchRepair) error = null;
                             if (!initialComplete)
                             {
                                 initialComplete = true;
@@ -505,9 +531,11 @@ public sealed class SearchIndex : IDisposable
         foreach (var root in roots.Where(r => !roots.Any(other => !InteractionRules.SamePath(other.Path, r.Path) && InteractionRules.IsInsideOrSame(r.Path, other.Path))))
         {
             if (lifetime.IsCancellationRequested) return;
+            if (!watchAttempts.TryAdd(root.Path, 0)) continue;
             try
             {
-                var watcher = new FileSystemWatcher(root.Path) { IncludeSubdirectories = true, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.Attributes | NotifyFilters.CreationTime };
+                lock (gate) if (monitoredRoots.Any(active => InteractionRules.IsInsideOrSame(root.Path, active))) continue;
+                var watcher = new FileSystemWatcher(root.Path) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.Attributes | NotifyFilters.CreationTime };
                 void ChangedPath(string path)
                 {
                     if (!InteractionRules.IsInsideOrSame(path, cachePath) && Path.GetDirectoryName(path) is { } parent) Invalidate(parent);
@@ -525,9 +553,9 @@ public sealed class SearchIndex : IDisposable
                 watcher.Renamed += (_, e) => { RemovedPath(e.OldFullPath); ChangedPath(e.FullPath); };
                 watcher.Error += (_, _) =>
                 {
-                    lock (gate) monitoredRoots.Remove(root.Path);
-                    InvalidateScope(root.Path);
-                    changes.TryAdd(root.Path, 0); Changed?.Invoke(root.Path);
+                    lock (gate) { monitoredRoots.Remove(root.Path); watchers.Remove(watcher); }
+                    watcher.Dispose();
+                    RequestScopeRefresh(root.Path);
                 };
                 watcher.EnableRaisingEvents = true;
                 lock (gate)
@@ -536,7 +564,8 @@ public sealed class SearchIndex : IDisposable
                     else { watchers.Add(watcher); monitoredRoots.Add(root.Path); }
                 }
             }
-            catch (Exception ex) when (StorageError(ex) || ex is ArgumentException) { lock (gate) error = "Einige Quellen werden bei der Suche direkt aktualisiert."; }
+            catch (Exception ex) when (StorageError(ex) || ex is ArgumentException or ObjectDisposedException) { lock (gate) error = "Einige Quellen werden bei der Suche direkt aktualisiert."; }
+            finally { watchAttempts.TryRemove(root.Path, out _); }
         }
     }
     public void Dispose()

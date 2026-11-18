@@ -428,3 +428,11 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Nach Rücknahme der vermuteten Doppelzählung wurde normale Fußzeile ausdrücklich nur gestalterisch neu freigegeben: Gesamtordner · Gesamtdateien · Größe gesamt | ausgewählte Ordner · ausgewählte Dateien · Größe ausgewählt. Nur ein Trennstrich, nicht ausgewählte Objekttypen im Auswahlteil weglassen.
 - Mehrfach-Eigenschaften unabhängig von Suche: direkte Auswahl, deduplizierte rekursive Ordner-/Dateizahlen und logische Dateigröße; versteckte/Systemdateien einschließen. Indexschätzung vorläufig, danach asynchron und abbrechbar sämtliche Metadaten prüfen. Unzugängliche/verknüpfte Bereiche als unvollständig kennzeichnen. Keine Cloud-Inhaltsdownloads.
 - Indexsuche nutzt persistierte Verzeichnisse unmittelbar, auch nach Neustart; ursprünglichen Speicherort nur für fehlende oder ausdrücklich invalidierte Daten lesen. Hintergrundabgleich getrennt, F5 erzwingt Prüfung. Alte/ungeprüfte Treffer im Speicherort kennzeichnen.
+
+## Freigegeben 0.7.4: eigener Hintergrundindex pro Benutzer (18.11.2026)
+
+- Nutzer „mach es so“ gibt die besprochene Architektur frei: einmalige Erfassung, danach laufende Änderungsüberwachung auch bei geschlossenem Explorer-Fenster; ein gemeinsamer Index für Hintergrund und Oberfläche.
+- Hintergrundprozess ab Benutzeranmeldung optional, normale Benutzerrechte, kein Windows-Systemdienst. Hintergrundbetrieb ein-/ausschaltbar, Pause/Status und Symbol neben der Uhr mit Öffnen/Einstellungen/Pause/Fortsetzen/vollständig Beenden.
+- Hintergrundbetrieb standardmäßig an; Autostart als bewusste Option in Einstellungen standardmäßig aus. Für diese Funktion ist ausschließlich benutzerspezifischer Autostart freigegeben. Das hebt die Zurückstellung des Installers und seiner übrigen Integrationen nicht auf.
+- Wiederaufnahme/Abgleich bei Start, Verbindungs- und Überwachungsfehlern; keine Behauptung lückenloser Ereignisse. Nur angebundene Speicherorte, keine Cloud-Originaldownloads.
+- Keine zusätzliche Umsetzung von Windows-Search-Anbindung, Graph-Zugriff, Updates, Installer, eigenen Darstellungsprofilen oder integriertem Papierkorb.

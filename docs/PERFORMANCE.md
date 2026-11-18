@@ -35,3 +35,11 @@ Bestehende komplette Funktionssuite, neue Summen- und Cacheprüfungen einschlie�
 - Hintergrundindex beseitigt fixe 5 ms je Ordner; kooperativer Yield alle 64 Abgleiche. Keine Umstellung auf Rust oder neue Fremdkomponente.
 - Mehrfach-Eigenschaften: deduplizierte Wurzeln, HashSet für eindeutige Pfade, Berechnung und Cachelesung außerhalb der Oberfläche, Fortschrittsmeldungen höchstens etwa alle 150 ms und nur eine ausstehende Meldung. Indexschätzung wird vollständig durch Metadatenvalidierung ersetzt, nicht als exakter Livebestand ausgegeben.
 - Cachegrenzen bleiben erhalten. Bei veränderten Eltern keine quadratischen Vergleiche ihrer Unterordnernamen; HashSet für neue Namen. Entfernte Unterbäume aus Statistiken und Cache entfernen. Alte Manifeste kompatibel ohne Originalzugriffe um Datei-Zählwerte ergänzen; laufende Suchaufträge haben Vorrang.
+
+## Hintergrundbetrieb 0.7.4 (18.11.2026)
+
+- Fensterschließen beendet UI-Aufträge und Timer und entfernt Indexbeobachter, während BackgroundIndexHost dieselbe Indexinstanz behält. Öffnen, zweiter Start und echte Suchabfragen mit derselben Objektidentität in isolierten Prozessen geprüft. Nach Neuaufbau korrekte Übernahme der neuen Instanz.
+- Tray-Status alle fünf Sekunden über Activity (nur Paused/Working unter kurzer Sperre); keine Ordner-/Dateizählung oder Kopie des gesamten Manifests im normalen Hintergrund-Leerlauf. Vollständige Statistik nur bei geöffneten Einstellungen.
+- Quellenermittlung außerhalb der UI, bekannte lokale/Cloud-Wurzeln vor potenziell langsamen Shell-/Netzwerkzielen beginnen. Neue Wurzeln an bestehenden Arbeiter anhängen; keine Voll-Neuerfassung bei jedem Fensteröffnen.
+- Erkennt die Überwachung eine Ereignislücke, werden gespeicherte Sätze im betroffenen Teilbaum ausdrücklich nachgeführt; dies kann vorübergehend zusätzliche Last erzeugen. Wieder eingerichtete Beobachter dürfen diesen Abgleich nicht unterdrücken.
+- Vollständiger Prüflauf: 136 Kern- und 379 Fenster-/Integrationsprüfungen. Synthetische 150000-DLL-Abfrage: maximale Eingabepause 98,07 ms, Leeren/Abbruch 17,51 ms. Einzelner Entwicklungsrechner-Lauf, keine Aussage über echte Cloud-/Netzwerk-Latenz.

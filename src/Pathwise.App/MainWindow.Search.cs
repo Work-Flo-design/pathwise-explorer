@@ -10,6 +10,7 @@ namespace Pathwise.App;
 public partial class MainWindow
 {
     private SearchIndex? searchIndex;
+    private Action<string>? indexChangedHandler;
     private CancellationTokenSource? searchCancellation;
     private int searchVersion;
     private bool searchRunning;
@@ -52,20 +53,40 @@ public partial class MainWindow
     {
         lock (searchIndexGate) return CreateSearchIndex();
     }
+    private readonly object indexSubscriptionGate = new();
     private SearchIndex CreateSearchIndex()
     {
-        if (searchIndex != null) return searchIndex;
+        if (IsSearchTest && searchIndex != null) return searchIndex;
         string path = IsSearchTest ? Path.Combine(AppContext.BaseDirectory, "work", "search-index-" + Guid.NewGuid().ToString("N"))
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PathwiseExplorer", "SearchIndex");
-        searchIndex = new(path, indexLimitMb * 1024L * 1024);
-        searchIndex.Configure(indexLimitMb * 1024L * 1024, indexPaused);
-        searchIndex.Changed += path =>
+        var candidate = !IsSearchTest && App.CurrentApp.IndexHost is { } shared ? shared.GetIndex() : new(path, indexLimitMb * 1024L * 1024);
+        if (IsSearchTest) candidate.Configure(indexLimitMb * 1024L * 1024, indexPaused);
+        lock (indexSubscriptionGate)
         {
-            string? scope = Volatile.Read(ref watchedSearchScope);
-            if (scope != null && (InteractionRules.IsInsideOrSame(path, scope) || InteractionRules.IsInsideOrSame(scope, path)))
-                Interlocked.Exchange(ref searchDirty, 1);
-        };
-        return searchIndex;
+            if (closing) { if (IsSearchTest) candidate.Dispose(); return candidate; }
+            if (ReferenceEquals(searchIndex, candidate)) return candidate;
+            if (searchIndex != null && indexChangedHandler != null) searchIndex.Changed -= indexChangedHandler;
+            searchIndex = candidate;
+            indexChangedHandler = path =>
+            {
+                string? scope = Volatile.Read(ref watchedSearchScope);
+                if (scope != null && (InteractionRules.IsInsideOrSame(path, scope) || InteractionRules.IsInsideOrSame(scope, path)))
+                    Interlocked.Exchange(ref searchDirty, 1);
+            };
+            searchIndex.Changed += indexChangedHandler;
+            return candidate;
+        }
+    }
+    private void ReleaseWindowIndex()
+    {
+        SearchIndex? previous;
+        lock (indexSubscriptionGate)
+        {
+            previous = searchIndex;
+            if (previous != null && indexChangedHandler != null) previous.Changed -= indexChangedHandler;
+            searchIndex = null; indexChangedHandler = null;
+        }
+        if (IsSearchTest) previous?.Dispose();
     }
     private void StartSearchIndexing()
     {
@@ -112,7 +133,7 @@ public partial class MainWindow
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { priority = 20; }
                 return new SearchRoot(path, priority);
             }).ToArray();
-            if (!closing) index.Start(sources, indexPaused);
+            if (!closing) App.CurrentApp.IndexHost?.AddSources(sources);
         });
     }
     private void CancelRightSearch()
@@ -308,18 +329,23 @@ public partial class MainWindow
     private async Task ResetSearchIndexAsync(bool rebuild)
     {
         CancelRightSearch();
-        var index = await Task.Run(EnsureSearchIndex);
-        indexPaused = true;
-        index.Configure(indexLimitMb * 1024L * 1024, true);
-        await Task.Run(index.Clear);
-        if (closing) return;
-        if (rebuild)
+        if (!IsSearchTest && App.CurrentApp.IndexHost is { } shared)
         {
-            await Task.Run(index.Dispose);
-            searchIndex = null;
-            indexPaused = false;
-            StartSearchIndexing();
+            ReleaseWindowIndex();
+            await Task.Run(() => shared.Reset(rebuild));
+            ReleaseWindowIndex();
+            indexPaused = !rebuild;
         }
+        else
+        {
+            var index = await Task.Run(EnsureSearchIndex);
+            indexPaused = true;
+            index.Configure(indexLimitMb * 1024L * 1024, true);
+            await Task.Run(index.Clear);
+            if (closing) return;
+            if (rebuild) { ReleaseWindowIndex(); indexPaused = false; StartSearchIndexing(); }
+        }
+        if (closing) return;
         SaveSettings();
         if (rebuild && SearchActive) QueueRightSearch();
         else if (SearchActive) SearchStatus.Text = "Indexcache gelöscht. Die nächste Suche erfasst benötigte Bereiche erneut.";

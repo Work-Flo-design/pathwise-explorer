@@ -62,6 +62,9 @@ internal static class NewFeatureChecks
                 check(reopened.Statistics.Files == 2 && reopened.Statistics.Directories == 1 && batch!.Entries.Length == 2,
                     "Deleted directory branches are removed from index statistics and subsequent queries");
             }
+            string later = Path.Combine(fixture, "later");
+            Directory.CreateDirectory(later);
+            File.WriteAllText(Path.Combine(later, "late.txt"), "");
             using (var automatic = new SearchIndex(Path.Combine(fixture, "automatic"), 16 * 1024 * 1024))
             {
                 automatic.Start([new(data)]);
@@ -69,10 +72,20 @@ internal static class NewFeatureChecks
                 while (automatic.Statistics.Working && DateTime.UtcNow < deadline) await Task.Delay(25);
                 check(automatic.Statistics is { InitialComplete: true, Working: false, Processed: > 0, Files: 2 },
                     "Background index distinguishes its completed first pass from later activity");
+                automatic.Start([new(later)]);
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while ((!automatic.Statistics.InitialComplete || automatic.Statistics.Files != 3) && DateTime.UtcNow < deadline) await Task.Delay(25);
+                check(automatic.Statistics is { InitialComplete: true, Files: 3 }, "A later attached source joins the running background index without rebuilding existing data");
+                long previous = automatic.Statistics.Processed;
+                automatic.RequestScopeRefresh(data);
+                deadline = DateTime.UtcNow.AddSeconds(10);
+                while ((automatic.Statistics.Processed <= previous || automatic.Statistics.Working) && DateTime.UtcNow < deadline) await Task.Delay(25);
+                check(automatic.Statistics.Processed > previous && automatic.Statistics.Files == 3,
+                    "An explicit notification-gap repair reconciles saved metadata even when a watcher is healthy again");
             }
             using (var resumed = new SearchIndex(Path.Combine(fixture, "automatic"), 16 * 1024 * 1024))
             {
-                resumed.Start([new(data)], true);
+                resumed.Start([new(data), new(later)], true);
                 check(resumed.Statistics is { InitialComplete: true, Paused: true },
                     "Completed first-pass status survives restart independently of pause");
             }

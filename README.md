@@ -1,3 +1,20 @@
+# PathWise Explorer – Stand 0.7.4
+
+- **Gemeinsamer Hintergrundindex:** arbeitet standardmäßig auch nach Schließen des Explorer-Fensters weiter. Erneutes Öffnen verwendet denselben Prozess und Index.
+- **Symbol neben der Windows-Uhr:** Explorer öffnen, Einstellungen, Indexierung pausieren/fortsetzen und PathWise vollständig beenden.
+- **Optionaler Autostart:** unter Einstellungen → Suchindex „Bei Windows-Anmeldung im Hintergrund starten“ aktivieren und übernehmen. Standardmäßig aus, nur für das aktuelle Benutzerkonto, ohne Administratorrechte.
+- **Kontrollierbar:** Hintergrundbetrieb deaktivieren; dann beendet Fensterschließen PathWise vollständig. Cachegröße, Pause und Neuaufbau gelten gemeinsam für Fenster und Hintergrund.
+- Später verfügbare angebundene Speicherorte ergänzen; erkannte Überwachungslücken im Hintergrund abgleichen. Keine Netzwerkfreigabensuche, keine Cloud-Originaldownloads.
+- Im Leerlauf nur den Betriebszustand für das Symbol abfragen; große Indexstatistik erst bei geöffneten Einstellungen berechnen.
+
+**136 Kern- und 379 Fenster-/Integrationsprüfungen bestanden (515 insgesamt).** Echte isolierte Testprozesse prüfen fensterlose Erfassung, Änderungen, Wiederöffnen, gemeinsame Suche, Neuaufbau, Pause/Fortsetzen und vollständiges Beenden. Keine echten Nutzerquellen indexiert und keinen echten Autostart verändert. Einstellungen visuell geprüft.
+
+Vor dem Wechsel von 0.7.3 das alte Fenster schließen. Ab 0.7.4 vor weiteren Versionswechseln über das Symbol neben der Uhr **„PathWise vollständig beenden“** wählen. Nach Verschieben des Programmordners Autostart in der neuen EXE erneut übernehmen.
+
+Bestehender Benutzerindex bleibt erhalten. Details: [Hintergrundindex](docs/HINTERGRUNDINDEX.md). Installer und automatische Updates bleiben zurückgestellt. Erstellt mit **OpenAI Codex (GPT-6)**; Projektlizenz vor öffentlicher Veröffentlichung noch festzulegen.
+
+---
+
 # PathWise Explorer – Stand 0.7.3
 
 - **Direkte Indexsuche:** gespeicherte Ordner werden auch nach Neustart unmittelbar durchsucht. Die Aktualisierung läuft getrennt im Hintergrund; fehlende Cachebereiche werden weiterhin am Speicherort gelesen. F5 erzwingt eine erneute Prüfung, ungeprüfte Cachetreffer sind gekennzeichnet.

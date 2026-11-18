@@ -848,3 +848,15 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Lokales Quellcodearchiv aus Code-Commit: 89 Einträge. Beide Archive ohne private Cache-/Indexdaten, Benutzerkonfigurationen, Nutzer-Testbestände oder Testprotokolle geprüft.
 - Entpacktes Paket erfolgreich gestartet. GitHub-Uploadgröße und SHA-256 stimmen mit lokalem ZIP überein; Repository vor Upload als privat geprüft und unverändert.
 - Vollständige Suite: 134 Kern- und 355 Fenster-/Integrationsprüfungen (489). Bestehende Nutzerinstanz und deren Suchindex nicht verändert. Historische lokale ZIP 0.6.4 weiterhin unversioniert/unberührt.
+
+### Umsetzung 0.7.4 – Hintergrundindex (18.11.2026)
+
+- App-Lebensdauer von MainWindow getrennt, gemeinsamer BackgroundIndexHost pro Benutzerprofil. Fensterschließen beendet bei aktivem Hintergrundbetrieb weder Prozess noch Index. UI-Aufträge, Timer und Beobachter abmelden; Fenster später neu erstellen und gespeicherte Größen/Ansichten laden.
+- Exklusiver Profilbesitz und lokale, benutzerbeschränkte Pipe für feste Fensteraktivierung. Weitere Starts leiten zum bestehenden Prozess weiter. Kein zweiter schreibender Indexbesitzer neuer Versionen.
+- Native Windows-Infobereichsanzeige mit freigegebenem eigenen Logo: Öffnen, Einstellungen, Indexpause/Fortsetzen, vollständig Beenden. Symbole nach Taskleisten-Neustart nur bei gewünschtem Hintergrundbetrieb wiederherstellen.
+- Einstellungen → Suchindex: Hintergrundbetrieb (Standard an), Autostart bei Benutzeranmeldung (Standard aus). HKCU-Run, keine Systemrechte und keine Dienstinstallation. Gespeicherte Schema-6-Erweiterung kompatibel; Index-/Ordnerdaten unverändert weiterverwenden.
+- Quellen unabhängig vom Fenster ermitteln: schnelle/Cloud-Quellen zuerst starten, explizite Shell-/Netzwerkziele anschließend; etwa minütlich erneut entdecken und neue Wurzeln anhängen. Hintergrund-Leerlauf verwendet Activity statt großer Statistikneuberechnung.
+- Überwachungslücken: betroffene gespeicherte Sätze explizit zur Metadatenreparatur vormerken, auch wenn Beobachter inzwischen wieder funktioniert. 64-KiB-Puffer, parallele Registrierungsversuche bündeln, fehlerhafte Beobachter freigeben.
+- Details und Plattformquellen in docs/HINTERGRUNDINDEX.md. Updateprüfung/Installer und übrige zurückgestellte Funktionen unverändert.
+
+- Abschlussprüfung 0.7.4: Build ohne Warnungen/Fehler, 136 Kern- und 379 Fenster-/Integrationsprüfungen bestanden (515). Isolierte Mehrprozessprüfung umfasst tatsächliche gemeinsame Suche und Instanzwechsel nach Neuaufbau. Native Tray-Registrierung und GUID-Autostart-Testschlüssel geprüft. Echter Nutzer-Autostart und laufende 0.7.3-Instanz unverändert; keine Nutzerdateien mutiert. Suchtest 150000 DLLs: 98,07 ms maximale Eingabepause, 17,51 ms Abbruch. Suchindex-Einstellungen gerendert und visuell geprüft.
