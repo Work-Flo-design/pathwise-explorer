@@ -839,3 +839,12 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Einstellungen: OK, Abbrechen, Übernehmen rechtsbündig. Normale Fußzeile Gesamtbestand | Auswahl, jeweils Ordner · Dateien · Größe; Suche ohne Doppelzeile/Größen/technische Fortschrittszahlen.
 
 - Validierung 0.7.3: Build ohne Warnungen/Fehler, 134 Kern- und 355 Fenster-/Integrationsprüfungen bestanden (489). Such-/Headerprüfungen gezielt vorab 42 bestanden. Einstellungsreiter und schmale/breite Header gerendert und visuell geprüft. Synthetisch 150000 DLL-Treffer: maximal 217,18 ms Eingabepause, 27,62 ms Leeren/Abbruch. Nur eigens erzeugte Testdaten, keine Nutzerdateien verändert.
+
+### Auslieferung 0.7.3 bestätigt (18.11.2026)
+
+- Code-Commit: c03438c6fc0bc928e21b879628593e35fabc1aef.
+- GitHub-Test-Release: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.7.3
+- Programm-ZIP: Pathwise-Explorer-0.7.3.zip, 480427 Bytes, 7 freigegebene Dateien. SHA-256: 400c57b54d839641ad631fb596675e889d596971c1fc8014d2436b0494c2abf4.
+- Lokales Quellcodearchiv aus Code-Commit: 89 Einträge. Beide Archive ohne private Cache-/Indexdaten, Benutzerkonfigurationen, Nutzer-Testbestände oder Testprotokolle geprüft.
+- Entpacktes Paket erfolgreich gestartet. GitHub-Uploadgröße und SHA-256 stimmen mit lokalem ZIP überein; Repository vor Upload als privat geprüft und unverändert.
+- Vollständige Suite: 134 Kern- und 355 Fenster-/Integrationsprüfungen (489). Bestehende Nutzerinstanz und deren Suchindex nicht verändert. Historische lokale ZIP 0.6.4 weiterhin unversioniert/unberührt.
