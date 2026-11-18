@@ -443,3 +443,12 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Oberflächentexte in allen Bereichen auf das notwendige Minimum kürzen. Beispiel im Eigenschaftenfenster: „Versteckte und Systemdateien inklusive.“
 - Nicht enthaltene bzw. nicht ausgeführte Funktionen dort nicht beschreiben. Ausführliche Anleitungen/Erklärungen ausschließlich unter Hilfe beibehalten bzw. dorthin verlagern. Erforderliche Hinweise auf vorläufige oder unvollständige Ergebnisse kurz und eindeutig erhalten.
 - Nutzer verlangt ausdrücklich nur Vormerkung für die nächste Änderung; jetzt keine Programmänderung, kein Build und kein Release.
+
+## Konkretisierung der Textkürzung: Suchindex (18.11.2026)
+
+- Für die nächste Version vormerken, noch nicht umsetzen: alle im Nutzer-Screenshot rot gestrichenen Erklärungstexte im Reiter Suchindex entfernen.
+- Entfernen: Einleitung zu gespeicherten Namen/Metadaten und ausgeschlossenen Inhalten/Netzwerksuche; erläuternder Betriebsmodus-Satz; längerer Absatz zu Cacheabdeckung/Verdrängung/gleichbleibendem Verbrauch/Aktualität; ausführlicher Überwachungs-Reparaturtext; Erklärung zum gemeinsamen Index/Tray/Autostart/Programmverschieben; Nutzungsvorrang-/Direktlese-/Hintergrundabsatz; bisheriger langer Hinweis unter den Cache-Schaltflächen.
+- Zahlen, kurzer Lauf-/Pausenstatus, Verzeichnisabgleiche und Anzahl unerreichbarer/geschützter Bereiche sowie Bedienelemente erhalten. Zustände wie laufende Reparatur bei Bedarf knapp benennen; keinen langen Erklärungssatz dafür anzeigen.
+- Beim freien Größenfeld nur „Im Zahlenfeld sind auch andere Größen und Werte über 5 GB möglich.“ stehen lassen; den Zusatz zu Übernehmen/OK entfernen.
+- Unter „Cache löschen“ und „Neu aufbauen“ als knappen Ersatz verwenden: „Neu aufbauen löscht zuerst den gesamten Cache.“
+- Allgemeine Schreibregel weiter bekräftigt: nicht erläutern, was unberührt oder nicht betroffen ist. Ausführliche Anleitung ausschließlich unter Hilfe.
