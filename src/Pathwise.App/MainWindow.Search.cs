@@ -32,7 +32,7 @@ public partial class MainWindow
         {
             if (!SearchActive || searchRunning || searchChangesShown || Interlocked.Exchange(ref searchDirty, 0) == 0) return;
             searchChangesShown = true;
-            SearchStatus.Text += " · Inhalt geändert – F5 aktualisiert.";
+            SearchInput.ToolTip = "Inhalt geändert – F5 aktualisiert die Suchergebnisse.";
         };
         void BindFilterTip(CheckBox filter, TextBlock status)
         {
@@ -148,6 +148,7 @@ public partial class MainWindow
         searchChangesShown = false;
         bool hidden = showHidden, system = showSystem;
         searchRunning = true;
+        SearchInput.ToolTip = "Namenssuche im aktuellen Ordner und seinen Unterordnern. Indexdaten werden im Hintergrund aktualisiert.";
         SearchStatus.Text = "Suche wird vorbereitet …";
         SearchStatus.Visibility = Visibility.Visible;
         UpdateSearchColumn();
@@ -203,7 +204,7 @@ public partial class MainWindow
                 }
             }
             if (searchTestSource != null) await searchTestSource(scope, text, hidden, system, Publish, token);
-            else await index.SearchAsync(scope, text, hidden, system, Publish, token);
+            else await index.SearchIndexedAsync(scope, text, hidden, system, Publish, token);
             Task lastPresentation;
             lock (publishGate) lastPresentation = presentation;
             await lastPresentation;
@@ -228,10 +229,7 @@ public partial class MainWindow
         applyingSearchPresentation = true;
         try { ApplySort(totals); }
         finally { applyingSearchPresentation = false; }
-        string count = $"{batch.Entries.Length:N0} Treffer · {batch.Directories:N0} Ordner";
-        SearchStatus.Text = batch.Finished
-            ? count + (batch.Unavailable > 0 ? $" · {batch.Unavailable:N0} Bereiche ungeprüft / nicht erreichbar" : " · Suche abgeschlossen")
-            : count + (batch.Verifying ? " · Indexdaten, Aktualität wird geprüft …" : " · Weitere Bereiche werden durchsucht …");
+        SearchStatus.Text = $"{totals.Folders:N0} Ordner · {totals.Files:N0} Dateien · " + (batch.Finished ? "Suche abgeschlossen" : "Suche läuft …");
         RightEmpty.Text = batch.Finished ? batch.Unavailable > 0 ? "Keine Treffer in den erreichbaren Bereichen" : "Keine Treffer" : "Suche läuft …";
         RightEmpty.Visibility = Contents.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -274,6 +272,7 @@ public partial class MainWindow
     private void UpdateSearchColumn()
     {
         Status.Visibility = SearchActive ? Visibility.Collapsed : Visibility.Visible;
+        Summary.Visibility = SearchActive ? Visibility.Collapsed : Visibility.Visible;
         bool attached = detailsView.Columns.Contains(searchLocationColumn);
         if (SearchActive && !attached) detailsView.Columns.Add(searchLocationColumn);
         else if (!SearchActive && attached) detailsView.Columns.Remove(searchLocationColumn);

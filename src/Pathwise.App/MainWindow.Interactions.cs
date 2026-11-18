@@ -198,7 +198,7 @@ public partial class MainWindow
         menu.Items.Add(new Separator());
         Add("Als ZIP komprimieren …", "zip", mutable);
         Add("Pfad kopieren", "path", any);
-        Add("Eigenschaften", "properties", one);
+        Add("Eigenschaften", "properties", any);
         return menu;
     }
     private static bool HasClipboardFiles()
@@ -242,7 +242,10 @@ public partial class MainWindow
                     if (selected is [var pinFolder]) await SetQuickAccessPinnedAsync(pinFolder, command == "quick-pin");
                     break;
                 case "openwith": if (selected.Length == 1) ShellActions.OpenWith(selected[0].FullPath, owner); break;
-                case "properties": if (selected.Length == 1) ShellActions.Properties(selected[0].FullPath, owner); break;
+                case "properties":
+                    if (selected.Length == 1) ShellActions.Properties(selected[0].FullPath, owner);
+                    else if (selected.Length > 1) new SelectionPropertiesWindow(selected, EnsureSearchIndex) { Owner = this }.Show();
+                    break;
                 case "admin": if (selected.Length == 1) Process.Start(new ProcessStartInfo(selected[0].FullPath) { UseShellExecute = true, Verb = "runas" }); break;
                 case "path": if (selected.Length > 0) Clipboard.SetText(string.Join(Environment.NewLine, selected.Select(x => x.FullPath))); break;
                 case "copy": case "cut":

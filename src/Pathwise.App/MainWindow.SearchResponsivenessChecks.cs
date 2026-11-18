@@ -80,6 +80,8 @@ public partial class MainWindow
             header.Arrange(new Rect(0, 0, width, header.DesiredSize.Height));
         }
         Layout(900);
+        check(title.Text == "An example folder n…" && PaneHeaderPanel.ShortTitle("1234567890123456789😀long") == "1234567890123456789…",
+            "Long titles shorten to twenty text elements before allocating search width");
         double natural = title.DesiredSize.Width, full = header.FullFilterWidth;
         check(border.Visibility == Visibility.Visible && border.RenderSize.Width == 360 && border.RenderSize.Height == 34,
             "Search field has generous Explorer-like width and the configured path-field height");
@@ -93,9 +95,9 @@ public partial class MainWindow
         Layout(natural + full + 7);
         check(Equals(filter.Content, "Mit Dateien") && title.RenderSize.Width >= natural - 1,
             "Only after hiding search does the filter caption shorten");
-        Layout(286);
+        Layout(200);
         check(border.Visibility == Visibility.Collapsed && title.RenderSize.Width < natural,
-            "Folder title trims last at the existing minimum pane width");
+            "Folder title trims further only after search and long filter caption give way");
         filter.IsChecked = true;
         PaneHeaderPanel.SetHiddenCount(filter, 12);
         Layout(900);

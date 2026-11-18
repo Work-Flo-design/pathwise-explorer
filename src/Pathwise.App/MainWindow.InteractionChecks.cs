@@ -34,7 +34,7 @@ public partial class MainWindow
         check(Folders.SelectedItem == null && history.Current == fixture && rightPath == fixture && Contents.Items.Count == 3, "Clearing the middle selection shows current-folder contents on the right without navigating");
         await NavigateAsync(fixture);
         Contents.SelectedItem = Contents.Items.OfType<BrowserEntry>().Single(x => x.Name == "report.txt");
-        check(Summary.Text.Contains("1 Datei ausgewählt") && Summary.Text.Contains("gesamt"), "Right selection updates status with total and selected sizes");
+        check(Summary.Text.Contains("1 Datei") && Summary.Text.EndsWith("ausgewählt") && Summary.Text.Contains("gesamt"), "Right selection updates status with total and selected sizes");
         Contents.UnselectAll();
         check(!Summary.Text.Contains("ausgewählt") && Summary.Text.Contains("gesamt"), "Clearing file selection preserves the total size summary");
         Contents.SelectedItem = Contents.Items.OfType<BrowserEntry>().Single(x => x.Name == "report.txt");

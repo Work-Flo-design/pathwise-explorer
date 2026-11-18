@@ -810,3 +810,32 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Entpacktes Paket erfolgreich gestartet. GitHub-Größe und SHA-256 stimmen mit lokalem ZIP überein; Sichtbarkeit vor Upload als privat geprüft und unverändert.
 - Vollständige Suite: 122 Kern- und 349 Fensterprüfungen. Abschließende Diagnosebildkorrektur nur im Test-Renderer, anschließend Headerchecks erneut erfolgreich und Bilder geprüft.
 - Bestehender Benutzerindex und Programmdateien anderer Versionen nicht verändert. Historische lokale ZIP 0.6.4 bleibt unversioniert/unberührt.
+
+### Diagnose zur Indexierungsdauer nach Nutzerbericht (18.11.2026)
+
+- Nutzer sieht bei Suche nach .iso auf C: sechs Treffer und 4759 Ordner und bezweifelt Hintergrundindexierung.
+- Codeprüfung: angezeigte Ordnerzahl stammt aus der aktuellen Suchabfrage, nicht aus dem Gesamtfortschritt des Hintergrunddurchlaufs.
+- Hintergrunddurchlauf hat Task.Delay(5) je verarbeitetem Verzeichnis, zusätzlich Metadaten-/Cachearbeit. Bei 200000 Verzeichnissen allein nominell etwa 17 Minuten Pause; keine gemessene Gesamtlaufzeit oder Restzeit.
+- validated wird nicht persistiert und beginnt nach Neustart leer. Cache wird zwar wiederverwendet, aber noch nicht in dieser Sitzung validierte Bereiche bei der Suchabfrage erneut live gelesen. Das erklärt lange Erst-/Neustartsuchen trotz vorhandenem Cache; längeres Warten allein beseitigt die Architekturgrenze nicht.
+- Cacheverdrängung bedeutet außerdem, dass vollständiger Durchlauf nicht vollständige dauerhafte Cacheabdeckung garantiert. Globale Fortschritts-/Restzeitanzeige fehlt.
+- Nur Diagnose festgehalten; keine weitere Such-/Indeximplementierung in diesem Schritt freigegeben oder begonnen.
+
+### Diagnose: gleichbleibender Cache bei laufender Aktivitätsanzeige (18.11.2026)
+
+- Keine zusätzliche feste 1-GB-Grenze im geprüften Code gefunden; Evict und Save verwenden das aktive konfigurierbare Limit.
+- IndexStatistics.Working wird sowohl beim ersten Durchlauf als auch bei erneuter Verarbeitung durch Änderungsereignisse/Abgleich gesetzt. Die UI nennt beides „Speicherorte werden im Hintergrund erfasst“; daher kein Beleg für noch wachsenden Erstindex.
+- Stabile Größe ist bei Umschreiben vorhandener Datensätze oder übersprungenen unzugänglichen Quellen möglich. Ohne gesonderten Erstlauf-/Neuerfassungsfortschritt lässt sich dessen Abschluss aus der Anzeige nicht sicher ableiten.
+- Read-only-Prozessprüfung zeigte eine laufende Instanz 0.7.2; keine parallele alte Version festgestellt. Keine Instanz verändert und kein Benutzerindex ausgelesen.
+- Nur Diagnose, keine weitere Programmänderung in diesem Schritt.
+
+### Umsetzung 0.7.3 (18.11.2026)
+
+- Gesammelte Nutzerfreigabe einschließlich nachträglicher Auswahl-Fußzeilengestaltung umgesetzt. Zurückgestellte Funktionen nicht ergänzt.
+- SearchIndexedAsync verwendet gespeicherte Namensfilter/Dateilisten unabhängig von der sitzungsinternen Validierungsmenge. Fehlende/verdrängte Bereiche werden weiter direkt gelesen. Explizite Invalidierung/F5 erzwingt Live-Metadaten; unverifizierte Cachetreffer bleiben gekennzeichnet. Bisherige SearchAsync bleibt interne vollständige Validierungsschnittstelle.
+- Hintergrundindex ohne fixe 5-ms-Pause je Verzeichnis; stattdessen kooperativ nach 64 Verzeichnissen abgeben. Keine Geschwindigkeitsgarantie für langsame Provider.
+- Indexstatistik zeigt eindeutige gespeicherte Ordner und Dateien, Cache/Limit, Erstlaufstatus, Abgleiche dieser Sitzung, unerreichbare Bereiche und Erklärung gleichbleibender Cachegröße. Erstlaufabschluss je Quellenkonfiguration lokal gespeichert. Alte Dateizahlen aus Cachedateien im Hintergrund nachtragen; laufende Suche hat Vorrang. Gelöschte Unterbäume aus dem Cache entfernen.
+- Mehrfach-Eigenschaften mit vorläufigem Cacheergebnis und anschließender eigener Metadatenprüfung. Überlappende Auswahl deduplizieren, Hidden/System mitzählen, Verzeichnislinks auslassen/als unvollständig markieren. Einzelauswahl behält native Windows-Eigenschaften.
+- Titellimit 20 Unicode-Textzeichen einschließlich Ellipse vor Headerbreitenberechnung; Pfad-Tooltips und Mindestbreiten unverändert.
+- Einstellungen: OK, Abbrechen, Übernehmen rechtsbündig. Normale Fußzeile Gesamtbestand | Auswahl, jeweils Ordner · Dateien · Größe; Suche ohne Doppelzeile/Größen/technische Fortschrittszahlen.
+
+- Validierung 0.7.3: Build ohne Warnungen/Fehler, 134 Kern- und 355 Fenster-/Integrationsprüfungen bestanden (489). Such-/Headerprüfungen gezielt vorab 42 bestanden. Einstellungsreiter und schmale/breite Header gerendert und visuell geprüft. Synthetisch 150000 DLL-Treffer: maximal 217,18 ms Eingabepause, 27,62 ms Leeren/Abbruch. Nur eigens erzeugte Testdaten, keine Nutzerdateien verändert.

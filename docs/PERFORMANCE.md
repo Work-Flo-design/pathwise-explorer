@@ -25,3 +25,13 @@ Ein exemplarischer Vorher-/Nachherlauf, keine statistische Gesamtaussage. Die Me
 ## Korrektheitsprüfungen
 
 Bestehende komplette Funktionssuite, neue Summen- und Cacheprüfungen einschließlich paralleler Zugriffe, Auswahl behalten, alle Sortierfelder/Richtungen, Snapshotwechsel mit geänderter Dateigröße und Select-all/Unselect-all. Große Ordner weiterhin in allen fünf Ansichten prüfen. Keine Nutzerdateien für Messung oder Dateiaktionstests verwenden.
+
+## Suche und Eigenschaften 0.7.3 (18.11.2026)
+
+- Die Oberfläche verwendet SearchIndexedAsync: gespeicherte Verzeichnisse unabhängig vom nur sitzungsinternen validated-Set abfragen; keine vollständige Live-Nachprüfung nach Neustart in jeder Suchanfrage. Kandidatenfilter auch auf persistierte Daten anwenden. Fehlende/invalidierte Daten weiterhin vollständig nachlesen, Ergebnisse aus noch nicht validiertem Cache kennzeichnen. Hintergrundabgleich und F5 erhalten die Aktualisierung.
+- Beleg der Trennung: eigener Test verschiebt die selbst angelegte Datenwurzel offline und fragt einen wieder geöffneten Index ab. Beide DLL-Namen ohne Quellzugriff gefunden, als ungeprüft gekennzeichnet; rund 1,9 ms bei nur zwei Treffern. Das ist ein Korrektheitsnachweis, kein Massendaten-Benchmark.
+- Bestehender 2002-Dateien-Test: etwa 208 ms mit absichtlich 64-KiB-Cache; fünf warme Abfragen zusammen rund 24 ms. Messung mit ausreichendem Cache vs. Verdrängung, keine universelle Geschwindigkeitszusage.
+- Eigene WPF-Metadatenquelle mit 150000 DLL-Treffern: vollständiger Lauf 0.7.3 maximale Eingabepause 217,18 ms, Leeren/Abbruch 27,62 ms. Veraltete Rückmeldungen werden weiter verworfen, Auswahl-/Sortierarbeit bleibt gebündelt.
+- Hintergrundindex beseitigt fixe 5 ms je Ordner; kooperativer Yield alle 64 Abgleiche. Keine Umstellung auf Rust oder neue Fremdkomponente.
+- Mehrfach-Eigenschaften: deduplizierte Wurzeln, HashSet für eindeutige Pfade, Berechnung und Cachelesung außerhalb der Oberfläche, Fortschrittsmeldungen höchstens etwa alle 150 ms und nur eine ausstehende Meldung. Indexschätzung wird vollständig durch Metadatenvalidierung ersetzt, nicht als exakter Livebestand ausgegeben.
+- Cachegrenzen bleiben erhalten. Bei veränderten Eltern keine quadratischen Vergleiche ihrer Unterordnernamen; HashSet für neue Namen. Entfernte Unterbäume aus Statistiken und Cache entfernen. Alte Manifeste kompatibel ohne Originalzugriffe um Datei-Zählwerte ergänzen; laufende Suchaufträge haben Vorrang.

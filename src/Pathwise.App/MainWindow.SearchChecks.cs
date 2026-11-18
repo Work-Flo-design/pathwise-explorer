@@ -25,6 +25,8 @@ public partial class MainWindow
                 "Recursive search replaces only the right pane");
             check(detailsView.Columns.Contains(searchLocationColumn) && SearchStatus.Text.Contains("Suche abgeschlossen"),
                 "Search exposes locations and a truthful completion status");
+            check(Summary.Visibility == Visibility.Collapsed && !SearchStatus.Text.Contains("gesamt") && !SearchStatus.Text.Contains("Treffer"),
+                "Search footer contains only found folder/file counts and completion state");
             var menu = BuildContextMenu(Contents);
             Contents.SelectedItem = Contents.Items[0];
             menu = BuildContextMenu(Contents);
@@ -118,10 +120,11 @@ public partial class MainWindow
             int completedVersion = searchVersion;
             EnsureSearchIndex().Invalidate(root);
             await Task.Delay(650);
-            check(!searchRunning && completedVersion == searchVersion && SearchStatus.Text.Contains("F5"),
+            check(!searchRunning && completedVersion == searchVersion && (SearchInput.ToolTip as string)?.Contains("F5") == true,
                 "Filesystem changes mark completed results for refresh without restarting a broad search");
             SearchInput.Clear();
 
+            await RunSelectionPropertyChecksAsync(root, check);
             await RunSettingsButtonChecksAsync(check);
             CheckHeaderLayout(check);
             await RenderCompactHeadersAsync();
@@ -136,6 +139,26 @@ public partial class MainWindow
         }
         finally { SearchInput.Clear(); await NavigateAsync(fixture); }
     }
+    private async Task RunSelectionPropertyChecksAsync(string root, Action<bool, string> check)
+    {
+        await NavigateAsync(root);
+        Contents.SelectAll();
+        check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Single(i => Equals(i.Header, "Eigenschaften")).IsEnabled,
+            "Properties are enabled for a normal multi-selection outside search");
+        var properties = new SelectionPropertiesWindow(Contents.SelectedItems.OfType<BrowserEntry>().ToArray(), EnsureSearchIndex) { Owner = this };
+        try
+        {
+            properties.Show();
+            await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+            await properties.Calculation;
+            check(properties.Result.Text.Contains("1 Ordner") && properties.Result.Text.Contains("2 Dateien") && properties.Progress.Text == "Berechnung abgeschlossen.",
+                "Multi-selection properties asynchronously display recursive verified totals");
+        }
+        finally { properties.Close(); Contents.UnselectAll(); }
+        check(PaneHeaderPanel.ShortTitle("12345678901234567890") == "12345678901234567890",
+            "Twenty-character titles remain unchanged");
+    }
+
     private async Task RunSettingsButtonChecksAsync(Action<bool, string> check)
     {
         int saved = 500;
@@ -148,6 +171,8 @@ public partial class MainWindow
             dialog.ApplyButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             check(dialog.IsVisible && saved == 700, "Settings Apply saves without closing the settings window");
+            var buttons = ((System.Windows.Controls.Panel)dialog.ApplyButton.Parent).Children.OfType<Button>().Select(b => b.Content as string);
+            check(buttons.SequenceEqual(new[] { "OK", "Abbrechen", "Übernehmen" }), "Settings buttons are ordered OK Cancel Apply in the existing right-aligned group");
             dialog.TooltipDelayInput.Text = "900";
         }
         finally { dialog.Close(); }

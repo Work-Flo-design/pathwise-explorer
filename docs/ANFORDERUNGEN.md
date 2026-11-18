@@ -386,3 +386,45 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Suchabbruch und Leeren bei links-/mittlerem Ordnerwechsel nachträglich für diese Version freigegeben.
 - Nur Einstellungsfenster: Übernehmen speichert und bleibt offen, OK speichert und schließt. Nicht übernommene Entwürfe beim Schließen verwerfen; Fehler sichtbar, keine Wirkung auf andere Dialogtypen.
 - Nutzerbericht Cache plateau/Fehlerzähler: aktives Limit anzeigen, unterschiedliche unerreichbare Pfade zählen, Schreibfehlercode ausgeben/bei Erfolg entfernen, paralleles Lesen/Dateiersetzen robust gestalten.
+
+## Vorgemerkt: Schaltflächen im Einstellungsfenster (18.11.2026)
+
+- Bei der nächsten Änderung die Schaltflächen ausschließlich im Einstellungsfenster von links nach rechts als OK, Abbrechen, Übernehmen anordnen.
+- Die gesamte Schaltflächengruppe bleibt rechtsbündig.
+- Bestehende Bedeutung erhalten: OK speichert/schließt, Abbrechen verwirft nicht übernommene Entwürfe, Übernehmen speichert/bleibt offen.
+- Jetzt nur vormerken, noch keine Oberflächenänderung.
+
+## Anpassungswunsch: lange Ordnertitel vor dem Suchfeld kürzen (18.11.2026)
+
+- Nutzer berichtet: Suchfeld verschwindet bei langem Ordnernamen zu früh.
+- Ordnernamen über 20 Zeichen zuerst kürzen und mit … kennzeichnen, bevor das Suchfeld wegen Platzmangels reduziert/ausgeblendet wird.
+- Vollständiger Name/Pfad im Tooltip erhalten, Bereichsmindestbreiten beibehalten.
+- Vor Umsetzung noch Umfang mit offener Vormerkung zur Buttonreihenfolge im Einstellungsfenster abstimmen. Indexarchitektur bisher nur diagnostiziert, keine Umsetzung freigegeben.
+
+## Ergänzungswunsch: globaler Indexstatus in Einstellungen (18.11.2026)
+
+- Globale Hinweise im Reiter Einstellungen → Suchindex anzeigen: erster Durchlauf läuft, erster Durchlauf abgeschlossen, spätere Änderungen werden aktualisiert; Pause bzw. Wartezustände klar unterscheiden.
+- Anzahl tatsächlich im aktuellen Index gespeicherter Ordner UND Dateien anzeigen, nicht nur die Zahl der Verzeichnisdatensätze. Doppelzählungen vermeiden und verdrängte/entfernte Indexeinträge bei den Zahlen berücksichtigen.
+- Cacheverbrauch und aktives Limit daneben beibehalten.
+- Fortschritt einer konkreten Suchanfrage im rechten Bereich davon getrennt darstellen; deren Ordnerzähler nicht als globale Indexabdeckung ausgeben.
+- Mit den noch offenen Anpassungen zur Titelkürzung und Buttonreihenfolge vor der nächsten Umsetzung abstimmen. Bisher keine neue Such-/Indeximplementierung begonnen.
+
+## Vorgemerkt: Mehrfach-Eigenschaften und übersichtliche Fußzeile (18.11.2026)
+
+- Kontextmenü Eigenschaften für mehrere rechts ausgewählte Dateien/Ordner aktivieren.
+- Eigenschaften sollen direkte Auswahlzahlen und rekursive Gesamtzahlen einschließlich darunterliegender Ordner/Dateien sowie Gesamtgröße anzeigen.
+- Vor Umsetzung präzisieren: Einbeziehung versteckter/Systemdateien unabhängig von Ansicht; eindeutige Zählung überlappender Auswahl (Elternordner plus ausgewähltes Kind); logische Dateigröße vs. belegter Datenträgerplatz.
+- Empfehlungen zur Abstimmung: direkte Auswahl und rekursiven Gesamtbestand getrennt ausweisen, denselben Pfad im Gesamtbestand nur einmal zählen, Hidden/System für vollständige Eigenschaften mit erfassen, nur Metadaten lesen/keine Cloud-Originaldownloads, unzugängliche Bereiche als unvollständig kennzeichnen, Berechnung asynchron abbrechbar.
+- Nutzer bemängelt doppelte normale Fußzeileninformationen bei vollständiger Auswahl. Darstellung vor Umsetzung entsprechend vereinfachen; normales Auswahlverhalten mit bisherigen Gesamt-/Auswahlregeln abstimmen.
+- Während Suche nur gefundene Dateien/Ordner und Suche läuft/abgeschlossen in der Fußzeile. Keine Größen, doppelte Auswahlzahlen, Anzahl durchlaufener Ordner oder zusätzliche technische Fortschrittsdetails dort. Globaler Indexstatus gehört in die Einstellungen.
+- Ausdrücklich zunächst vormerken; noch keine Implementierung.
+
+## Freigegeben und umgesetzt 0.7.3 (18.11.2026)
+
+- „Tu alles“ gibt die gesammelten Punkte einschließlich Trennung von Indexsuche und Hintergrundaktualisierung frei. Kein weiterer Freigabestopp erforderlich. Update/Installer, eigene Darstellungsprofile und integrierter Papierkorb bleiben ausdrücklich zurückgestellt.
+- Rechts-/Mitte-Titel über 20 Textzeichen zuerst auf 19 Zeichen plus … kürzen, bevor das Suchfeld schrumpft/verschwindet. Vollständiger Pfad bleibt Tooltip, Mindestbreiten bleiben.
+- Nur Einstellungen: rechtsbündig von links nach rechts OK, Abbrechen, Übernehmen. Bedeutung unverändert.
+- Suchfußzeile ausschließlich gefundene Ordner-/Dateizahlen und läuft/abgeschlossen. Globale Indexzahlen/-phase in Einstellungen; keine Summengröße, Auswahl- oder Traversierungszahlen im Suchstatus.
+- Nach Rücknahme der vermuteten Doppelzählung wurde normale Fußzeile ausdrücklich nur gestalterisch neu freigegeben: Gesamtordner · Gesamtdateien · Größe gesamt | ausgewählte Ordner · ausgewählte Dateien · Größe ausgewählt. Nur ein Trennstrich, nicht ausgewählte Objekttypen im Auswahlteil weglassen.
+- Mehrfach-Eigenschaften unabhängig von Suche: direkte Auswahl, deduplizierte rekursive Ordner-/Dateizahlen und logische Dateigröße; versteckte/Systemdateien einschließen. Indexschätzung vorläufig, danach asynchron und abbrechbar sämtliche Metadaten prüfen. Unzugängliche/verknüpfte Bereiche als unvollständig kennzeichnen. Keine Cloud-Inhaltsdownloads.
+- Indexsuche nutzt persistierte Verzeichnisse unmittelbar, auch nach Neustart; ursprünglichen Speicherort nur für fehlende oder ausdrücklich invalidierte Daten lesen. Hintergrundabgleich getrennt, F5 erzwingt Prüfung. Alte/ungeprüfte Treffer im Speicherort kennzeichnen.

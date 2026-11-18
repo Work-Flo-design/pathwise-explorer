@@ -1,4 +1,4 @@
-# Suche und Indexcache 0.7.2
+# Suche und Indexcache 0.7.3
 
 Stand: 18.11.2026.
 
@@ -62,3 +62,17 @@ Größerer lokaler Test: 2002 künstliche Dateien, absichtlich 64 KiB Cache; vol
 - Nur SettingsWindow: Übernehmen speichert/offen, OK speichert/schließen, Abbrechen ohne neue Übernahme. Cache-Schaltflächen wie vorher sofort wirksam.
 - Cacheort: %LOCALAPPDATA%/PathwiseExplorer/SearchIndex. Automatische Erfassung bei Start, sofern nicht pausiert; Limit keine Sollbelegung. Verbrauch neben wirksamem Limit anzeigen.
 - Fehlerstatistik zählt unterschiedliche bekannte unerreichbare Quellen, nicht Fehlversuche; nach erfolgreicher Prüfung entfernen. Cache-Schreibfehler mit Typ/HRESULT und nach erfolgreichem Folgeschreiben zurücksetzen. Bei parallelem Lesen atomare Dateiersetzung mit passenden FileShare-Flags.
+
+## Anpassung 0.7.3 (18.11.2026)
+
+Die Anwendung verwendet für Benutzersuchen jetzt SearchIndexedAsync. Gespeicherte Namensfilter und Verzeichnislisten werden unmittelbar abgefragt, ohne nach Neustart jeden vorhandenen Satz am Originalspeicher zu validieren. Kandidatenausschluss und rekursive Sichtbarkeitsregeln bleiben erhalten. Fehlende/verdrängte Sätze werden wie bisher direkt gelesen; sehr breite Suchbegriffe können entsprechend mehr lokale Cachelisten laden. Kein zusätzlicher Datenbank- oder Bibliotheksbedarf. SearchAsync bleibt für bewusst vollständige Validierung und deren Tests erhalten.
+
+Die automatische Hintergrundprüfung aktualisiert Quellen unabhängig davon. Noch nicht in dieser Sitzung überprüfte Treffer sind als ungeprüft/offline gekennzeichnet. F5 invalidiert den gewählten Bereich und erzwingt erneutes Lesen; Änderungen an fertigen Ergebnissen werden im Tooltip des Suchfelds als F5-Hinweis angezeigt. Ein abgeschlossener Suchlauf ist keine Garantie für die Aktualität sämtlicher zwischengespeicherter Daten.
+
+Einstellungen zeigen erste Erfassung, abgeschlossenen Erstlauf und laufenden späteren Abgleich getrennt. Der Erstlaufabschluss wird für die konkrete Liste angebundener Wurzeln in completed-roots.json im privaten Cache gespeichert. Nach Neustart trotzdem Abgleich durchführen, um Änderungen während geschlossener Anwendung zu erfassen. Ein Durchlaufabschluss ist weder vollständige Erreichbarkeit noch vollständige dauerhafte Cacheabdeckung: Fehler und Verdrängung bleiben möglich. Der Zähler „Verzeichnisabgleiche“ zählt Arbeit dieser Sitzung, keinen Prozentfortschritt.
+
+Ordnerzahl ist die eindeutige Vereinigung gespeicherter Verzeichnissätze und ihrer gespeicherten Ordnernamen. Dateizahl ist die Summe ihrer unmittelbaren Dateinamen, einschließlich Hidden/System. Dateien in nicht mehr gecachten Unterbäumen zählen nicht; ein verbliebener Ordnername kann dennoch im übergeordneten Cache vorhanden sein. Alte Manifeste ohne Dateizahl werden nur aus ihren lokalen Cachelisten nachgezählt, währenddessen gekennzeichnet. Gelöschte Unterbäume beim Elternabgleich entfernen.
+
+Der Cache ist ein Limit, kein Füllziel. Aktualisierung vorhandener Namen kann trotz weiterlaufender Aktivität nahezu denselben Platz belegen. Laufstatus und Zahlen stehen in Einstellungen; die Suchfußzeile zeigt ausschließlich gefundene Ordner, Dateien und läuft/abgeschlossen.
+
+Mehrfach-Eigenschaften: Indexdaten ausschließlich als vorläufige Schätzung. Anschließend alle ausgewählten eindeutigen Wurzeln und Nachfahren anhand von Dateisystemmetadaten prüfen, Hidden/System eingeschlossen. Logische Dateigrößen, keine Inhaltsöffnung, keine Cloud-Originaldownloads. Junctions/Symlinks nicht verfolgen; erkannte Cloudverzeichnisse per Metadaten auflisten. Unzugängliche Bereiche unvollständig markieren. Überlappende Auswahl deduplizieren. Abbruch und Fensterschließen beenden weitere Berechnung; ein bereits blockierender nativer Provider-Aufruf kann erst bei seiner Rückkehr reagieren.

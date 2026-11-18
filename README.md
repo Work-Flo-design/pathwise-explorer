@@ -1,3 +1,18 @@
+# PathWise Explorer – Stand 0.7.3
+
+- **Direkte Indexsuche:** gespeicherte Ordner werden auch nach Neustart unmittelbar durchsucht. Die Aktualisierung läuft getrennt im Hintergrund; fehlende Cachebereiche werden weiterhin am Speicherort gelesen. F5 erzwingt eine erneute Prüfung, ungeprüfte Cachetreffer sind gekennzeichnet.
+- **Indexstatus in Einstellungen:** eindeutige Ordner- und Dateizahlen, Erstlauf/Abgleich/Pause, Verbrauch und Limit. Gleichbleibender Cacheverbrauch ist bei Aktualisierungen normal; das Limit ist kein Füllziel.
+- **Mehrfach-Eigenschaften:** vorläufige Indexwerte, danach abbrechbare rekursive Metadatenprüfung mit Dateizahlen und Gesamtgröße. Überlappende Auswahlen einmal zählen, versteckte/Systemdateien einschließen. Keine Cloud-Originaldownloads.
+- **Übersichtlichere Fußzeilen:** Gesamtbestand | Auswahl, jeweils Ordner · Dateien · Größe. Bei Suche nur gefundene Ordner/Dateien und läuft/abgeschlossen.
+- Lange Kopfzeilentitel auf 20 Textzeichen einschließlich … kürzen, bevor die Suche weichen muss. Vollständiger Pfad bleibt im Tooltip.
+- Einstellungen rechtsbündig: **OK · Abbrechen · Übernehmen**, mit bisheriger Wirkung.
+
+**134 Kern- und 355 Fensterprüfungen bestanden (489 insgesamt).** Im synthetischen Test mit 150000 DLL-Treffern: maximale Eingabepause 217 ms, Leeren/Abbruch 28 ms. Einzelner Entwicklungsrechner-Lauf; keine Zeitgarantie für echte Cloud-/Netzwerkzugriffe. Einzel-Eigenschaften weiterhin über Windows.
+
+Bestehenden Index beibehalten, alte Programmversion vor Versionswechsel schließen. Updatefunktion, Installer, eigene Darstellungsprofile und integrierter Papierkorb bleiben zurückgestellt. Erstellt mit **OpenAI Codex (GPT-6)**. Projektlizenz vor öffentlicher Veröffentlichung noch festzulegen.
+
+---
+
 # PathWise Explorer – Stand 0.7.2
 
 - **Größeres Suchfeld:** etwa 360 DIP bevorzugte Breite, gleich hoch wie das Pfadfeld oben. Standardschrift, Lupe ganz rechts und angepasstes Löschkreuz. Bei schmalem Bereich verschwindet die Suche zuerst; bestehende Bereichsmindestbreiten bleiben erhalten.

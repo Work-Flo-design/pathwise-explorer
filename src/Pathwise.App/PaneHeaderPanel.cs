@@ -28,8 +28,15 @@ public sealed class PaneHeaderPanel : Panel
         FlowDirection.LeftToRight, new Typeface(control.FontFamily, control.FontStyle, control.FontWeight, control.FontStretch),
         control.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(this).PixelsPerDip).WidthIncludingTrailingWhitespace;
 
+    internal static string ShortTitle(string text)
+    {
+        var characters = StringInfo.ParseCombiningCharacters(text);
+        return characters.Length <= 20 ? text : text[..characters[19]] + "…";
+    }
+
     protected override Size MeasureOverride(Size available)
     {
+        Title.Text = ShortTitle(Title.Text);
         Title.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         string fullLabel, shortLabel;
         if (Filter.IsChecked != true) { fullLabel = "Nur Ordner mit Dateien"; shortLabel = "Mit Dateien"; }

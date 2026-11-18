@@ -84,8 +84,14 @@ public static class StatusSummary
     public static string Text(EntryTotals all, EntryTotals selected, int skipped = 0)
     {
         string result = $"{all.Folders:N0} Ordner · {all.Files:N0} Dateien · {Size(all.Bytes)} gesamt";
-        if (selected.Files > 0) result += $"  |  {selected.Files:N0} {(selected.Files == 1 ? "Datei" : "Dateien")} ausgewählt · {Size(selected.Bytes)}";
-        if (selected.Folders > 0) result += $"  |  {selected.Folders:N0} Ordner ausgewählt";
+        if (selected.Folders > 0 || selected.Files > 0)
+        {
+            var parts = new List<string>();
+            if (selected.Folders > 0) parts.Add($"{selected.Folders:N0} Ordner");
+            if (selected.Files > 0) parts.Add($"{selected.Files:N0} {(selected.Files == 1 ? "Datei" : "Dateien")}");
+            parts.Add($"{Size(selected.Bytes)} ausgewählt");
+            result += " | " + string.Join(" · ", parts);
+        }
         if (skipped > 0) result += $" · {skipped:N0} nicht lesbar";
         return result;
     }

@@ -81,7 +81,7 @@ Check(InteractionRules.Sort(sorting, SortField.Size, true).Select(e => e.Name).S
 Check(InteractionRules.Sort(sorting, SortField.Created, false).Select(e => e.Name).SequenceEqual(new[] { "Folder", "c.bin", "b.txt" }), "Creation date sorts chronologically");
 Check(InteractionRules.Sort(sorting.Append(new("..", @"C:\", true, null, null, IsParent: true)), SortField.Name, true)[0].IsParent, "Parent stays first regardless of sort direction");
 var summary = StatusSummary.Text(sorting, [sorting[0], sorting[1]]);
-Check(summary.Contains("23 B gesamt") && summary.Contains("2 Dateien ausgewählt") && summary.EndsWith("23 B"), "Status shows total and selected direct file sizes");
+Check(summary == "1 Ordner · 2 Dateien · 23 B gesamt | 2 Dateien · 23 B ausgewählt", "Status separates total and selection with one bar and identical field ordering");
 Check(!StatusSummary.Text(sorting, []).Contains("ausgewählt") && StatusSummary.Text(sorting, []).Contains("23 B gesamt"), "Unselected status retains total file size without a selection count");
 
 var prefixSearch = new NamePrefixSearch();
@@ -360,6 +360,7 @@ try { SearchOrdering.Sort(orderFixture, SortField.Name, false, new CancellationT
 catch (OperationCanceledException) { sortingCancelled = true; }
 Check(sortingCancelled, "Cancelled result ordering stops without producing a stale presentation");
 
+await NewFeatureChecks.Run(Check);
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

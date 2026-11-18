@@ -137,10 +137,17 @@ public partial class SettingsWindow : Window
         if (indexStatistics == null) return;
         var value = await Task.Run(indexStatistics);
         if (!IsVisible) return;
-        IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · aktives Limit: {value.LimitBytes / (1024d * 1024 * 1024):N3} GB · {value.Directories:N0} Ordner";
-        IndexState.Text = (value.Paused ? "Automatische Erfassung pausiert." : value.Working ? "Speicherorte werden im Hintergrund erfasst …" : "Index bereit; Änderungen werden nachgeführt.")
+        IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · aktives Limit: {value.LimitBytes / (1024d * 1024 * 1024):N3} GB\nIm Index: {value.Directories:N0} Ordner · {value.Files:N0} Dateien"
+            + (value.CountsPending ? " (Dateizählung wird aus dem bisherigen Cache ergänzt)" : "");
+        IndexState.Text = (value.Paused ? "Automatische Erfassung pausiert."
+            : !value.InitialComplete ? value.Working ? "Erster Durchlauf läuft …" : "Erster Durchlauf noch nicht gestartet."
+            : value.Working ? "Erster Durchlauf abgeschlossen. Änderungen werden im Hintergrund abgeglichen …"
+            : "Erster Durchlauf abgeschlossen. Index wartet auf Änderungen.")
+            + $"\nIn dieser Sitzung: {value.Processed:N0} Verzeichnisabgleiche."
             + (value.Unavailable > 0 ? $" {value.Unavailable:N0} Bereiche nicht erreichbar oder geschützt." : "")
-            + (value.Error == null ? "" : " " + value.Error);
+            + "\nEin abgeschlossener Durchlauf bedeutet nicht, dass alle Daten im Cache bleiben: ältere Bereiche können wegen des Limits verdrängt werden. Der Verbrauch kann bei Aktualisierungen gleich bleiben. Gespeicherte Suchdaten können bis zum nächsten Abgleich veraltet sein."
+            + (value.Error == null ? "" : "\n" + value.Error);
+        IndexState.ToolTip = value.CurrentPath;
     }
     private bool indexActionBusy;
     private async Task ResetIndexFromDialogAsync(bool rebuild)
