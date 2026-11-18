@@ -884,3 +884,15 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Zusatz „Größe und Pause werden mit Übernehmen oder OK angewendet“ entfernen; freies Größenfeld weiterhin kurz erklären. Ausführliche Hintergründe unter Hilfe.
 - Nur dokumentiert, keine Programmänderung.
 - Nutzer meldet anschließend: Seit 0.7.4 lässt sich kein zweites Explorer-Fenster mehr öffnen. Ursache: Ein-Instanz-Aktivierung öffnet/aktiviert ausschließlich App.explorer. Ein einziger Indexbesitzer setzt keine Beschränkung auf ein Explorer-Fenster voraus. Noch keine neue Umsetzung freigegeben.
+
+### Freigabe Mehrfenster, Bündelung noch offen (18.11.2026)
+
+- „Unbedingt“ bestätigt Mehrfenster-Korrektur, gemeinsamer Hintergrundindex bleibt.
+- Dateilisten-Drag-and-drop bereits fensterübergreifend vorgesehen; praktische Mehrfensterprüfung folgt mit eigenen Testdaten.
+- Vor Beginn Auswahl angefragt: gemeinsam mit vorgemerkter Byte-Anzeige/Textkürzung oder nur Mehrfenster. Noch keine Umsetzung.
+
+### Sammlung fortgesetzt: Verweildauer (18.11.2026)
+
+- Nutzer hat die Umsetzung bis zum Abschluss seiner Sammlung zurückgestellt.
+- Darstellung: „Wartezeit“ zu „Verweildauer“ umbenennen; Funktion weiterhin Verzögerung vor Tooltip-Anzeige.
+- Rot markierte Erläuterungszusätze unter Darstellungsprofil, Deckkraft und Verzögerungsbereich wie in ANFORDERUNGEN.md kürzen. Nur vorgemerkt, keine Programmänderung.

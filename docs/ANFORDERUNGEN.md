@@ -452,3 +452,18 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Beim freien Größenfeld nur „Im Zahlenfeld sind auch andere Größen und Werte über 5 GB möglich.“ stehen lassen; den Zusatz zu Übernehmen/OK entfernen.
 - Unter „Cache löschen“ und „Neu aufbauen“ als knappen Ersatz verwenden: „Neu aufbauen löscht zuerst den gesamten Cache.“
 - Allgemeine Schreibregel weiter bekräftigt: nicht erläutern, was unberührt oder nicht betroffen ist. Ausführliche Anleitung ausschließlich unter Hilfe.
+
+## Mehrere Fenster wieder ermöglichen (18.11.2026)
+
+- Nutzer bestätigt ausdrücklich: mehrere Explorer-Fenster werden benötigt und sollen wieder möglich sein.
+- Hintergrundprozess/Index weiterhin einmalig; mehrere unabhängige Explorer-Fenster desselben Prozesses zulassen. Bisherige Einfenster-Aktivierung ab 0.7.4 korrigieren.
+- Nutzer fragt nach Drag-and-drop über Fenstergrenzen. Vorhandener Code exportiert/akzeptiert Windows-Dateilisten (DataFormats.FileDrop) mit Copy/Move/Link; bei der Korrektur Übertragung zwischen PathWise-Fenstern und nach Möglichkeit mit Windows-Explorer gezielt mit eigenen Testdaten prüfen.
+- Vor Umsetzungsbeginn Umfang angefragt: Mehrfenster-Korrektur gemeinsam mit exakter Byte-Größe und Textkürzungen oder jetzt nur Mehrfenster. Antwort noch ausstehend; keine Programmänderung begonnen.
+
+## Weitere Vormerkung: Darstellung und Verweildauer (18.11.2026)
+
+- Nutzer sammelt weiter; ausdrücklich noch nichts umsetzen. Die zuvor angefragte Bündelung ist damit vertagt.
+- Unter Darstellung künftig „Verweildauer“ statt „Wartezeit“ für die Verzögerung bis zum Erscheinen der Mouseover-Informationen verwenden. Bedeutung/Wertebereich unverändert: Verzögerung vor dem Anzeigen, nicht Anzeigedauer.
+- Gemäß Screenshot außerdem die rot markierten Erläuterungszusätze kürzen: unter Darstellungsprofil nur die knappe Aussage zur Übernahme der Windows-Einstellungen behalten; Zusatz zur unabhängigen Anpassung von Deckkraft/Wartezeit entfernen.
+- Bei Deckkraft nur „0 % = durchsichtig · 100 % = vollständig deckend.“ behalten; Erläuterung über Hintergrund statt Schrift entfernen.
+- Bei Verweildauer nur „0 bis 3000 ms.“ behalten; Erläuterung zu allen Bereichen/Eintragswechsel und Umrechnung von 500 ms entfernen. Ausführliche Erklärung weiterhin in Hilfe möglich.
