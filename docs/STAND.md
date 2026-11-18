@@ -800,3 +800,13 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Entpacktes Paket erfolgreich gestartet. GitHub-Größe und SHA-256 stimmen mit lokalem ZIP überein; Repository vor Upload privat geprüft und unverändert.
 - Bestehender Benutzerindex bleibt erhalten. Vor Versionswechsel alte Instanz schließen; keine laufende Benutzerinstanz durch die Tests beendet.
 - Historische lokale ZIP 0.6.4 im Projektstamm unberührt und unversioniert.
+
+### Auslieferung 0.7.2 bestätigt (18.11.2026)
+
+- Code-Commit: e1c550a4e3910935d3cc821db930f997d60cc666.
+- GitHub-Test-Release: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.7.2
+- Programm-ZIP: Pathwise-Explorer-0.7.2.zip, 470455 Bytes, 7 Dateien. SHA-256: 63c9c23e767ac95caa5e558b38e8a165b0630bb00ac82b7c7ca9f85371dfb9c4.
+- Lokales Quellcodearchiv aus Code-Commit: 86 Einträge. Archive ohne private Index-/Konfigurationsdateien, Nutzer-Testbestände oder Diagnosebilder/-protokolle geprüft.
+- Entpacktes Paket erfolgreich gestartet. GitHub-Größe und SHA-256 stimmen mit lokalem ZIP überein; Sichtbarkeit vor Upload als privat geprüft und unverändert.
+- Vollständige Suite: 122 Kern- und 349 Fensterprüfungen. Abschließende Diagnosebildkorrektur nur im Test-Renderer, anschließend Headerchecks erneut erfolgreich und Bilder geprüft.
+- Bestehender Benutzerindex und Programmdateien anderer Versionen nicht verändert. Historische lokale ZIP 0.6.4 bleibt unversioniert/unberührt.
