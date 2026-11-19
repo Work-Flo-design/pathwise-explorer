@@ -498,3 +498,16 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Nutzer legt die Vergrößerung fest: kleines weißes Kästchen samt Aktionszeichen beim Ziehen um 50 % gegenüber der bisherigen Darstellung vergrößern (Faktor 1,5 in Breite und Höhe, DPI-gerecht).
 - Gemeint ist das Plus-/Kopierzeichen bzw. entsprechendes Verschiebe-/Verknüpfungszeichen, nicht die Dateisymbol-Ziehvorschau. Deren kleine Darstellung bleibt separat vorgemerkt.
 - Ersetzt die zuvor noch offene Zielgröße. Ausdrücklich erst bei der nächsten Anpassung; jetzt nicht umsetzen.
+
+## Vorgemerkt: Reihenfolge der initialen Indexierung (19.11.2026)
+
+- Nutzer legt für die erste Erfassung folgende feste Reihenfolge fest:
+  1. C: zuerst das Profil des aktuell angemeldeten Benutzers, anschließend den übrigen Inhalt von C:.
+  2. Weitere interne lokale Laufwerke, danach angeschlossene externe Laufwerke und USB-Datenträger.
+  3. Angebundene Netzlaufwerke, anschließend bereits hinterlegte Netzwerkadressen entsprechend Windows-Explorer.
+  4. Synchronisierte SharePoint-Quellen.
+  5. Geschäftliches OneDrive, danach privates OneDrive.
+- Explizit keine Netzwerksuche nach weiteren Servern/Freigaben.
+- Synchronisierte Cloudpfade beim früheren Durchlauf lokaler Laufwerke/Benutzerordner zurückstellen, damit die festgelegte Cloud-Reihenfolge tatsächlich eingehalten wird. Doppelzählungen bzw. doppelte Erstverarbeitung vermeiden.
+- Die Reihenfolge betrifft den initialen Durchlauf. Priorität laufender Änderungsnachführung und aktiver Suchanfragen dadurch noch nicht neu festgelegt.
+- Mit den weiteren vorgemerkten Änderungen sammeln; noch keine Programmänderung begonnen.

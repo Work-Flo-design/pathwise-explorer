@@ -938,3 +938,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Ausschließlich vorgemerkt. Keine Codeänderung begonnen.
 
 - Drag-Aktionszeichen konkretisiert: weißes Kästchen einschließlich Zeichen künftig 50 % größer (1,5-fache Abmessungen), nicht das mitgeführte Dateisymbol. Weiterhin nur vorgemerkt, keine Umsetzung.
+
+### Vormerkung: initiale Quellenreihenfolge (19.11.2026)
+
+- C: aktuelles Benutzerprofil vor restlichem C:; weitere interne Laufwerke vor externen/USB; Netzlaufwerke vor hinterlegten Netzwerkadressen; danach SharePoint-Sync, geschäftliches OneDrive, privates OneDrive.
+- Kein Netzwerk-/Freigabenscan. Cloudpfade aus früheren lokalen Durchläufen zurückstellen.
+- Nur dokumentiert; Änderungsnachführung und aktive Suche nicht neu priorisiert.
