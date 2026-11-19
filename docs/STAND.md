@@ -936,3 +936,5 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Aktionszeichen größer und kleine Dateisymbol-Ziehvorschau wünschen. Aktueller Aktionscursor wird von Windows/WPF gestellt, eigene Badge-Größe nicht definiert; Kleine-Symbole-Darstellung im Code 16 DIP.
 - Derzeitige Aktionsregel verwendet nur Path.GetPathRoot, unterscheidet daher getrennte Cloudquellen auf C: noch nicht.
 - Ausschließlich vorgemerkt. Keine Codeänderung begonnen.
+
+- Drag-Aktionszeichen konkretisiert: weißes Kästchen einschließlich Zeichen künftig 50 % größer (1,5-fache Abmessungen), nicht das mitgeführte Dateisymbol. Weiterhin nur vorgemerkt, keine Umsetzung.
