@@ -51,10 +51,10 @@ public partial class MainWindow
             await Task.Delay(120);
             check(!searchRunning && SearchStatus.Visibility == Visibility.Collapsed && Contents.Items.Count == 2,
                 "Escape/clear cancels an active broad search and restores the normal folder immediately");
-            check(cancel.ElapsedMilliseconds < 500 && maximum < 500,
-                "Large-result search keeps input gaps and cancellation below 500 ms in the synthetic responsiveness check");
             File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, "search-responsiveness.txt"),
                 [$"150000 hits: maximum input gap {maximum:F2} ms; clear and cancel {cancel.Elapsed.TotalMilliseconds:F2} ms; ticks {ticks}."]);
+            check(cancel.ElapsedMilliseconds < 500 && maximum < 500,
+                $"Large-result search keeps input gaps and cancellation below 500 ms (gap {maximum:F1} ms, cancellation {cancel.Elapsed.TotalMilliseconds:F1} ms)");
         }
         finally
         {

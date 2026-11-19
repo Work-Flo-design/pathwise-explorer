@@ -1,3 +1,17 @@
+# PathWise Explorer – Stand 0.7.6
+
+- Die Oberfläche startet vor der Hintergrundinitialisierung. Der Schnellzugriff wird nachgeladen, ohne die übrige Navigation abzuwarten.
+- Beim Öffnen eines vorhandenen Index werden Cachedateien gemeinsam ermittelt. Die Suche verwendet vorab geprüfte Kindpfade und prüft Namen effizienter.
+- Ersterfassung in der vereinbarten Reihenfolge: Benutzerprofil auf C:, restliches C:, weitere interne Laufwerke, externe Laufwerke, Netzlaufwerke, hinterlegte Netzwerkadressen, SharePoint, geschäftliches und privates OneDrive.
+- Beim Ziehen verschiebt PathWise innerhalb einer erkannten Quelle und kopiert beim Quellenwechsel. Strg, Umschalt und Alt steuern die Aktion weiterhin direkt.
+- Der Ziehzeiger zeigt ein kleines Dateitypsymbol mit 16 logischen Pixeln. Das eigene Aktionskästchen nutzt 18 logische Pixel, entsprechend Faktor 1,5 auf einer Referenz von 12.
+
+Vor dem Versionswechsel PathWise über das Symbol neben der Uhr vollständig beenden. Bestehende Cachedateien werden weiterverwendet. Bei einem neuen Programmordner die gewünschte Autostarteinstellung erneut übernehmen.
+
+Erstellt mit OpenAI Codex (GPT-6.2).
+
+---
+
 # PathWise Explorer – Stand 0.7.5
 
 - **Mehrere Fenster:** „Neues Fenster“, Strg+N, erneuter EXE-Start oder das Tray-Menü. Navigation und Auswahl bleiben pro Fenster getrennt; alle Fenster nutzen denselben Hintergrundindex.

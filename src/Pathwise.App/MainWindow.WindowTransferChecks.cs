@@ -36,6 +36,8 @@ public partial class MainWindow
             source.Contents.SelectedItem = selected;
             var data = FileDragData(source.SelectedEntries(source.Contents));
             CheckShellFileList(data, selected.FullPath);
+            using (var feedback = new FileDragFeedback(source.Contents, selected))
+            using (feedback.CreateCursor(effect)) { }
             DragEventArgs Args(RoutedEvent routed) => (DragEventArgs)Activator.CreateInstance(typeof(DragEventArgs),
                 BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null,
                 new object[] { data, key | DragDropKeyStates.LeftMouseButton, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link, target.Contents, new Point(8, 8) }, null)!;

@@ -20,9 +20,37 @@ public partial class MainWindow
         await RunRightSearchAsync(0);
         return Contents.Items.Count;
     }
+    private static void CheckDragSourceRules(Action<bool, string> check)
+    {
+        var cloud = new[]
+        {
+            new CloudSource(@"C:\Work", StorageStage.BusinessOneDrive, "business"),
+            new CloudSource(@"C:\Work\Share", StorageStage.SharePoint, "site-a"),
+            new CloudSource(@"C:\OtherLibrary", StorageStage.SharePoint, "site-a"),
+            new CloudSource(@"C:\Personal", StorageStage.PersonalOneDrive, "personal")
+        };
+        var catalog = new StorageSourceCatalog(cloud, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            [@"Z:\"] = @"\\server\share",
+            [@"Y:\"] = @"\\server\second"
+        });
+        Pathwise.Core.TransferAction Resolve(string source, string destination, bool shift = false) =>
+            Pathwise.Core.InteractionRules.ResolveTransfer([source], destination, false, shift, false, catalog.Identity);
+        check(Resolve(@"C:\Work\Folder\a.txt", @"C:\Work\Other") == Pathwise.Core.TransferAction.Move &&
+              Resolve(@"C:\Work\Folder\a.txt", @"C:\Personal\Other") == Pathwise.Core.TransferAction.Copy &&
+              Resolve(@"C:\Work\Folder\a.txt", @"C:\Work\Share\Other") == Pathwise.Core.TransferAction.Copy,
+            "Cloud roots on the same disk and the most specific nested cloud boundary determine the default");
+        check(Resolve(@"C:\OtherLibrary\a.txt", @"C:\Work\Share\Other") == Pathwise.Core.TransferAction.Move &&
+              Resolve(@"C:\Local\a.txt", @"C:\Personal\Other", shift: true) == Pathwise.Core.TransferAction.Move,
+            "Libraries on the same known SharePoint site share an identity, and Shift overrides source changes");
+        check(Resolve(@"Z:\Folder\a.txt", @"\\server\share\Other") == Pathwise.Core.TransferAction.Move &&
+              Resolve(@"Z:\Folder\a.txt", @"Y:\Other") == Pathwise.Core.TransferAction.Copy,
+            "Mapped drives and their UNC aliases share an identity but separate shares do not");
+    }
     private async Task RunBackgroundChecksAsync(Action<bool, string> check)
     {
         CheckSharedSettingsMerge(check);
+        CheckDragSourceRules(check);
         string id = Guid.NewGuid().ToString("N");
         string profile = Path.Combine(AppContext.BaseDirectory, "work", "session-probe-" + id);
         string data = Path.Combine(profile, "data");

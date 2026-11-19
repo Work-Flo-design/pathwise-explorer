@@ -37,7 +37,7 @@ internal sealed class BackgroundIndexHost : IDisposable
     {
         try
         {
-            var discovered = await Task.Run(() => IndexSources.DiscoverAsync(AddSources));
+            var discovered = await Task.Run(IndexSources.DiscoverAsync);
             AddSources(discovered);
             DiscoveryError = null;
         }

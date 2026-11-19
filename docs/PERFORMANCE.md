@@ -50,3 +50,21 @@ Bestehende komplette Funktionssuite, neue Summen- und Cacheprüfungen einschlie�
 - Gezielte Prüfungen mit zwei/drei Fenstern, globaler Einstellungszusammenführung sowie Kopieren/Verschieben/Verknüpfen über eigene Datei-Drops. Wiederholte Prozessendeprüfungen und Abschaltzustand vor weiteren Aktivierungen.
 - Vollständiger Lauf: 530 Prüfungen. Synthetisch 150000 DLL-Treffer: 178,72 ms größte Eingabepause, 26,50 ms Leeren/Abbruch. Abschließender gezielter Suchlauf nach Anpassung der Cache-Übernahme: 150,47 ms bzw. 36,15 ms. Einzelne Entwicklungsrechner-Läufe, keine allgemeine Geschwindigkeitszusage.
 - Hilfe als lokal erzeugtes FlowDocument, automatisch umbrechend; Textbreite und Erreichbarkeit des Endes auch im schmalen/kleinen Fenster geprüft. Keine neue Fremdbibliothek.
+
+## Start und Suche 0.7.6 (19.11.2026)
+
+- Explorer-Erstellung vor Initialisierung von Infobereich und automatischer Erfassung. Lokale Navigation hängt beim Aufbau nicht mehr vom Antworttempo des Windows-Schnellzugriffs ab. Speicherquellen für den Hintergrundindex werden aus einem einzigen Pfad ermittelt, unabhängig von der Fensterzahl.
+- Beim Öffnen des Index einmal die vorhandenen Cachedateien auflisten. Das Manifest direkt aus UTF-8 lesen, die tatsächlichen Datensatzgrößen beim Einlesen erfassen und fehlende Dateiteile erkennen. Das vermeidet einen Dateitest und eine erneute Serialisierung pro Manifest-Eintrag.
+- Bei Suchanfragen sind die gespeicherten Kindpfade bereits geprüft. Der Namensfilter prüft nur die für die Anfrage belegten Stellen. Trefferobjekte nur kopieren, wenn sich ihr Offline-Kennzeichen ändert.
+- Unverändertes Speicherformat. Die Tests decken bestehende Cachedateien, Offline-Kennzeichnung, Suchabbruch und direktes Nachlesen fehlender Bereiche ab.
+
+Messung mit 4’001 Ordnern, 32’000 eigenen Dateien und demselben gespeicherten Cache. Release-Binärdateien von 0.7.5 und 0.7.6, sieben Wiederholungen je Version nach einem Aufwärmlauf. Angegeben sind Mediane der Indexöffnung und der Abfrage im Kern, ohne Eingabepause oder WPF-Darstellung. Die Trefferzahlen wurden in jedem Lauf überprüft.
+
+| Vorgang | 0.7.5 | 0.7.6 |
+| --- | ---: | ---: |
+| Gespeicherten Index öffnen | 686,1 ms | 194,0 ms |
+| Name ohne Treffer | 28,3 ms | 9,6 ms |
+| Namensbestandteil mit 4’000 Treffern | 1’404,0 ms | 1’341,1 ms |
+| *.txt mit 32’000 Treffern | 1’416,6 ms | 1’330,1 ms |
+
+Bei vielen Treffern überwiegt das Lesen gespeicherter Verzeichnislisten. Die Messung bildet weder Netzlaufwerke noch eine laufende Ersterfassung ab.

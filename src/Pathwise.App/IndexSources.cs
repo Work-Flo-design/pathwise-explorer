@@ -5,30 +5,28 @@ namespace Pathwise.App;
 
 internal static class IndexSources
 {
-    internal static async Task<SearchRoot[]> DiscoverAsync(Action<SearchRoot[]>? publish = null)
+    internal static async Task<SearchRoot[]> DiscoverAsync()
     {
-        var paths = new List<string>();
-        string[] cloud;
-        try { cloud = CloudRegistration.Discover().Select(r => r.Path).ToArray(); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { cloud = []; }
-        paths.AddRange(cloud);
-        paths.AddRange(Directory.GetLogicalDrives());
-        paths.Add(MainWindow.DownloadPath());
-        foreach (var folder in new[] { Environment.SpecialFolder.DesktopDirectory, Environment.SpecialFolder.MyDocuments,
-            Environment.SpecialFolder.MyPictures, Environment.SpecialFolder.MyMusic, Environment.SpecialFolder.MyVideos })
+        var catalog = StorageSourceCatalog.Discover();
+        var paths = new List<string>(catalog.Cloud.Select(source => source.Path));
+        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify);
+        var drives = Directory.GetLogicalDrives().ToDictionary(root => root, root => new DriveInfo(root).DriveType, StringComparer.OrdinalIgnoreCase);
+        var external = drives.Where(pair => StorageSourceCatalog.IsExternal(pair.Key, pair.Value)).Select(pair => pair.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        paths.AddRange(drives.Keys);
+        paths.Add(profile);
+        paths.AddRange(MainWindow.KnownStoragePaths());
+
+        bool CoveredByMapping(string path) => path.StartsWith(@"\\") && catalog.NetworkMappings.Values.Any(remote => InteractionRules.IsInsideOrSame(path, remote));
+        StorageStage Stage(string path)
         {
-            string path = Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
-            if (!string.IsNullOrEmpty(path)) paths.Add(path);
+            if (catalog.CloudFor(path) is { } cloud) return cloud.Stage;
+            if (path.StartsWith(@"\\")) return StorageStage.NetworkAddress;
+            string root = Path.GetPathRoot(path)!;
+            if (drives.GetValueOrDefault(root) == DriveType.Network) return StorageStage.NetworkDrive;
+            if (root.Equals(@"C:\", StringComparison.OrdinalIgnoreCase))
+                return Path.IsPathFullyQualified(profile) && InteractionRules.IsInsideOrSame(path, profile) ? StorageStage.Profile : StorageStage.SystemDrive;
+            return external.Contains(root) ? StorageStage.External : StorageStage.Internal;
         }
-        SearchRoot[] Snapshot() => paths.Where(Path.IsPathFullyQualified).Distinct(StringComparer.OrdinalIgnoreCase).Select(path =>
-        {
-            int priority = path.StartsWith(@"\\") ? 20 : cloud.Any(root => InteractionRules.IsInsideOrSame(path, root)) ? 10 : 0;
-            if (priority == 0)
-                try { if (new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Network) priority = 20; }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { priority = 20; }
-            return new SearchRoot(path, priority);
-        }).ToArray();
-        publish?.Invoke(Snapshot()); // Begin local/cloud roots before potentially slow shell or network targets.
         // Pinned paths may point outside local drives (explicitly attached shares).
         try { paths.AddRange((await WindowsQuickAccess.ReadAsync()).Select(e => e.FullPath)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.COMException) { }
@@ -51,6 +49,7 @@ internal static class IndexSources
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        return Snapshot();
+        return paths.Where(Path.IsPathFullyQualified).Where(path => !CoveredByMapping(path)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(path => new SearchRoot(path, (int)Stage(path))).ToArray();
     }
 }

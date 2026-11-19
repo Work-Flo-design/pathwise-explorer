@@ -55,13 +55,17 @@ public partial class App : Application
             BackgroundEnabled = saved.BackgroundIndex;
             if (e.Args.Contains("--background") && !BackgroundEnabled) { Shutdown(); return; }
             IndexHost = new(ProfilePath, saved);
-            tray = new(ActivateExplorer, OpenSettings, TogglePause, ExitCompletely, () => IndexHost?.Paused == true, OpenExplorer);
-            tray.Update(BackgroundEnabled, "PathWise Explorer – Index wird vorbereitet");
             refresh.Tick += async (_, _) => await RefreshBackgroundAsync();
             refresh.Start();
-            _ = RefreshBackgroundAsync();
             if (IsSessionProbe) StartSessionProbe();
             else if (!e.Args.Contains("--background")) OpenExplorer();
+            _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                if (exiting) return;
+                tray = new(ActivateExplorer, OpenSettings, TogglePause, ExitCompletely, () => IndexHost?.Paused == true, OpenExplorer);
+                tray.Update(BackgroundEnabled, "PathWise Explorer – Index wird vorbereitet");
+                _ = RefreshBackgroundAsync();
+            }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {

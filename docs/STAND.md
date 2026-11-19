@@ -944,3 +944,13 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - C: aktuelles Benutzerprofil vor restlichem C:; weitere interne Laufwerke vor externen/USB; Netzlaufwerke vor hinterlegten Netzwerkadressen; danach SharePoint-Sync, geschäftliches OneDrive, privates OneDrive.
 - Kein Netzwerk-/Freigabenscan. Cloudpfade aus früheren lokalen Durchläufen zurückstellen.
 - Nur dokumentiert; Änderungsnachführung und aktive Suche nicht neu priorisiert.
+
+### Umsetzung 0.7.6 (19.11.2026)
+
+- Ein zentraler Hintergrundstart pro Profil. Windows-Schnellzugriff und Infobereich werden nachgelagert. Die Navigation auf bekannte lokale Orte bleibt während der Ermittlung verfügbar.
+- Bestehender Index lädt seine Dateiliste einmal. Beim Start werden Manifestdatensätze direkt aus UTF-8 gelesen und Kindpfade einmal validiert. Suchabfragen prüfen nur benötigte Namensfilter-Positionen und vermeiden unnötige Kopien vorhandener Treffer.
+- Ersterfassung verwendet getrennte Prioritäten für Benutzerprofil auf C:, restliches C:, interne und externe Laufwerke, Netzlaufwerke, Netzwerkadressen, SharePoint, geschäftliches und privates OneDrive. Registrierte Cloudwurzeln gelten auch innerhalb lokaler Profile als eigene Grenzen. Bereits über ein zugeordnetes Netzlaufwerk abgedeckte UNC-Ziele werden nicht erneut automatisch erfasst.
+- Dateiquellen beim Drop anhand des spezifischsten erkannten Cloudpfads oder der Laufwerks-/Freigabewurzel erkennen. SharePoint-Bibliotheken mit bekannter gemeinsamer Site-URL zusammenfassen. Fehlt diese Zuordnung, zählt jede Bibliothek als eigene Quelle. Netzlaufwerk und zugehörige UNC-Freigabe teilen eine Quellenidentität. Dateiaktionen verwenden weiterhin die Windows-Übertragung.
+- Ziehzeiger mit 16 DIP Dateitypsymbol und 18 DIP Aktionskästchen. 18 DIP entsprechen einer Vergrößerung um 50 % auf der gewählten Referenz von 12 DIP. Die Größe des bisherigen Windows-Cursorzeichens wurde nicht gemessen.
+- Gemessene Indexöffnung 686,1 → 194,0 ms und Abfrage ohne Treffer 28,3 → 9,6 ms. Details und breitere Suchfälle in PERFORMANCE.md.
+- Build ohne Warnungen und Fehler. 137 Kernprüfungen, 43 gezielte Such-/Fensterprüfungen und 37 gezielte Hintergrund-/Mehrfensterprüfungen bestanden. Der separate 150.000-Treffer-Test ergab für 0.7.5 229,4 ms größte Eingabepause und 84,5 ms Abbruch, für 0.7.6 207,4 ms und 62,6 ms. Im vollständigen kombinierten Lauf überschritt die Eingabepause die 500-ms-Testgrenze (1.145,4 ms); der Abbruch blieb mit 89,7 ms unter der Grenze. Das Gesamtprüfergebnis ist damit nicht grün. Native CF_HDROP-Übertragung sowie Laden der eigenen Windows-Ziehzeiger wurden mit synthetischen Daten geprüft.

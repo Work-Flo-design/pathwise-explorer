@@ -6,11 +6,13 @@ public sealed class NameQuery
 {
     private readonly string[] terms;
     private readonly Regex?[] patterns;
+    private readonly int[] requiredOffsets;
     public NameQuery(string text)
     {
         terms = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         foreach (var term in terms)
             foreach (string literal in term.Split(['*', '?'], StringSplitOptions.RemoveEmptyEntries)) AddTrigrams(required, literal);
+        requiredOffsets = Enumerable.Range(0, required.Length).Where(i => required[i] != 0).ToArray();
         patterns = terms.Select(t => t.IndexOfAny(['*', '?']) < 0 ? null :
             new Regex("^" + Regex.Escape(t).Replace(@"\*", ".*").Replace(@"\?", ".") + "$",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(100))).ToArray();
@@ -40,10 +42,10 @@ public sealed class NameQuery
     }
     public bool CouldMatch(string? summary)
     {
-        if (summary == null) return true;
+        if (summary == null || requiredOffsets.Length == 0) return true;
         Span<byte> bits = stackalloc byte[256];
         if (!Convert.TryFromBase64String(summary, bits, out int count) || count != 256) return true;
-        for (int i = 0; i < bits.Length; i++) if ((bits[i] & required[i]) != required[i]) return false;
+        foreach (int i in requiredOffsets) if ((bits[i] & required[i]) != required[i]) return false;
         return true;
     }
 

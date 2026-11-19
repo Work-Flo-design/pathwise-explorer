@@ -511,3 +511,8 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Synchronisierte Cloudpfade beim früheren Durchlauf lokaler Laufwerke/Benutzerordner zurückstellen, damit die festgelegte Cloud-Reihenfolge tatsächlich eingehalten wird. Doppelzählungen bzw. doppelte Erstverarbeitung vermeiden.
 - Die Reihenfolge betrifft den initialen Durchlauf. Priorität laufender Änderungsnachführung und aktiver Suchanfragen dadurch noch nicht neu festgelegt.
 - Mit den weiteren vorgemerkten Änderungen sammeln; noch keine Programmänderung begonnen.
+
+## Freigabe 0.7.6 (19.11.2026)
+
+- Start und Suche durch gezielte Messung und Codeänderungen beschleunigen. Bestehende Funktionen und Suchabdeckung erhalten.
+- Die seit 0.7.5 vorgemerkte Quellenreihenfolge der Ersterfassung sowie Drag-and-drop-Regeln und Ziehdarstellung gemeinsam umsetzen. Freigabe „setze es gleich um!“.

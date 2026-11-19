@@ -19,7 +19,6 @@ public partial class MainWindow
     private GridViewColumn searchLocationColumn = null!;
     private int indexLimitMb = 1024;
     private bool indexPaused;
-    private string[] indexedRoots = [];
     private bool SearchActive => rightPath != null && !string.IsNullOrWhiteSpace(SearchInput.Text);
     private bool IsSearchTest => Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview");
     private string? watchedSearchScope;
@@ -88,54 +87,6 @@ public partial class MainWindow
         }
         if (IsSearchTest) previous?.Dispose();
     }
-    private void StartSearchIndexing()
-    {
-        if (IsSearchTest || closing) return;
-        var paths = new List<string>();
-        void Collect(TreeViewItem node)
-        {
-            if (node.Tag is string path && !path.StartsWith('@') && Path.IsPathFullyQualified(path)) paths.Add(path);
-            foreach (var child in node.Items.OfType<TreeViewItem>()) Collect(child);
-        }
-        foreach (var node in Locations.Items.OfType<TreeViewItem>()) Collect(node);
-        paths.AddRange(favorites.Select(e => e.FullPath).Where(Path.IsPathFullyQualified));
-        indexedRoots = paths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        // Drive type lookup and watcher creation may touch disconnected providers.
-        _ = Task.Run(async () =>
-        {
-            if (closing) return;
-            var index = EnsureSearchIndex();
-            string[] cloud;
-            try { cloud = CloudRegistration.Discover().Select(r => r.Path).ToArray(); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { cloud = []; }
-            var configured = new List<string>(indexedRoots);
-            string shortcuts = Environment.GetFolderPath(Environment.SpecialFolder.NetworkShortcuts);
-            try
-            {
-                if (Directory.Exists(shortcuts))
-                    foreach (var link in Directory.EnumerateFiles(shortcuts, "*.lnk", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = true }))
-                    {
-                        try
-                        {
-                            string target = await ShellActions.ReadShortcutTargetAsync(link);
-                            if (target.StartsWith(@"\\\\") && Path.IsPathFullyQualified(target)) configured.Add(target);
-                        }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException) { }
-                    }
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
-
-            var sources = configured.Distinct(StringComparer.OrdinalIgnoreCase).Select(path =>
-            {
-                int priority = path.StartsWith(@"\\") ? 20 : cloud.Any(root => InteractionRules.IsInsideOrSame(path, root)) ? 10 : 0;
-                if (priority == 0)
-                    try { if (new DriveInfo(Path.GetPathRoot(path)!).DriveType == DriveType.Network) priority = 20; }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { priority = 20; }
-                return new SearchRoot(path, priority);
-            }).ToArray();
-            if (!closing) App.CurrentApp.IndexHost?.AddSources(sources);
-        });
-    }
     private void CancelRightSearch()
     {
         searchVersion++;
@@ -180,6 +131,7 @@ public partial class MainWindow
             token.ThrowIfCancellationRequested();
             object publishGate = new();
             SearchBatch? latest = null;
+            SearchBatch? lastQueued = null;
             bool presenting = false;
             Task presentation = Task.CompletedTask;
             async Task PresentAsync()
@@ -218,7 +170,9 @@ public partial class MainWindow
             {
                 lock (publishGate)
                 {
-                    latest = batch;
+                    if (lastQueued is { } previous && ReferenceEquals(previous.Entries, batch.Entries) &&
+                        previous.Finished == batch.Finished && previous.Unavailable == batch.Unavailable) return;
+                    lastQueued = latest = batch;
                     if (presenting) return;
                     presenting = true;
                     presentation = PresentAsync();
@@ -343,7 +297,7 @@ public partial class MainWindow
             index.Configure(indexLimitMb * 1024L * 1024, true);
             await Task.Run(index.Clear);
             if (closing) return;
-            if (rebuild) { ReleaseWindowIndex(); indexPaused = false; StartSearchIndexing(); }
+            if (rebuild) { ReleaseWindowIndex(); indexPaused = false; }
         }
         if (closing) return;
         SaveSettings();

@@ -3,6 +3,32 @@ using System.Diagnostics;
 
 internal static class NewFeatureChecks
 {
+    internal static async Task CheckInitialPriority(Action<bool, string> check)
+    {
+        string fixture = Path.Combine(Path.GetTempPath(), "pathwise-priority-" + Guid.NewGuid().ToString("N"));
+        string cache = Path.Combine(fixture, "cache");
+        string disk = Path.Combine(fixture, "disk");
+        string profile = Path.Combine(disk, "profile");
+        string ordinary = Path.Combine(disk, "other");
+        string local = Path.Combine(profile, "local");
+        string site = Path.Combine(profile, "site");
+        string business = Path.Combine(profile, "business");
+        string personal = Path.Combine(profile, "personal");
+        foreach (string path in new[] { ordinary, local, site, business, personal }) Directory.CreateDirectory(path);
+        try
+        {
+            using var index = new SearchIndex(cache, 16 * 1024 * 1024);
+            index.Start([new(disk, 1), new(profile, 0), new(site, 6), new(business, 7), new(personal, 8)]);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            while (!index.Statistics.InitialComplete) await Task.Delay(25, timeout.Token);
+            index.Flush();
+            var manifest = System.Text.Json.JsonSerializer.Deserialize<IndexRecord[]>(File.ReadAllText(Path.Combine(cache, "manifest.json")))!;
+            var actual = manifest.Select(entry => entry.Path).ToArray();
+            check(actual.SequenceEqual([profile, local, disk, ordinary, site, business, personal], StringComparer.OrdinalIgnoreCase),
+                "Nested cloud roots remain deferred until their own phase, with no duplicate profile traversal");
+        }
+        finally { Directory.Delete(fixture, true); }
+    }
     internal static async Task Run(Action<bool, string> check)
     {
         string fixture = Path.Combine(Path.GetTempPath(), "pathwise-properties-check-" + Guid.NewGuid().ToString("N"));

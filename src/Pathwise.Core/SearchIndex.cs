@@ -17,12 +17,13 @@ public sealed class SearchIndex : IDisposable
 {
     private readonly object gate = new();
     private readonly string cachePath;
+    private readonly string cachePrefix;
     private readonly Dictionary<string, IndexRecord> records = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> validated = new(StringComparer.OrdinalIgnoreCase);
     private BoundedCache<string, IndexedDirectory> memory = NewMemory();
     private readonly ConcurrentDictionary<string, byte> changes = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentQueue<SearchRoot> addedRoots = new();
-    private readonly HashSet<string> registeredRoots = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> registeredRoots = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<FileSystemWatcher> watchers = [];
     private readonly HashSet<string> monitoredRoots = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, byte> watchAttempts = new(StringComparer.OrdinalIgnoreCase);
@@ -50,26 +51,43 @@ public sealed class SearchIndex : IDisposable
 
     public SearchIndex(string cachePath, long limitBytes)
     {
-        this.cachePath = Path.GetFullPath(cachePath);
+        this.cachePath = Normalize(cachePath);
+        cachePrefix = Path.EndsInDirectorySeparator(this.cachePath) ? this.cachePath : this.cachePath + Path.DirectorySeparatorChar;
         limit = Math.Max(1024, limitBytes);
         Directory.CreateDirectory(this.cachePath);
+        var cacheFiles = Directory.EnumerateFiles(this.cachePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var knownFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         try
         {
             string manifest = Path.Combine(this.cachePath, "manifest.json");
-            if (File.Exists(manifest))
-                foreach (var item in JsonSerializer.Deserialize<IndexRecord[]>(File.ReadAllText(manifest)) ?? [])
-                    if (Path.IsPathFullyQualified(item.Path) && item.Bytes >= 0 && File.Exists(DataPath(item.Path)))
-                    { records[item.Path] = item; }
+            if (cacheFiles.Contains(manifest))
+            {
+                byte[] content = File.ReadAllBytes(manifest);
+                manifestBytes = content.LongLength;
+                var reader = new Utf8JsonReader(content);
+                if (!reader.Read() || reader.TokenType != JsonTokenType.StartArray) throw new JsonException();
+                while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+                {
+                    long start = reader.TokenStartIndex;
+                    var entry = JsonSerializer.Deserialize<IndexRecord>(ref reader);
+                    if (entry == null || !Path.IsPathFullyQualified(entry.Path) || entry.Bytes < 0) continue;
+                    string shard = DataPath(entry.Path);
+                    if (!cacheFiles.Contains(shard)) continue;
+                    knownFiles.Add(shard);
+                    var item = entry.Children?.All(child => IsDirectChild(child.Entry.FullPath, entry.Path)) == false
+                        ? entry with { Children = null } : entry;
+                    records[item.Path] = item;
+                    reserves[item.Path] = reader.BytesConsumed - start + 128;
+                }
+                if (reader.TokenType != JsonTokenType.EndArray || reader.Read()) throw new JsonException();
+            }
             bytes = records.Values.Sum(r => r.Bytes);
-            foreach (var record in records.Values) reserves[record.Path] = Reserve(record);
             manifestReserve = reserves.Values.Sum();
-            manifestBytes = File.Exists(manifest) ? new FileInfo(manifest).Length : 0;
             Evict();
         }
-        catch (Exception ex) when (StorageError(ex)) { error = "Indexübersicht wird neu erstellt."; records.Clear(); reserves.Clear(); bytes = 0; manifestReserve = 0; manifestBytes = 0; }
+        catch (Exception ex) when (StorageError(ex)) { error = "Indexübersicht wird neu erstellt."; records.Clear(); reserves.Clear(); knownFiles.Clear(); bytes = 0; manifestReserve = 0; manifestBytes = 0; }
         // Ignore incomplete writes and reconcile orphaned shards after an interrupted save.
-        var knownFiles = records.Keys.Select(DataPath).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        foreach (var file in Directory.EnumerateFiles(this.cachePath))
+        foreach (var file in cacheFiles)
         {
             string name = Path.GetFileName(file);
             if ((name.EndsWith(".part", StringComparison.Ordinal) || (name.EndsWith(".json", StringComparison.Ordinal) && name.Length == 69))
@@ -106,6 +124,11 @@ public sealed class SearchIndex : IDisposable
     private static BoundedCache<string, IndexedDirectory> NewMemory() => new(128, 32 * 1024 * 1024, StringComparer.OrdinalIgnoreCase);
     private string DataPath(string path) => Path.Combine(cachePath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(path).ToUpperInvariant()))) + ".json");
     private static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+    private bool IsCachePath(string path) => path.Equals(cachePath, StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith(cachePrefix, StringComparison.OrdinalIgnoreCase);
+    private static bool IsDirectChild(string child, string parent) =>
+        Path.IsPathFullyQualified(child) && child.Equals(Path.GetFullPath(child), StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Path.GetDirectoryName(child), parent, StringComparison.OrdinalIgnoreCase);
     private static bool StorageError(Exception ex) => ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or JsonException;
     public (bool Paused, bool Working) Activity { get { lock (gate) return (paused, working); } }
     public IndexStatistics Statistics
@@ -196,7 +219,7 @@ public sealed class SearchIndex : IDisposable
             using var input = new FileStream(DataPath(path), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var value = JsonSerializer.Deserialize<IndexedDirectory>(input);
             if (value == null || value.Entries == null || !InteractionRules.SamePath(value.Path, path)
-                || value.Entries.Any(e => !InteractionRules.SamePath(Path.GetDirectoryName(e.Entry.FullPath), path))) return null;
+                || value.Entries.Any(e => !IsDirectChild(e.Entry.FullPath, path))) return null;
             lock (gate) memory.Set(path, value, Math.Max(1, value.Entries.LongLength * 512 + 1024));
             return value;
         }
@@ -256,7 +279,7 @@ public sealed class SearchIndex : IDisposable
         foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
         {
             token.ThrowIfCancellationRequested();
-            if (InteractionRules.IsInsideOrSame(info.FullName, cachePath)) continue;
+            if (IsCachePath(info.FullName)) continue;
             try
             {
                 var a = info.Attributes;
@@ -316,7 +339,7 @@ public sealed class SearchIndex : IDisposable
             {
                 token.ThrowIfCancellationRequested();
                 if (FileVisibility.Includes(item.Attributes, hidden, system) && query.Matches(item.Entry.Name))
-                    found.Add(item.Entry with { IsOffline = offline });
+                    found.Add(item.Entry.IsOffline == offline ? item.Entry : item.Entry with { IsOffline = offline });
             }
             var next = found.ToArray();
             if (next.Length == 0)
@@ -333,22 +356,24 @@ public sealed class SearchIndex : IDisposable
         {
             token.ThrowIfCancellationRequested();
             string path = pending.Pop();
-            if (!seen.Add(path) || InteractionRules.IsInsideOrSame(path, cachePath)) continue;
+            if (!seen.Add(path) || IsCachePath(path)) continue;
             IndexRecord? hint;
             lock (gate)
             {
                 hint = preferCache && revisions.GetValueOrDefault(path) == 0 ? records.GetValueOrDefault(path)
                     : validated.Contains(path) ? records.GetValueOrDefault(path) : null;
                 if (!preferCache && hint != null && !IsFresh(path, hint.ScannedUtc)) hint = null;
-                if (hint != null)
-                {
-                    records[path] = hint with { LastSearchUtc = DateTime.UtcNow, Searches = hint.Searches + 1 };
-                    dirty = true;
-                }
             }
-            if (hint?.Children != null
-                && hint.Children.All(e => InteractionRules.SamePath(Path.GetDirectoryName(e.Entry.FullPath), path)) && !query.CouldMatch(hint.Names))
+            if (hint?.Children != null && !query.CouldMatch(hint.Names))
             {
+                lock (gate)
+                {
+                    if (records.TryGetValue(path, out var current))
+                    {
+                        records[path] = current with { LastSearchUtc = DateTime.UtcNow, Searches = current.Searches + 1 };
+                        dirty = true;
+                    }
+                }
                 scanned++; missing += hint.Skipped;
                 foreach (var child in hint.Children)
                     if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
@@ -444,12 +469,12 @@ public sealed class SearchIndex : IDisposable
             if (worker != null)
             {
                 foreach (var root in roots)
-                    if (registeredRoots.Add(root.Path)) { addedRoots.Enqueue(root); initialComplete = false; }
-                startedRoots = registeredRoots.Order(StringComparer.OrdinalIgnoreCase).ToArray();
+                    if (registeredRoots.TryAdd(root.Path, root.Priority)) { addedRoots.Enqueue(root); initialComplete = false; }
+                startedRoots = registeredRoots.Keys.Order(StringComparer.OrdinalIgnoreCase).ToArray();
                 _ = Task.Run(() => WatchRoots(roots));
                 return;
             }
-            foreach (var root in roots) registeredRoots.Add(root.Path);
+            foreach (var root in roots) registeredRoots.Add(root.Path, root.Priority);
             paused = pause; working = true;
             startedRoots = roots.Select(r => r.Path).Order(StringComparer.OrdinalIgnoreCase).ToArray();
             try
@@ -466,7 +491,14 @@ public sealed class SearchIndex : IDisposable
             var queue = new PriorityQueue<(string Path, bool Force), int>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var queuedChanges = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var boundaries = roots.ToDictionary(root => root.Path, root => root.Priority, StringComparer.OrdinalIgnoreCase);
             foreach (var root in roots) queue.Enqueue((root.Path, false), root.Priority);
+            int InitialPriority(string path)
+            {
+                for (string? current = path; current != null; current = Path.GetDirectoryName(current))
+                    if (boundaries.TryGetValue(current, out int stage)) return stage;
+                return 0;
+            }
             var reconcile = Stopwatch.StartNew();
             try
             {
@@ -475,9 +507,19 @@ public sealed class SearchIndex : IDisposable
                     bool wait;
                     lock (gate) wait = paused;
                     if (wait) { await Task.Delay(250, lifetime.Token); continue; }
-                    while (addedRoots.TryDequeue(out var addition)) queue.Enqueue((addition.Path, false), addition.Priority);
+                    while (addedRoots.TryDequeue(out var addition))
+                    {
+                        boundaries[addition.Path] = addition.Priority;
+                        queue.Enqueue((addition.Path, false), addition.Priority);
+                    }
                     foreach (var path in changes.Keys)
-                        if (changes.TryRemove(path, out _) && queuedChanges.Add(path)) queue.Enqueue((path, true), -1);
+                        if (changes.TryRemove(path, out _) && queuedChanges.Add(path))
+                        {
+                            bool completed;
+                            lock (gate) completed = initialComplete;
+                            int stage = completed || seen.Contains(path) ? -1 : InitialPriority(path);
+                            queue.Enqueue((path, true), stage);
+                        }
                     if (reconcile.Elapsed > TimeSpan.FromMinutes(5))
                     {
                         lock (gate) foreach (var record in records.Values)
@@ -501,8 +543,13 @@ public sealed class SearchIndex : IDisposable
                         }
                         await Task.Delay(250, lifetime.Token); continue;
                     }
+                    if (!item.Force && boundaries.TryGetValue(item.Path, out int boundary) && boundary != priority)
+                    {
+                        queue.Enqueue(item, boundary);
+                        continue;
+                    }
                     if (item.Force) queuedChanges.Remove(item.Path);
-                    if (InteractionRules.IsInsideOrSame(item.Path, cachePath) || (!item.Force && !seen.Add(item.Path))) continue;
+                    if (IsCachePath(item.Path) || (!item.Force && !seen.Add(item.Path))) continue;
                     lock (gate) { working = true; currentPath = item.Path; }
                     long revision; lock (gate) revision = Revision(item.Path);
                     try
@@ -510,9 +557,10 @@ public sealed class SearchIndex : IDisposable
                         var snapshot = Read(item.Path, lifetime.Token);
                         lock (gate) unavailablePaths.Remove(item.Path);
                         Save(snapshot, false, revision);
+                        if (item.Force && priority >= 0 && priority < 30) seen.Add(item.Path);
                         foreach (var child in snapshot.Entries.Where(e => e.Traverse))
                         {
-                            int childPriority = Math.Max(priority, roots.Where(r => r.Priority > 0 && InteractionRules.IsInsideOrSame(child.Entry.FullPath, r.Path)).Select(r => r.Priority).DefaultIfEmpty(0).Max());
+                            int childPriority = boundaries.GetValueOrDefault(child.Entry.FullPath, item.Force ? InitialPriority(child.Entry.FullPath) : priority);
                             queue.Enqueue((child.Entry.FullPath, false), childPriority);
                         }
                     }
@@ -538,7 +586,7 @@ public sealed class SearchIndex : IDisposable
                 var watcher = new FileSystemWatcher(root.Path) { IncludeSubdirectories = true, InternalBufferSize = 64 * 1024, NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.Attributes | NotifyFilters.CreationTime };
                 void ChangedPath(string path)
                 {
-                    if (!InteractionRules.IsInsideOrSame(path, cachePath) && Path.GetDirectoryName(path) is { } parent) Invalidate(parent);
+                    if (!IsCachePath(path) && Path.GetDirectoryName(path) is { } parent) Invalidate(parent);
                 }
                 watcher.Changed += (_, e) => ChangedPath(e.FullPath);
                 watcher.Created += (_, e) => ChangedPath(e.FullPath);

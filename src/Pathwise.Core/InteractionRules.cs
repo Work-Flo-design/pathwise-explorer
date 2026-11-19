@@ -7,11 +7,12 @@ public static class InteractionRules
 {
     public static bool IsRoot(string path) => string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), Path.TrimEndingDirectorySeparator(Path.GetPathRoot(Path.GetFullPath(path))!), StringComparison.OrdinalIgnoreCase);
     public static bool SamePath(string? first, string? second) => first != null && second != null && string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(first)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(second)), StringComparison.OrdinalIgnoreCase);
-    public static TransferAction ResolveTransfer(IReadOnlyList<string> sources, string? destination, bool control, bool shift, bool alt)
+    public static TransferAction ResolveTransfer(IReadOnlyList<string> sources, string? destination, bool control, bool shift, bool alt, Func<string, string?>? sourceIdentity = null)
     {
         if (sources.Count == 0 || string.IsNullOrWhiteSpace(destination)) return TransferAction.None;
-        var root = Path.GetPathRoot(Path.GetFullPath(destination));
-        var action = alt || (control && shift) ? TransferAction.Link : control ? TransferAction.Copy : shift ? TransferAction.Move : sources.All(s => string.Equals(root, Path.GetPathRoot(Path.GetFullPath(s)), StringComparison.OrdinalIgnoreCase)) ? TransferAction.Move : TransferAction.Copy;
+        sourceIdentity ??= path => Path.GetPathRoot(path);
+        var root = sourceIdentity(Path.GetFullPath(destination));
+        var action = alt || (control && shift) ? TransferAction.Link : control ? TransferAction.Copy : shift ? TransferAction.Move : root != null && sources.All(s => string.Equals(root, sourceIdentity(Path.GetFullPath(s)), StringComparison.OrdinalIgnoreCase)) ? TransferAction.Move : TransferAction.Copy;
         if (action == TransferAction.Move && sources.All(p => SamePath(Path.GetDirectoryName(Path.GetFullPath(p)), destination))) return TransferAction.None;
         return action;
     }

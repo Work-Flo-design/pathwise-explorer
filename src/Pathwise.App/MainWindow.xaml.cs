@@ -98,6 +98,8 @@ public partial class MainWindow : Window
         }.Where(p => !string.IsNullOrWhiteSpace(p.Path)).ToList();
     }
 
+    internal static IEnumerable<string> KnownStoragePaths() => KnownPlaces().Select(place => place.Path);
+
     private async Task BuildLocationsAsync(Task? extraDiscoveryGate = null)
     {
         var favoriteRoot = new TreeViewItem { Header = "Schnellzugriff", Tag = "@favorites", IsExpanded = true };
@@ -109,14 +111,13 @@ public partial class MainWindow : Window
             // Get paths without verifying redirected or disconnected folders.
             var known = await Task.Run(KnownPlaces);
             if (closing) return;
-            await RefreshQuickAccessAsync(false);
             var local = new TreeViewItem { Header = "Dieser PC", IsExpanded = true };
             foreach (var place in known) local.Items.Add(CreateNode(place.Name, place.Path));
             SetNavigationIcon(local, null, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
             AddSource(local, "local");
             AddRecycleBinSource();
-            if (history.Current == null) await NavigateAsync(null);
             knownLocationsLoaded.TrySetResult();
+            if (extraDiscoveryGate == null) _ = RefreshQuickAccessAsync(true);
             if (extraDiscoveryGate != null) await extraDiscoveryGate;
 
             // Account registration and drive-letter discovery run off the UI thread.
@@ -130,7 +131,6 @@ public partial class MainWindow : Window
             SetNavigationIcon(drives, null, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
             AddSource(drives, "drives");
             if (!string.IsNullOrWhiteSpace(extra.Network)) AddSource(CreateNode("Netzwerkadressen", extra.Network), "network");
-            StartSearchIndexing();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {

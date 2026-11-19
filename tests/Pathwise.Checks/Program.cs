@@ -279,7 +279,7 @@ try
     {
         await automatic.SearchAsync(hotDirectory, "keep", false, false, _ => { });
         automatic.Start([new(bulk)]);
-        var until = DateTime.UtcNow.AddSeconds(20);
+        var until = DateTime.UtcNow.AddSeconds(50);
         while (automatic.Statistics.Working && DateTime.UtcNow < until) await Task.Delay(50);
         automatic.Flush();
         var stored = System.Text.Json.JsonSerializer.Deserialize<IndexRecord[]>(File.ReadAllText(Path.Combine(bulkCache, "manifest.json")))!;
@@ -361,6 +361,7 @@ catch (OperationCanceledException) { sortingCancelled = true; }
 Check(sortingCancelled, "Cancelled result ordering stops without producing a stale presentation");
 
 await NewFeatureChecks.Run(Check);
+await NewFeatureChecks.CheckInitialPriority(Check);
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

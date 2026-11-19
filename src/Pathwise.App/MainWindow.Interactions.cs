@@ -514,7 +514,8 @@ public partial class MainWindow
         {
             var data = FileDragData(selected);
             int before = refreshVersion;
-            DragDrop.DoDragDrop(pane, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
+            using (new FileDragFeedback(pane, selected[0]))
+                DragDrop.DoDragDrop(pane, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
             if (before == refreshVersion) await RefreshAsync();
         }
         catch (Exception ex) when (ex is IOException or System.Runtime.InteropServices.COMException) { Status.Text = "Drag-and-drop nicht abgeschlossen: " + ex.Message; }
@@ -530,7 +531,7 @@ public partial class MainWindow
     {
         var sources = e.Data.GetData(DataFormats.FileDrop) as string[] ?? [];
         var destination = DropDestination(pane, e.OriginalSource as DependencyObject);
-        var action = fileOperationBusy || IsLoadingView ? TransferAction.None : InteractionRules.ResolveTransfer(sources, destination, e.KeyStates.HasFlag(DragDropKeyStates.ControlKey), e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey), e.KeyStates.HasFlag(DragDropKeyStates.AltKey));
+        var action = fileOperationBusy || IsLoadingView ? TransferAction.None : InteractionRules.ResolveTransfer(sources, destination, e.KeyStates.HasFlag(DragDropKeyStates.ControlKey), e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey), e.KeyStates.HasFlag(DragDropKeyStates.AltKey), StorageSourceCatalog.Current.Identity);
         if (action == TransferAction.Move && destination != null && sources.All(p => InteractionRules.SamePath(Path.GetDirectoryName(p), destination))) action = TransferAction.None;
         var effect = action switch { TransferAction.Copy => DragDropEffects.Copy, TransferAction.Move => DragDropEffects.Move, TransferAction.Link => DragDropEffects.Link, _ => DragDropEffects.None };
         if ((effect & e.AllowedEffects) == 0) { effect = DragDropEffects.None; action = TransferAction.None; }

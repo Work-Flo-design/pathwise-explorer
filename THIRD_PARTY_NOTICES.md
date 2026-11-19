@@ -49,3 +49,5 @@ Referenzen:
 - https://learn.microsoft.com/en-us/windows/win32/api/winbase/ns-winbase-file_attribute_tag_info
 
 Ab 0.7.4: Hintergrundbetrieb nutzt ausschließlich bestehende Windows/.NET-Plattformschnittstellen: lokale Named Pipes mit CurrentUserOnly, benutzerspezifische HKCU-Run-Registrierung, Shell_NotifyIconW/NOTIFYICONDATAW, RegisterWindowMessageW, ExtractIconExW, DestroyIcon, SetForegroundWindow und PostMessageW. Eigene Interop-Deklarationen nach dokumentierten APIs; keine fremde Tray-/Dienstbibliothek oder Beispielimplementierung übernommen. Programmsymbol aus eigener freigegebener EXE-Ressource; keine zusätzlichen Windows-Binärdateien verteilt. Framework-/Plattformbasis weiterhin .NET 10 LTS und Windows 11. Quellen in docs/HINTERGRUNDINDEX.md.
+
+Ab 0.7.6 nutzt die Quellenzuordnung WNetGetConnectionW sowie CreateFileW und IOCTL_STORAGE_QUERY_PROPERTY aus Windows. Die Ziehdarstellung kombiniert einen eigenen gezeichneten Zeiger mit vorhandenen Windows-Dateitypsymbolen zur Laufzeit. Keine zusätzliche Bibliothek oder Windows-Icondatei wird mitgeliefert.
