@@ -445,8 +445,11 @@ public partial class MainWindow : Window
         if (revision == refreshVersion && navigation == navigationVersion)
             foreach (var entry in Contents.Items.OfType<BrowserEntry>().Where(e => selectedFiles.Contains(e.FullPath))) Contents.SelectedItems.Add(entry);
     }
+    internal bool HasRunningFileOperation => fileOperationBusy;
+    private void NewWindow_Click(object sender, RoutedEventArgs e) { if (!IsSearchTest) App.CurrentApp.OpenExplorer(); }
     private async void Window_KeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control) { NewWindow_Click(this, new RoutedEventArgs()); e.Handled = true; return; }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; return; }
         if (e.Key == Key.Escape && SearchActive) { SearchInput.Clear(); e.Handled = true; return; }
         if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { Address.Focus(); Address.SelectAll(); e.Handled = true; }

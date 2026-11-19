@@ -13,12 +13,14 @@ internal sealed class TrayIcon : IDisposable
     private readonly HwndSource source;
     private readonly uint taskbarCreated;
     private readonly Action open, settings, pause, exit;
+    private readonly Action? newWindow;
     private readonly Func<bool> isPaused;
     private readonly IntPtr icon;
     private bool visible, disposed, requested;
     private string tooltip = "PathWise Explorer";
-    internal TrayIcon(Action open, Action settings, Action pause, Action exit, Func<bool> isPaused)
+    internal TrayIcon(Action open, Action settings, Action pause, Action exit, Func<bool> isPaused, Action? newWindow = null)
     {
+        this.newWindow = newWindow;
         this.open = open; this.settings = settings; this.pause = pause; this.exit = exit; this.isPaused = isPaused;
         source = new(new HwndSourceParameters("PathWise background notification") { Width = 0, Height = 0, WindowStyle = 0 });
         source.AddHook(WndProc);
@@ -62,6 +64,7 @@ internal sealed class TrayIcon : IDisposable
         var menu = new ContextMenu();
         void Add(string label, Action action) { var item = new MenuItem { Header = label }; item.Click += (_, _) => action(); menu.Items.Add(item); }
         Add("PathWise Explorer öffnen", open);
+        if (newWindow != null) Add("Neues Fenster", newWindow);
         Add("Einstellungen", settings);
         Add(isPaused() ? "Indexierung fortsetzen" : "Indexierung pausieren", pause);
         menu.Items.Add(new Separator());

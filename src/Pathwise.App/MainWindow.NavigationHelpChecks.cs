@@ -122,8 +122,8 @@ public partial class MainWindow
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.7.4")
-                    && InfoWindow.ProgramVersion == "0.7.4", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.7.5")
+                    && InfoWindow.ProgramVersion == "0.7.5", "About displays the actual assembly version");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl
                     && about.Links.Visibility == Visibility.Visible, "About links to the project and available GitHub downloads");
@@ -134,8 +134,9 @@ public partial class MainWindow
             {
                 help.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(help.IsVisible && help.Body.Text.Contains("Tastaturauswahl") && help.Body.Text.Contains("Strg + Mausrad"),
+                check(help.IsVisible && help.Body.Text.Contains("Strg+N") && help.Body.Text.Contains("Strg + Mausrad"),
                     "Help opens a local readable guide without a network request");
+                await CheckGuideWindowAsync(help, check);
             }
             finally { help.Close(); }
         }

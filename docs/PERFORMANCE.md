@@ -43,3 +43,10 @@ Bestehende komplette Funktionssuite, neue Summen- und Cacheprüfungen einschlie�
 - Quellenermittlung außerhalb der UI, bekannte lokale/Cloud-Wurzeln vor potenziell langsamen Shell-/Netzwerkzielen beginnen. Neue Wurzeln an bestehenden Arbeiter anhängen; keine Voll-Neuerfassung bei jedem Fensteröffnen.
 - Erkennt die Überwachung eine Ereignislücke, werden gespeicherte Sätze im betroffenen Teilbaum ausdrücklich nachgeführt; dies kann vorübergehend zusätzliche Last erzeugen. Wieder eingerichtete Beobachter dürfen diesen Abgleich nicht unterdrücken.
 - Vollständiger Prüflauf: 136 Kern- und 379 Fenster-/Integrationsprüfungen. Synthetische 150000-DLL-Abfrage: maximale Eingabepause 98,07 ms, Leeren/Abbruch 17,51 ms. Einzelner Entwicklungsrechner-Lauf, keine Aussage über echte Cloud-/Netzwerk-Latenz.
+
+## Mehrfenster und Bedienung 0.7.5 (19.11.2026)
+
+- Ein Hintergrundindex trotz mehrerer Fenster, keine weitere Indexkopie pro Fenster. Eigenständige Navigation/Auswahl und Bereinigung der Fensterbeobachter bleiben erhalten.
+- Gezielte Prüfungen mit zwei/drei Fenstern, globaler Einstellungszusammenführung sowie Kopieren/Verschieben/Verknüpfen über eigene Datei-Drops. Wiederholte Prozessendeprüfungen und Abschaltzustand vor weiteren Aktivierungen.
+- Vollständiger Lauf: 530 Prüfungen. Synthetisch 150000 DLL-Treffer: 178,72 ms größte Eingabepause, 26,50 ms Leeren/Abbruch. Abschließender gezielter Suchlauf nach Anpassung der Cache-Übernahme: 150,47 ms bzw. 36,15 ms. Einzelne Entwicklungsrechner-Läufe, keine allgemeine Geschwindigkeitszusage.
+- Hilfe als lokal erzeugtes FlowDocument, automatisch umbrechend; Textbreite und Erreichbarkeit des Endes auch im schmalen/kleinen Fenster geprüft. Keine neue Fremdbibliothek.

@@ -21,9 +21,14 @@ public partial class App
     internal static string ProbeData => Path.Combine(ProfilePath, "data");
     private readonly DispatcherTimer probeTimer = new() { Interval = TimeSpan.FromMilliseconds(100) };
     private bool probeBusy;
+    internal static void ProbeTrace(string text) { if (IsSessionProbe) File.AppendAllText(Path.Combine(ProfilePath, "trace.txt"), text + Environment.NewLine); }
     private int probeSearchHits = -1;
+    private string probeTransfers = "";
     private void StartSessionProbe()
     {
+        Dispatcher.ShutdownStarted += (_, _) => ProbeTrace("dispatcher shutdown started");
+        Dispatcher.ShutdownFinished += (_, _) => ProbeTrace("dispatcher shutdown finished");
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => ProbeTrace("runtime process exit");
         probeTimer.Tick += async (_, _) =>
         {
             if (probeBusy || IndexHost == null || exiting) return;
@@ -37,27 +42,39 @@ public partial class App
                     File.Delete(commandFile);
                     switch (command)
                     {
-                        case "close": explorer?.Close(); break;
+                        case "close": ProbeTrace($"close {explorers.Count}, busy={explorer?.HasRunningFileOperation}, background={BackgroundEnabled}"); explorer?.Close(); ProbeTrace($"close returned {explorers.Count}"); break;
+                        case "new-window": explorer?.OpenAnotherForProbe(); break;
                         case "pause": if (!IndexHost.Paused) TogglePause(); break;
                         case "resume": if (IndexHost.Paused) TogglePause(); break;
                         case "search": if (explorer?.ProbeReady == true) probeSearchHits = await explorer.SearchForProbeAsync(); break;
+                        case "transfers":
+                            try
+                            {
+                                if (explorers.Count < 2) throw new InvalidOperationException("Two windows required.");
+                                await Pathwise.App.MainWindow.CheckWindowTransfersAsync(explorers[0], explorers[1]);
+                                probeTransfers = "pass";
+                            }
+                            catch (Exception ex) { probeTransfers = ex.ToString(); }
+                            break;
                         case "rebuild": probeSearchHits = -1; await Task.Run(() => IndexHost.Reset(true)); break;
                         case "foreground-only": ApplyBackgroundPolicy(false, false); break;
                         case "stop": ExitCompletely(); return;
                     }
                 }
+                if (exiting) return;
                 var stats = await Task.Run(() => IndexHost.GetIndex().Statistics);
                 if (exiting) return;
                 var status = new
                 {
-                    Process = Environment.ProcessId, Windows = Windows.Count, stats.Files, stats.Paused, stats.Working,
-                    BackgroundEnabled, SearchHits = probeSearchHits, WindowIndex = explorer?.ProbeIndexIdentity ?? 0, Ready = explorer?.ProbeReady == true, Index = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(IndexHost.GetIndex())
+                    Process = Environment.ProcessId, Windows = explorers.Count, Transfers = probeTransfers, stats.Files, stats.Paused, stats.Working,
+                    BackgroundEnabled, SearchHits = probeSearchHits, WindowIndex = explorer?.ProbeIndexIdentity ?? 0, Ready = explorers.Count > 0 && explorers.All(w => w.ProbeReady), WindowIndices = explorers.Select(w => w.ProbeIndexIdentity).ToArray(), Index = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(IndexHost.GetIndex())
                 };
                 string report = Path.Combine(ProfilePath, "status.json");
                 File.WriteAllText(report + ".part", JsonSerializer.Serialize(status));
                 File.Move(report + ".part", report, true);
             }
             catch (IOException) { }
+            catch (Exception ex) when (exiting && ex is ObjectDisposedException or OperationCanceledException) { }
             finally { probeBusy = false; }
         };
         probeTimer.Start();

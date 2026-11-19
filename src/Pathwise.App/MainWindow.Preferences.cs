@@ -21,6 +21,7 @@ public partial class MainWindow
     private bool showSystem;
     private bool backgroundIndex = true, autoStart;
     private SettingsWindow? activeSettings;
+    private SavedSettings settingsBaseline = new();
     private WindowState lastWindowState = WindowState.Normal;
     private string PreferenceKey => rightPath == null ? "@favorites" : Path.TrimEndingDirectorySeparator(Path.GetFullPath(rightPath));
 
@@ -29,6 +30,7 @@ public partial class MainWindow
         bool test = Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview");
         var value = test ? new SavedSettings() : SettingsStore.Read(settingsPath);
         ApplySavedSettings(value);
+        settingsBaseline = CaptureSettings();
     }
 
     private void ApplySavedSettings(SavedSettings value)
@@ -94,9 +96,30 @@ public partial class MainWindow
     private bool SaveSettings()
     {
         if (Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview")) return true;
-        try { SettingsStore.Write(settingsPath, CaptureSettings()); return true; }
+        try
+        {
+            var saved = SettingsStore.MergeWindow(CaptureSettings(), settingsBaseline, SettingsStore.Read(settingsPath));
+            SettingsStore.Write(settingsPath, saved);
+            App.CurrentApp.PublishSettings(saved);
+            return true;
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { Status.Text = "Einstellungen konnten nicht gespeichert werden: " + ex.Message; return false; }
+    }
+
+    internal void AcceptSharedSettings(SavedSettings saved)
+    {
+        bool themeChanged = theme != saved.Theme;
+        settingsBaseline = saved;
+        defaultView = saved.View; defaultSort = saved.Sort; defaultDescending = saved.Descending;
+        theme = saved.Theme; tooltipOpacity = saved.TooltipOpacity; SetTooltipDelay(saved.TooltipDelayMilliseconds);
+        indexLimitMb = saved.IndexLimitMb; indexPaused = saved.IndexPaused;
+        backgroundIndex = saved.BackgroundIndex; autoStart = saved.AutoStart;
+        sourceOrder = saved.SourceOrder ?? [];
+        folderPreferences.Clear();
+        foreach (var pair in saved.Folders ?? []) folderPreferences[pair.Key] = pair.Value;
+        if (activeSettings != null) activeSettings.IndexPause.IsChecked = indexPaused;
+        if (themeChanged && ready && !closing) ApplyTheme();
     }
 
     private void ApplyFolderPreferences()
@@ -148,13 +171,15 @@ public partial class MainWindow
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
+        if (App.CurrentApp.SharedSettingsDialog is { } sharedDialog) { sharedDialog.Activate(); return; }
         if (activeSettings != null) { activeSettings.Activate(); return; }
         var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused, backgroundIndex, autoStart) { Owner = this };
         dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
         dialog.ApplySettingsAsync = ApplyDialogSettingsAsync;
         activeSettings = dialog;
+        App.CurrentApp.SharedSettingsDialog = dialog;
         try { dialog.ShowDialog(); }
-        finally { activeSettings = null; }
+        finally { activeSettings = null; App.CurrentApp.SharedSettingsDialog = null; }
     }
 
     internal void OpenSettingsFromBackground() => Settings_Click(this, new RoutedEventArgs());
@@ -169,13 +194,15 @@ public partial class MainWindow
 
     private async Task ApplyDialogSettingsAsync(SettingsWindow dialog)
     {
-        indexLimitMb = dialog.IndexLimitChoice;
-        indexPaused = dialog.IndexPausedChoice;
+        int requestedLimit = dialog.IndexLimitChoice;
+        bool requestedPause = dialog.IndexPausedChoice;
         await Task.Run(() =>
         {
-            if (!IsSearchTest && App.CurrentApp.IndexHost is { } shared) shared.Configure(indexLimitMb, indexPaused);
-            else EnsureSearchIndex().Configure(indexLimitMb * 1024L * 1024, indexPaused);
+            if (!IsSearchTest && App.CurrentApp.IndexHost is { } shared) shared.Configure(requestedLimit, requestedPause);
+            else EnsureSearchIndex().Configure(requestedLimit * 1024L * 1024, requestedPause);
         });
+        indexLimitMb = requestedLimit;
+        indexPaused = requestedPause;
         defaultView = dialog.ViewChoice;
         defaultSort = dialog.SortChoice;
         defaultDescending = dialog.DescendingChoice;

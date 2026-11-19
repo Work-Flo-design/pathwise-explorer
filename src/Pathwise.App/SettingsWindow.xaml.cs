@@ -67,7 +67,7 @@ public partial class SettingsWindow : Window
         bool valid = opacityValid && delayValid && cacheValid && !indexActionBusy && !applyingSettings;
         ApplyButton.IsEnabled = OkButton.IsEnabled = valid;
         TooltipInputError.Text = !opacityValid ? "Bitte für die Deckkraft eine ganze Zahl von 0 bis 100 eingeben."
-            : !delayValid ? "Bitte für die Wartezeit eine ganze Zahl von 0 bis 3000 eingeben." : "";
+            : !delayValid ? "Bitte für die Verweildauer eine ganze Zahl von 0 bis 3000 eingeben." : "";
         TooltipInputError.Visibility = valid ? Visibility.Collapsed : Visibility.Visible;
         return valid;
     }
@@ -142,17 +142,14 @@ public partial class SettingsWindow : Window
         var value = await Task.Run(indexStatistics);
         if (!IsVisible) return;
         IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · aktives Limit: {value.LimitBytes / (1024d * 1024 * 1024):N3} GB\nIm Index: {value.Directories:N0} Ordner · {value.Files:N0} Dateien"
-            + (value.CountsPending ? " (Dateizählung wird aus dem bisherigen Cache ergänzt)" : "");
-        IndexState.Text = (value.Paused ? "Automatische Erfassung pausiert."
-            : !value.InitialComplete ? value.Working ? "Erster Durchlauf läuft …" : "Erster Durchlauf noch nicht gestartet."
-            : value.Working ? "Erster Durchlauf abgeschlossen. Änderungen werden im Hintergrund abgeglichen …"
-            : "Erster Durchlauf abgeschlossen. Index wartet auf Änderungen.")
-            + (App.CurrentApp.IndexHost == null ? "" : App.CurrentApp.BackgroundEnabled ? "\nHintergrundbetrieb aktiv – Schließen des Fensters beendet die Indexierung nicht." : "\nFensterbetrieb – Schließen beendet PathWise vollständig.")
-            + (App.CurrentApp.IndexHost?.DiscoveryError is { } discovery ? "\n" + discovery : "")
-            + $"\nIn dieser Sitzung: {value.Processed:N0} Verzeichnisabgleiche."
-            + (value.Unavailable > 0 ? $" {value.Unavailable:N0} Bereiche nicht erreichbar oder geschützt." : "")
-            + "\nEin abgeschlossener Durchlauf bedeutet nicht, dass alle Daten im Cache bleiben: ältere Bereiche können wegen des Limits verdrängt werden. Der Verbrauch kann bei Aktualisierungen gleich bleiben. Gespeicherte Suchdaten können bis zum nächsten Abgleich veraltet sein."
-            + (value.Error == null ? "" : "\n" + value.Error);
+            + (value.CountsPending ? " · Zählung läuft …" : "");
+        IndexState.Text = (value.Paused ? "Pausiert" : !value.InitialComplete
+            ? value.Working ? "Erster Durchlauf …" : "Bereit zur Erfassung"
+            : value.Working ? "Wird aktualisiert …" : "Bereit")
+            + $"\n{value.Processed:N0} Verzeichnisabgleiche"
+            + (value.Unavailable > 0 ? $" · {value.Unavailable:N0} nicht erreichbar oder geschützt" : "")
+            + (App.CurrentApp.IndexHost?.DiscoveryError == null ? "" : "\nQuellenprüfung ausstehend")
+            + (value.Error == null ? "" : value.Error.StartsWith("Änderungsüberwachung", StringComparison.Ordinal) ? "\nAbgleich läuft …" : "\n" + value.Error);
         IndexState.ToolTip = value.CurrentPath;
     }
     private bool indexActionBusy;

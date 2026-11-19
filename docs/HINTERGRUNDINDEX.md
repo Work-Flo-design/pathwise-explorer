@@ -53,3 +53,11 @@ Geprüft werden fensterloser Start, Änderungen bei geschlossenem Fenster, gemei
 - [Windows-Infobereich](https://learn.microsoft.com/en-us/windows/win32/shell/notification-area)
 - [Benachrichtigungsstruktur](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyicondataw)
 - [Dateiüberwachung und Puffergrenzen](https://learn.microsoft.com/en-us/dotnet/api/system.io.filesystemwatcher.internalbuffersize?view=net-10.0)
+
+## Mehrere Fenster ab 0.7.5
+
+Ein gemeinsamer Prozess kann mehrere unabhängige Explorer-Fenster besitzen. Ein normaler zusätzlicher EXE-Start, Strg+N, „Neues Fenster“ oder der entsprechende Tray-Menüpunkt erzeugt ein weiteres Fenster. Der normale Öffnen-Eintrag im Tray aktiviert ein vorhandenes Fenster oder öffnet das erste. Bei deaktiviertem Hintergrundbetrieb beendet erst das letzte geschlossene Fenster den Prozess. Vollständig Beenden prüft zuerst, ob in einem Fenster eine Dateiaktion läuft, und schließt dann alle Fenster.
+
+Globale Einstellungen werden synchronisiert; Navigation und laufende Auswahl bleiben pro Fenster. Speichern führt nur die gegenüber dem Ausgangsstand tatsächlich veränderten Ordnerpräferenzen und globalen Werte in den aktuellen Stand zusammen. Fenstergeometrie stammt vom jeweils speichernden Fenster. Ein einzelner Einstellungsdialog verhindert konkurrierende Übernahmeaktionen. Nach einem Index-Neuaufbau borgen spätere Abfragen aus allen Fenstern die neue gemeinsame Instanz.
+
+Die isolierte Probe umfasst zwei/drei Fenster, erneutes Öffnen, Dateitransfers über echte Drop-Ereignisse, CF_HDROP-Payload und die korrekte Rückmeldung beim nativen Verschieben. Die ursprüngliche Beschränkung auf ein Fenster ist damit aufgehoben.

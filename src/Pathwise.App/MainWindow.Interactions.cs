@@ -512,7 +512,7 @@ public partial class MainWindow
         deferredSelection = null;
         try
         {
-            var data = new DataObject(DataFormats.FileDrop, selected.Select(x => x.FullPath).ToArray());
+            var data = FileDragData(selected);
             int before = refreshVersion;
             DragDrop.DoDragDrop(pane, data, DragDropEffects.Copy | DragDropEffects.Move | DragDropEffects.Link);
             if (before == refreshVersion) await RefreshAsync();

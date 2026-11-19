@@ -2,16 +2,19 @@
  Style="{StaticResource {x:Type Window}}" Width="620" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Icon="Assets/PathWise-Explorer-256.png">
  <DockPanel Margin="24">
   <Button DockPanel.Dock="Bottom" Content="Schließen" IsCancel="True" IsDefault="True" Click="Close_Click" HorizontalAlignment="Right" Margin="0,20,0,0"/>
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-   <StackPanel>
-    <StackPanel Orientation="Horizontal" Margin="0,0,0,16"><Image Source="Assets/PathWise-Explorer-256.png" Width="40" Height="40" Margin="0,0,14,0"/><TextBlock x:Name="Heading" FontSize="23" VerticalAlignment="Center"/></StackPanel>
-    <TextBlock x:Name="VersionText" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" Visibility="Collapsed"/>
-    <TextBlock x:Name="Body" TextWrapping="Wrap" LineHeight="21"/>
-    <StackPanel x:Name="Links" Margin="0,18,0,0" Visibility="Collapsed">
-     <TextBlock Margin="0,0,0,10"><Hyperlink x:Name="ProjectLink" RequestNavigate="Link_Navigate">Projekt auf GitHub</Hyperlink></TextBlock>
-     <TextBlock><Hyperlink x:Name="DownloadsLink" RequestNavigate="Link_Navigate">Versionen und Downloads auf GitHub</Hyperlink></TextBlock>
+  <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,16"><Image Source="Assets/PathWise-Explorer-256.png" Width="40" Height="40" Margin="0,0,14,0"/><TextBlock x:Name="Heading" FontSize="23" VerticalAlignment="Center"/></StackPanel>
+  <Grid>
+   <ScrollViewer x:Name="InfoScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+    <StackPanel>
+     <TextBlock x:Name="VersionText" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,14" Visibility="Collapsed"/>
+     <TextBlock x:Name="Body" TextWrapping="Wrap" LineHeight="21"/>
+     <StackPanel x:Name="Links" Margin="0,18,0,0" Visibility="Collapsed">
+      <TextBlock Margin="0,0,0,10"><Hyperlink x:Name="ProjectLink" RequestNavigate="Link_Navigate">Projekt auf GitHub</Hyperlink></TextBlock>
+      <TextBlock><Hyperlink x:Name="DownloadsLink" RequestNavigate="Link_Navigate">Versionen und Downloads auf GitHub</Hyperlink></TextBlock>
+     </StackPanel>
     </StackPanel>
-   </StackPanel>
-  </ScrollViewer>
+   </ScrollViewer>
+   <FlowDocumentScrollViewer x:Name="GuideReader" Visibility="Collapsed" IsToolBarVisible="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent" Foreground="{DynamicResource TextBrush}" BorderThickness="0" Padding="0,0,8,0" Focusable="True"/>
+  </Grid>
  </DockPanel>
 </Window>

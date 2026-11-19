@@ -141,6 +141,7 @@ public partial class MainWindow
     }
     private async Task RunSelectionPropertyChecksAsync(string root, Action<bool, string> check)
     {
+        File.WriteAllBytes(Path.Combine(root, "annual report.pdf"), new byte[1234567]);
         await NavigateAsync(root);
         Contents.SelectAll();
         check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Single(i => Equals(i.Header, "Eigenschaften")).IsEnabled,
@@ -151,8 +152,11 @@ public partial class MainWindow
             properties.Show();
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             await properties.Calculation;
-            check(properties.Result.Text.Contains("1 Ordner") && properties.Result.Text.Contains("2 Dateien") && properties.Progress.Text == "Berechnung abgeschlossen.",
+            check(properties.Result.Text.Contains("1 Ordner") && properties.Result.Text.Contains("2 Dateien") && properties.Progress.Text == "Fertig",
                 "Multi-selection properties asynchronously display recursive verified totals");
+            check(properties.Result.Text.Contains($"{1234567:N0} Byte") && properties.Result.Text.Contains(StatusSummary.Size(1234567)),
+                "Properties combine a readable size with the exact unrounded byte total");
+            SaveWindowCheckImage(properties, "selection-properties-check.png");
         }
         finally { properties.Close(); Contents.UnselectAll(); }
         check(PaneHeaderPanel.ShortTitle("12345678901234567890") == "12345678901234567890",

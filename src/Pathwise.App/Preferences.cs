@@ -31,6 +31,32 @@ internal static class SettingsStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return new(); }
     }
 
+    internal static SavedSettings MergeWindow(SavedSettings current, SavedSettings baseline, SavedSettings latest)
+    {
+        var folders = new Dictionary<string, FolderPreferences>(latest.Folders ?? [], StringComparer.OrdinalIgnoreCase);
+        var before = baseline.Folders ?? [];
+        var now = current.Folders ?? [];
+        foreach (string key in before.Keys)
+            if (!now.ContainsKey(key)) folders.Remove(key);
+        foreach (var pair in now)
+            if (!before.TryGetValue(pair.Key, out var previous) || previous != pair.Value) folders[pair.Key] = pair.Value;
+        return current with
+        {
+            Theme = current.Theme == baseline.Theme ? latest.Theme : current.Theme,
+            Sort = current.Sort == baseline.Sort ? latest.Sort : current.Sort,
+            Descending = current.Descending == baseline.Descending ? latest.Descending : current.Descending,
+            View = current.View == baseline.View ? latest.View : current.View,
+            TooltipOpacity = current.TooltipOpacity == baseline.TooltipOpacity ? latest.TooltipOpacity : current.TooltipOpacity,
+            TooltipDelayMilliseconds = current.TooltipDelayMilliseconds == baseline.TooltipDelayMilliseconds ? latest.TooltipDelayMilliseconds : current.TooltipDelayMilliseconds,
+            IndexLimitMb = current.IndexLimitMb == baseline.IndexLimitMb ? latest.IndexLimitMb : current.IndexLimitMb,
+            IndexPaused = current.IndexPaused == baseline.IndexPaused ? latest.IndexPaused : current.IndexPaused,
+            BackgroundIndex = current.BackgroundIndex == baseline.BackgroundIndex ? latest.BackgroundIndex : current.BackgroundIndex,
+            AutoStart = current.AutoStart == baseline.AutoStart ? latest.AutoStart : current.AutoStart,
+            SourceOrder = (current.SourceOrder ?? []).SequenceEqual(baseline.SourceOrder ?? [], StringComparer.OrdinalIgnoreCase) ? latest.SourceOrder : current.SourceOrder,
+            Folders = folders
+        };
+    }
+
     internal static void Write(string path, SavedSettings value)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -23,10 +23,10 @@ internal sealed class SelectionPropertiesWindow : Window
         SetResourceReference(ForegroundProperty, "TextBrush");
         var content = new StackPanel { Margin = new Thickness(24) };
         var direct = EntryTotals.From(selection);
-        content.Children.Add(new TextBlock { Text = $"Ausgewählt: {direct.Folders:N0} Ordner · {direct.Files:N0} Dateien", FontWeight = FontWeights.SemiBold });
+        content.Children.Add(new TextBlock { Text = $"Ausgewählt: {direct.Folders:N0} Ordner · {direct.Files:N0} {(direct.Files == 1 ? "Datei" : "Dateien")}", FontWeight = FontWeights.SemiBold });
         content.Children.Add(Result);
         content.Children.Add(Progress);
-        content.Children.Add(new TextBlock { Text = "Unterordner, versteckte und Systemdateien werden mitgezählt. Größe entspricht der Dateilänge. Verknüpfte Ordner werden nicht verfolgt. Cloud-Dateiinhalte werden nicht heruntergeladen.", TextWrapping = TextWrapping.Wrap });
+        content.Children.Add(new TextBlock { Text = "Versteckte und Systemdateien inklusive.", TextWrapping = TextWrapping.Wrap });
         content.Children.Add(Stop);
         Content = content;
         Stop.Click += (_, _) => { if (cancellation.IsCancellationRequested || Calculation.IsCompleted) Close(); else cancellation.Cancel(); };
@@ -36,13 +36,13 @@ internal sealed class SelectionPropertiesWindow : Window
     private async Task CalculateAsync(BrowserEntry[] selection, Func<SearchIndex> getIndex)
     {
         var token = cancellation.Token;
-        Progress.Text = "Vorläufige Werte aus dem Index werden ermittelt …";
+        Progress.Text = "Wird berechnet …";
         try
         {
             var index = await Task.Run(getIndex, token);
             var estimated = await Task.Run(() => SelectionProperties.Measure(selection, index.CachedDirectory, null, token), token);
             Apply(estimated);
-            Progress.Text = "Metadaten werden geprüft …";
+            Progress.Text = "Wird berechnet …";
             // Await every publication: no unbounded queue of stale progress updates.
             void Publish(SelectionMeasurement value)
             {
@@ -54,18 +54,18 @@ internal sealed class SelectionPropertiesWindow : Window
         }
         catch (OperationCanceledException)
         {
-            if (IsVisible) { Progress.Text = "Berechnung abgebrochen – angezeigte Werte sind unvollständig."; Stop.Content = "Schließen"; }
+            if (IsVisible) { Progress.Text = "Abgebrochen · unvollständig"; Stop.Content = "Schließen"; }
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
-            if (IsVisible) { Progress.Text = "Berechnung unvollständig: " + ex.Message; Stop.Content = "Schließen"; }
+            if (IsVisible) { Progress.Text = "Unvollständig: " + ex.Message; Stop.Content = "Schließen"; }
         }
     }
     private void Apply(SelectionMeasurement value)
     {
-        Result.Text = $"{(value.Provisional ? "Vorläufig aus dem Index" : "Rekursiver Gesamtbestand")}:\n{value.Totals.Folders:N0} Ordner · {value.Totals.Files:N0} Dateien\n{StatusSummary.Size(value.Totals.Bytes)}";
-        Progress.Text = value.Provisional ? "Vorläufige Werte – Metadaten werden anschließend geprüft."
-            : value.Finished ? value.Skipped == 0 ? "Berechnung abgeschlossen." : $"Unvollständig: {value.Skipped:N0} Bereiche nicht lesbar oder verknüpft."
+        Result.Text = $"{(value.Provisional ? "Vorläufig" : "Gesamt")}:\n{value.Totals.Folders:N0} Ordner · {value.Totals.Files:N0} {(value.Totals.Files == 1 ? "Datei" : "Dateien")}\n{StatusSummary.Size(value.Totals.Bytes)} ({value.Totals.Bytes:N0} Byte)";
+        Progress.Text = value.Provisional ? "Wird geprüft …"
+            : value.Finished ? value.Skipped == 0 ? "Fertig" : $"Unvollständig: {value.Skipped:N0} Bereiche"
             : "Metadaten werden geprüft …";
     }
 }

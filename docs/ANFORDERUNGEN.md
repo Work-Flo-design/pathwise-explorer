@@ -473,3 +473,13 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Im Reiter Allgemein „Gelten für Ordner ohne eigene Einstellung.“ durch „Standardwerte für den rechten Bereich“ ersetzen.
 - Weiterhin nur sammeln, noch keine Umsetzung.
 - Auf Nutzerfrage zur mittleren Liste geprüft: deren Reihenfolge ist aktuell fest nach Name aufsteigend, mit .. an erster Stelle. Änderbare Sortierung und globale Sortiervorgaben betreffen ausschließlich rechts. Eine Sortiererweiterung für Mitte wurde damit noch nicht beauftragt.
+
+## Freigabe 0.7.5 und Fortsetzung (19.11.2026)
+
+- Nutzer hat alle kürzlich besprochenen Änderungen für 0.7.5 gemeinsam freigegeben; nach ausdrücklicher Pause jetzt mit „mach weiter“ wieder aufgenommen. Keine erneute Umfangsfrage erforderlich.
+- Mehrere unabhängige Explorer-Fenster bei weiterhin einem Hintergrundindex; neue Fenster per Schaltfläche, Strg+N, zusätzlichem EXE-Start und Tray-Menü. Fensterschließen lässt andere Fenster bestehen; ohne Hintergrundbetrieb endet der Prozess erst nach Schließen des letzten Fensters.
+- Drag-and-drop zwischen Fenstern mit eigenen Dateien prüfen, einschließlich Strg/Kopieren, Umschalt/Verschieben, Alt/Verknüpfung und Windows-Dateilistenformat.
+- Mehrfach-Eigenschaften: lesbare Größe plus exakte Byte-Zahl; kurze Texte und eindeutige Vorläufig-/Unvollständig-Kennzeichnung.
+- Alle vorgemerkten Oberflächenkürzungen aus den Screenshots, „Verweildauer“ und „Standardwerte für den rechten Bereich“ gemeinsam umsetzen.
+- Hilfe als ausführliche, verständliche Benutzeranleitung neu schreiben. Hilfefenster scrollbar und frei größenverstellbar; schließen bleibt erreichbar.
+- Mittlere Sortierung bleibt unverändert. Installer, Updates, eigene Darstellungsprofile und integrierter Papierkorb bleiben zurückgestellt.

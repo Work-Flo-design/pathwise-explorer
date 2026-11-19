@@ -1,3 +1,19 @@
+# PathWise Explorer – Stand 0.7.5
+
+- **Mehrere Fenster:** „Neues Fenster“, Strg+N, erneuter EXE-Start oder das Tray-Menü. Navigation und Auswahl bleiben pro Fenster getrennt; alle Fenster nutzen denselben Hintergrundindex.
+- **Dateiübertragung zwischen Fenstern:** Kopieren, Verschieben und Verknüpfung mit den Windows-Zusatztasten geprüft. Globale Einstellungen und Ordnerpräferenzen werden beim Speichern zusammengeführt.
+- **Mehrfach-Eigenschaften:** lesbare Größe plus exakte Byte-Zahl, beispielsweise 1.2 MB (1’234’567 Byte).
+- **Knappe Oberfläche:** alle vorgemerkten Textkürzungen, „Verweildauer“, „Standardwerte für den rechten Bereich“ und „Neu aufbauen löscht zuerst den gesamten Cache.“
+- **Neue Benutzeranleitung:** klare Abschnitte und Beispiele unter Hilfe. Fenster frei vergrößern/verkleinern, Text scrollen, Schließen bleibt sichtbar.
+
+**136 Kern- und 394 Fenster-/Integrationsprüfungen bestanden (530 insgesamt).** Mehrfensterbetrieb, echter Datei-Drop-Pfad und natives Windows-Dateilistenformat mit eigens angelegten Testdateien geprüft. Hilfe breit/schmal, gekürzte Einstellungen und Byte-Anzeige visuell kontrolliert.
+
+Vor dem Start **0.7.4 über das Symbol neben der Uhr vollständig beenden**. Nach Wechsel des Programmordners den gewünschten Autostart in der neuen Version erneut übernehmen.
+
+Erstellt mit **OpenAI Codex (GPT-6)**. Installer, automatische Updates, eigene Darstellungsprofile und integrierter Papierkorb bleiben zurückgestellt. Projektlizenz vor öffentlicher Veröffentlichung noch festzulegen.
+
+---
+
 # PathWise Explorer – Stand 0.7.4
 
 - **Gemeinsamer Hintergrundindex:** arbeitet standardmäßig auch nach Schließen des Explorer-Fensters weiter. Erneutes Öffnen verwendet denselben Prozess und Index.

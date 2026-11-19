@@ -10,7 +10,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel Margin="16">
       <TextBlock Text="Globale Vorgaben" FontSize="21" FontWeight="SemiBold"/>
-      <TextBlock Text="Gelten für Ordner ohne eigene Einstellung." Margin="0,5,0,18" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="Standardwerte für den rechten Bereich" Margin="0,5,0,18" Foreground="{DynamicResource MutedBrush}"/>
       <TextBlock Text="Ansicht rechts"/><ComboBox x:Name="DefaultView" Margin="0,5,0,13" MinHeight="32" AutomationProperties.Name="Standardansicht"/>
       <TextBlock Text="Sortieren nach"/><ComboBox x:Name="DefaultSort" Margin="0,5,0,8" MinHeight="32" AutomationProperties.Name="Standardsortierung"/>
       <CheckBox x:Name="DefaultDescending" Content="Absteigend sortieren" Margin="0,0,0,16" Foreground="{DynamicResource TextBrush}"/>
@@ -28,7 +28,7 @@
       <TextBlock Text="Darstellung" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,18"/>
       <TextBlock Text="Darstellungsprofil"/>
       <ComboBox x:Name="DefaultTheme" Margin="0,5,0,12" MinHeight="32" AutomationProperties.Name="Standarddarstellung"/>
-      <TextBlock Text="„System übernehmen“ folgt automatisch den aktuellen Windows-Einstellungen. Deckkraft und Wartezeit der Mouseover-Informationen können unabhängig davon angepasst werden." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,22"/>
+      <TextBlock Text="„System übernehmen“ folgt den Windows-Einstellungen." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,22"/>
       <TextBlock Text="Hintergrunddeckkraft der Mouseover-Informationen" TextWrapping="Wrap" FontWeight="SemiBold"/>
       <Grid Margin="0,12,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
        <Slider x:Name="TooltipOpacitySlider" Minimum="0" Maximum="1" Value="0.75" SmallChange="0.01" LargeChange="0.1" TickFrequency="0.01" IsSnapToTickEnabled="True" VerticalAlignment="Center" AutomationProperties.Name="Hintergrunddeckkraft der Mouseover-Informationen" ValueChanged="TooltipSlider_Changed"/>
@@ -37,18 +37,18 @@
         <TextBlock Text="%" VerticalAlignment="Center" Margin="6,0,0,0"/>
        </StackPanel>
       </Grid>
-      <TextBlock Text="0 % = durchsichtig · 100 % = vollständig deckend. Der Regler verändert nur den Hintergrund, nicht die Schrift." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="0 % = durchsichtig · 100 % = vollständig deckend." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <Button Content="Auf 75 % zurücksetzen" Click="ResetOpacity_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
       <Separator Margin="0,18,0,15"/>
-      <TextBlock Text="Wartezeit der Mouseover-Informationen" FontWeight="SemiBold"/>
+      <TextBlock Text="Verweildauer der Mouseover-Informationen" FontWeight="SemiBold"/>
       <Grid Margin="0,12,0,8"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
-       <Slider x:Name="TooltipDelaySlider" Minimum="0" Maximum="3000" Value="500" SmallChange="50" LargeChange="500" TickFrequency="1" IsSnapToTickEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="Mouseover-Wartezeit in Millisekunden" ValueChanged="TooltipSlider_Changed"/>
+       <Slider x:Name="TooltipDelaySlider" Minimum="0" Maximum="3000" Value="500" SmallChange="50" LargeChange="500" TickFrequency="1" IsSnapToTickEnabled="False" VerticalAlignment="Center" AutomationProperties.Name="Mouseover-Verweildauer in Millisekunden" ValueChanged="TooltipSlider_Changed"/>
        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-        <TextBox x:Name="TooltipDelayInput" Width="65" TextChanged="TooltipNumbers_Changed" LostFocus="TooltipNumber_LostFocus" AutomationProperties.Name="Mouseover-Wartezeit in Millisekunden eingeben"/>
+        <TextBox x:Name="TooltipDelayInput" Width="65" TextChanged="TooltipNumbers_Changed" LostFocus="TooltipNumber_LostFocus" AutomationProperties.Name="Mouseover-Verweildauer in Millisekunden eingeben"/>
         <TextBlock Text="ms" VerticalAlignment="Center" Margin="6,0,0,0"/>
        </StackPanel>
       </Grid>
-      <TextBlock Text="0 bis 3000 ms. Gilt links, in der Mitte und rechts, auch beim Wechsel zwischen Einträgen. 500 ms entsprechen einer halben Sekunde." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="0 bis 3000 ms." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <Button Content="Auf 500 ms zurücksetzen" Click="ResetDelay_Click" HorizontalAlignment="Left" Margin="0,14,0,0"/>
       <TextBlock x:Name="TooltipInputError" TextWrapping="Wrap" Visibility="Collapsed" Margin="0,12,0,0" AutomationProperties.LiveSetting="Polite"/>
      </StackPanel>
@@ -58,7 +58,6 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
      <StackPanel Margin="16">
       <TextBlock Text="Suchindex" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,16"/>
-      <TextBlock Text="Namen und Metadaten angebundener Speicherorte werden lokal gespeichert. Keine Dokumentinhalte, keine Suche nach zusätzlichen Netzwerkfreigaben." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <TextBlock x:Name="IndexUsage" Text="Aktueller Cache: noch nicht ermittelt" Margin="0,16,0,8" FontWeight="SemiBold" TextWrapping="Wrap"/>
       <TextBlock x:Name="IndexState" TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}"/>
       <TextBlock Text="Maximale Cachegröße" Margin="0,18,0,5"/>
@@ -68,15 +67,13 @@
        <TextBox x:Name="IndexLimitInput" Text="1" Width="130" TextChanged="TooltipNumbers_Changed" AutomationProperties.Name="Suchindex Cachelimit in GB"/>
        <TextBlock Text="GB" Margin="8,0,0,0" VerticalAlignment="Center"/>
       </StackPanel>
-      <TextBlock Text="Im Zahlenfeld sind auch andere Größen und Werte über 5 GB möglich. Größe und Pause werden mit Übernehmen oder OK angewendet." TextWrapping="Wrap" Margin="0,7,0,0" Foreground="{DynamicResource MutedBrush}"/>
+      <TextBlock Text="Im Zahlenfeld sind auch andere Größen und Werte über 5 GB möglich." TextWrapping="Wrap" Margin="0,7,0,0" Foreground="{DynamicResource MutedBrush}"/>
       <TextBlock x:Name="IndexInputError" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,7,0,0"/>
       <CheckBox x:Name="BackgroundIndexChoice" Content="Index bei geschlossenem Fenster weiterführen" Margin="0,16,0,0" Foreground="{DynamicResource TextBrush}"/>
       <CheckBox x:Name="AutoStartChoiceBox" Content="Bei Windows-Anmeldung im Hintergrund starten" IsEnabled="{Binding IsChecked,ElementName=BackgroundIndexChoice}" Margin="0,10,0,0" Foreground="{DynamicResource TextBrush}"/>
-      <TextBlock Text="Ein gemeinsamer Index pro Benutzer. Das Symbol neben der Uhr öffnet PathWise, pausiert die Erfassung oder beendet es vollständig. Autostart gilt nur für dieses Benutzerkonto; nach Verschieben des Programms bitte erneut übernehmen." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,8,0,0"/>
       <CheckBox x:Name="IndexPause" Content="Automatische Indexierung pausieren" Margin="0,16,0,0" Foreground="{DynamicResource TextBrush}"/>
-      <TextBlock Text="Häufig und kürzlich durchsuchte Orte bleiben bevorzugt gespeichert. Verdrängte Bereiche werden bei einer Suche direkt gelesen. Die erste Suche kann deshalb länger dauern. Mit aktiviertem Hintergrundbetrieb läuft die Erfassung auch bei geschlossenem Explorer-Fenster." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,14,0,0"/>
       <WrapPanel Margin="0,18,0,0"><Button x:Name="IndexClearButton" Content="Cache löschen" Click="IndexClear_Click"/><Button x:Name="IndexRebuildButton" Content="Neu aufbauen" Click="IndexRebuild_Click"/></WrapPanel>
-      <TextBlock Text="Löschen und Neu aufbauen wirken sofort und ändern keine Originaldateien. Nach Löschen bleibt die automatische Erfassung pausiert; eine Suche kann benötigte Daten erneut speichern." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
+      <TextBlock Text="Neu aufbauen löscht zuerst den gesamten Cache." TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,10,0,0"/>
      </StackPanel>
     </ScrollViewer>
    </TabItem>

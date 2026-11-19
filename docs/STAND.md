@@ -901,3 +901,22 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - Künftig „Standardwerte für den rechten Bereich“ statt „Gelten für Ordner ohne eigene Einstellung.“ Noch nicht umgesetzt.
 - Sortierumfang bestätigt: Mitte fest Name aufsteigend, .. zuerst; auswählbare Sortierung nur rechts.
+
+### Laufende Umsetzung 0.7.5 (19.11.2026)
+
+- Gemeinsame Freigabe aller kürzlich gesammelten Punkte am 18.11.; nach Nutzerpause am 19.11. fortgesetzt.
+- Byte-Anzeige und vorgemerkte Oberflächentexte angepasst. Neue ausführliche Benutzeranleitung mit FlowDocument, Scrollen und verstellbarem Hilfefenster angelegt.
+- Mehrfenster-Steuerung mit gemeinsamen Indexbesitzer, Neu-Fenster-Schaltfläche/Strg+N/EXE/Tray. Globale Einstellungen und Ordnerpräferenzen gegen gegenseitiges Überschreiben zusammenführen.
+- Gezielte Tests bestätigen Kopieren, Verschieben und Verknüpfen zwischen zwei Fenstern einschließlich nativem CF_HDROP und Move-Rückmeldung. Keine Nutzerdateien verwendet.
+- Abschluss und vollständige Prüfungen noch offen; derzeit Diagnose einer Verzögerung beim Beenden des letzten Testfensters. Noch keine Version 0.7.5 ausgeliefert.
+
+### Abschluss 0.7.5 (19.11.2026)
+
+- Alle acht kürzlich freigegebenen Punkte umgesetzt. Mehrere Explorer-Fenster mit unabhängigem Ort/Auswahl, gemeinsamer Indexinstanz und neuen Fenstern per Schaltfläche/Strg+N/EXE/Tray. Ohne Hintergrundbetrieb beendet erst das letzte Fenster den Prozess.
+- Dreiseitiger Vergleich gespeicherter Einstellungen verhindert veraltete globale Werte bzw. Verlust anderer Ordnerpräferenzen beim Speichern eines zweiten Fensters. Globale Werte werden pro Prozess synchronisiert; nur ein Einstellungsdialog gleichzeitig. Übernahmewerte vor asynchroner Cachekonfiguration festhalten.
+- Neues Herunterfahren früh markieren, damit keine Aktivierung oder Test-Statistik nach Beginn des Abbaus startet. Kontrollierter Abbau mehrfach geprüft; Diagnose ausschließlich im isolierten Probeprofil.
+- Dateiübertragungsprüfung nutzt zwei echte PathWise-Fenster und deren Drop-Ereignisse mit eigenen Dateien; Strg kopiert, Umschalt verschiebt, Alt erstellt native Verknüpfung. OLE-CF_HDROP über IDataObject/GetData und DragQueryFile geprüft; optimierte Move-Rückmeldung vermeidet zweite Quellenlöschung. Kein automatisierter Maus-End-to-End-Lauf im Windows-Explorer behauptet.
+- Mehrfach-Eigenschaften zeigen gerundete lesbare Größe plus ungerundete Byte-Zahl mit Gebietsschema-Tausendertrennung. Unterordner-/Hidden-/Systemzählung und Vorläufig-/Unvollständig-Zustände unverändert.
+- Alle markierten Oberflächenerklärungen gekürzt, Verweildauer und Allgemein-Beschriftung umgesetzt; ausführliche Anleitung in UserGuide.cs mit 14 Abschnitten. Hilfefenster mit FlowDocumentScrollViewer, Größenänderung und fest erreichbarem Schließen; About weiter kompakt.
+- Build ohne Warnungen/Fehler. Vollständige Suite: 136 Kern- und 394 Fenster-/Integrationsprüfungen, insgesamt 530. Danach Cache-Übernahme gezielt mit 43 Such-/Einstellungsprüfungen nachgeprüft, abschließende reine Einzahlkorrektur in Eigenschaften neu gebaut.
+- Hilfe in breiter und schmaler Ansicht einschließlich Ende, Suchindex/Darstellung und Byte-Anzeige gerendert/visuell geprüft. Keine Nutzerdateien verändert; echter Nutzerautostart nicht geändert.

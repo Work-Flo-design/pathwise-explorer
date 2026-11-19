@@ -13,7 +13,9 @@ public partial class App : Application
     internal bool BackgroundEnabled { get; private set; } = true;
     private SessionInstance? instance;
     private TrayIcon? tray;
-    private MainWindow? explorer;
+    private readonly List<MainWindow> explorers = [];
+    private MainWindow? explorer => explorers.LastOrDefault(w => w.IsActive) ?? explorers.LastOrDefault();
+    internal SettingsWindow? SharedSettingsDialog { get; set; }
     private readonly DispatcherTimer refresh = new() { Interval = TimeSpan.FromSeconds(5) };
     private bool checking, exiting;
     private DateTime nextDiscovery = DateTime.MinValue;
@@ -53,7 +55,7 @@ public partial class App : Application
             BackgroundEnabled = saved.BackgroundIndex;
             if (e.Args.Contains("--background") && !BackgroundEnabled) { Shutdown(); return; }
             IndexHost = new(ProfilePath, saved);
-            tray = new(OpenExplorer, OpenSettings, TogglePause, ExitCompletely, () => IndexHost?.Paused == true);
+            tray = new(ActivateExplorer, OpenSettings, TogglePause, ExitCompletely, () => IndexHost?.Paused == true, OpenExplorer);
             tray.Update(BackgroundEnabled, "PathWise Explorer – Index wird vorbereitet");
             refresh.Tick += async (_, _) => await RefreshBackgroundAsync();
             refresh.Start();
@@ -71,24 +73,34 @@ public partial class App : Application
     internal void OpenExplorer()
     {
         if (exiting) return;
-        if (explorer == null)
+        var window = new MainWindow();
+        explorers.Add(window);
+        MainWindow = window;
+        window.Activated += (_, _) => MainWindow = window;
+        window.Closed += (_, _) =>
         {
-            explorer = new MainWindow();
-            MainWindow = explorer;
-            explorer.Closed += (_, _) =>
-            {
-                explorer = null;
-                MainWindow = null!;
-                if (!BackgroundEnabled) Shutdown();
-            };
-            explorer.Show();
-        }
+            explorers.Remove(window);
+            ProbeTrace($"closed, remaining={explorers.Count}, background={BackgroundEnabled}, exiting={exiting}");
+            MainWindow = explorer!;
+            if (explorers.Count == 0 && !BackgroundEnabled && !exiting) { exiting = true; Shutdown(); }
+        };
+        window.Show();
+        window.Activate();
+    }
+    private void ActivateExplorer()
+    {
+        if (explorer == null) { OpenExplorer(); return; }
         if (explorer.WindowState == WindowState.Minimized) explorer.WindowState = WindowState.Normal;
         explorer.Activate();
     }
+    internal void PublishSettings(SavedSettings saved)
+    {
+        foreach (var window in explorers.ToArray()) window.AcceptSharedSettings(saved);
+    }
     private void OpenSettings()
     {
-        OpenExplorer();
+        if (SharedSettingsDialog != null) { SharedSettingsDialog.Activate(); return; }
+        ActivateExplorer();
         explorer?.OpenSettingsFromBackground();
     }
     internal void ApplyBackgroundPolicy(bool enabled, bool autoStart)
@@ -138,17 +150,21 @@ public partial class App : Application
     }
     private void ExitCompletely()
     {
-        explorer?.Close();
-        if (explorer != null) return; // A running file operation may veto closing.
-        exiting = true; Shutdown();
+        var busy = explorers.FirstOrDefault(w => w.HasRunningFileOperation);
+        if (busy != null) { busy.Activate(); return; }
+        exiting = true;
+        foreach (var window in explorers.ToArray()) window.Close();
+        if (explorers.Count != 0) { exiting = false; return; }
+        Shutdown();
     }
     protected override void OnExit(ExitEventArgs e)
     {
         exiting = true; refresh.Stop(); probeTimer.Stop();
-        tray?.Dispose();
-        IndexHost?.Dispose();
-        instance?.Dispose();
-        base.OnExit(e);
+        ProbeTrace("exit start");
+        tray?.Dispose(); ProbeTrace("tray disposed");
+        IndexHost?.Dispose(); ProbeTrace("index disposed");
+        instance?.Dispose(); ProbeTrace("instance disposed");
+        base.OnExit(e); ProbeTrace("base exit done");
     }
     internal static string? SaveFailure(Exception error)
     {

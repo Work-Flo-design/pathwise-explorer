@@ -10,6 +10,7 @@ namespace Pathwise.App;
 
 public partial class MainWindow
 {
+    internal void OpenAnotherForProbe() => NewWindowButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
     internal bool ProbeReady => ready && !IsLoadingView && rightPath != null;
     internal int ProbeIndexIdentity => searchIndex == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(searchIndex);
     internal async Task<int> SearchForProbeAsync()
@@ -21,6 +22,7 @@ public partial class MainWindow
     }
     private async Task RunBackgroundChecksAsync(Action<bool, string> check)
     {
+        CheckSharedSettingsMerge(check);
         string id = Guid.NewGuid().ToString("N");
         string profile = Path.Combine(AppContext.BaseDirectory, "work", "session-probe-" + id);
         string data = Path.Combine(profile, "data");
@@ -123,10 +125,26 @@ public partial class MainWindow
             var afterRebuild = await Until(s => s.GetProperty("SearchHits").GetInt32() == 4, "Window retained the obsolete index after rebuilding.");
             check(afterRebuild.GetProperty("WindowIndex").GetInt32() == afterRebuild.GetProperty("Index").GetInt32(),
                 "Subsequent window search automatically switches to the rebuilt shared index");
+            check(await SessionInstance.ActivateAsync(profile), "A further program start requests another window");
+            await Until(s => s.GetProperty("Windows").GetInt32() == 2 && s.GetProperty("Ready").GetBoolean(), "Second window did not open.");
+            check(true, "Two Explorer windows remain open in the same indexing process");
+            Command("new-window");
+            await Until(s => s.GetProperty("Windows").GetInt32() == 3 && s.GetProperty("Ready").GetBoolean(), "New Window button failed.");
+            check(true, "New Window button creates an additional independent window");
+            Command("close");
+            await Until(s => s.GetProperty("Windows").GetInt32() == 2, "Closing one window affected its peers.");
+            check(!child.HasExited, "Closing one Explorer preserves the other windows and background process");
+            Command("transfers");
+            var transfers = await Until(s => s.GetProperty("Transfers").GetString() != "", "Cross-window transfer checks did not finish.");
+            check(transfers.GetProperty("Transfers").GetString() == "pass", "Native file-list copy move and shortcut work between two real PathWise windows: " + transfers.GetProperty("Transfers").GetString());
             Command("foreground-only");
             await Until(s => !s.GetProperty("BackgroundEnabled").GetBoolean(), "Foreground-only setting did not apply.");
             Command("close");
-            await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            await Until(s => s.GetProperty("Windows").GetInt32() == 1, "Foreground-only mode closed more than one window.");
+            check(!child.HasExited, "Foreground-only mode keeps running while another Explorer is open");
+            Command("close");
+            try { await child.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10)); }
+            catch (TimeoutException) { throw new TimeoutException("HasExited=" + child.HasExited + "; threads=" + (child.HasExited ? 0 : child.Threads.Count) + "\n" + (File.Exists(Path.Combine(profile, "startup-error.log")) ? File.ReadAllText(Path.Combine(profile, "startup-error.log")) : "") + "\n" + File.ReadAllText(Path.Combine(profile, "trace.txt")) + "\n" + File.ReadAllText(Path.Combine(profile, "status.json"))); }
             check(child.ExitCode == 0, "With background mode disabled, closing the window exits the process");
             using (var released = SessionInstance.TryOwn(profile))
                 check(released != null, "Process exit releases index ownership for the next start");
