@@ -920,3 +920,12 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Alle markierten Oberflächenerklärungen gekürzt, Verweildauer und Allgemein-Beschriftung umgesetzt; ausführliche Anleitung in UserGuide.cs mit 14 Abschnitten. Hilfefenster mit FlowDocumentScrollViewer, Größenänderung und fest erreichbarem Schließen; About weiter kompakt.
 - Build ohne Warnungen/Fehler. Vollständige Suite: 136 Kern- und 394 Fenster-/Integrationsprüfungen, insgesamt 530. Danach Cache-Übernahme gezielt mit 43 Such-/Einstellungsprüfungen nachgeprüft, abschließende reine Einzahlkorrektur in Eigenschaften neu gebaut.
 - Hilfe in breiter und schmaler Ansicht einschließlich Ende, Suchindex/Darstellung und Byte-Anzeige gerendert/visuell geprüft. Keine Nutzerdateien verändert; echter Nutzerautostart nicht geändert.
+
+### Auslieferung 0.7.5 bestätigt (19.11.2026)
+
+- Code-Commit: 3351d196e3fd0d5d4974d1314d8cb346f4d0d46e.
+- GitHub-Test-Release: https://github.com/Work-Flo-design/pathwise-explorer/releases/tag/v0.7.5
+- Programm-ZIP: Pathwise-Explorer-0.7.5.zip, 512152 Bytes, 7 freigegebene Dateien. SHA-256: 1363a2a0f6fc285100f13a972086653d71385fca5ac4dc8e52e0373b4baad7f9.
+- Lokales Quellcodearchiv aus Code-Commit: 100 Einträge. Archive auf private Indexdaten, Einstellungen, Testbestände und Diagnoseausgaben geprüft.
+- Entpacktes Paket erfolgreich gestartet. Uploadgröße und GitHub-SHA-256 entsprechen dem lokalen ZIP; Repository vor Upload als privat geprüft, Sichtbarkeit unverändert.
+- Alle kürzlich freigegebenen Punkte abgeschlossen; länger zurückgestellte Funktionen unverändert. Vor Start alte 0.7.4 über den Infobereich vollständig beenden. Historische lokale ZIP 0.6.4 weiterhin unversioniert/unberührt.
