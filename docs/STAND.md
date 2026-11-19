@@ -929,3 +929,10 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Lokales Quellcodearchiv aus Code-Commit: 100 Einträge. Archive auf private Indexdaten, Einstellungen, Testbestände und Diagnoseausgaben geprüft.
 - Entpacktes Paket erfolgreich gestartet. Uploadgröße und GitHub-SHA-256 entsprechen dem lokalen ZIP; Repository vor Upload als privat geprüft, Sichtbarkeit unverändert.
 - Alle kürzlich freigegebenen Punkte abgeschlossen; länger zurückgestellte Funktionen unverändert. Vor Start alte 0.7.4 über den Infobereich vollständig beenden. Historische lokale ZIP 0.6.4 weiterhin unversioniert/unberührt.
+
+### Neue Vormerkung: Drag-and-drop (19.11.2026)
+
+- Quellenbezogene Standardaktion: gleiche Quelle verschieben, andere Quelle kopieren; eigene Cloudkonten/SharePoint-Seiten auch auf demselben Laufwerk unterscheiden. Modifier-Tasten unverändert.
+- Aktionszeichen größer und kleine Dateisymbol-Ziehvorschau wünschen. Aktueller Aktionscursor wird von Windows/WPF gestellt, eigene Badge-Größe nicht definiert; Kleine-Symbole-Darstellung im Code 16 DIP.
+- Derzeitige Aktionsregel verwendet nur Path.GetPathRoot, unterscheidet daher getrennte Cloudquellen auf C: noch nicht.
+- Ausschließlich vorgemerkt. Keine Codeänderung begonnen.

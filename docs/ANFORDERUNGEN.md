@@ -483,3 +483,12 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Alle vorgemerkten Oberflächenkürzungen aus den Screenshots, „Verweildauer“ und „Standardwerte für den rechten Bereich“ gemeinsam umsetzen.
 - Hilfe als ausführliche, verständliche Benutzeranleitung neu schreiben. Hilfefenster scrollbar und frei größenverstellbar; schließen bleibt erreichbar.
 - Mittlere Sortierung bleibt unverändert. Installer, Updates, eigene Darstellungsprofile und integrierter Papierkorb bleiben zurückgestellt.
+
+## Vorgemerkt nach 0.7.5: Drag-and-drop nach Quelle und Ziehdarstellung (19.11.2026)
+
+- Nutzer verlangt ausdrücklich nur Vormerkung für die nächste Anpassung; jetzt keine Programmänderung/kein Release.
+- Standardaktion ohne Zusatztasten: innerhalb derselben Quelle verschieben, beim Wechsel der Quelle kopieren. Quellen sind eigene OneDrive-Konten, SharePoint-Seiten, lokale Laufwerke und Netzlaufwerke/-freigaben. Cloudquellen auch bei gleichem lokalen Laufwerksbuchstaben getrennt behandeln.
+- Bestehende Tastenvorgaben beibehalten: Strg kopieren, Umschalt verschieben, Alt bzw. Strg+Umschalt Verknüpfung. Bei gemischten Quellen standardmäßig kopieren, sobald mindestens ein Quelle-Ziel-Wechsel vorliegt.
+- Quellenidentität bei Umsetzung über registrierte Cloud-/SharePoint-Zuordnung prüfen; nicht bloß Laufwerksbuchstaben oder Anzeigenamen vergleichen. SharePoint-Seitenzuordnung bei mehreren synchronisierten Bibliotheken berücksichtigen; erkennbare Laufwerks-/UNC-Aliase derselben Netzwerkquelle nicht unnötig trennen.
+- Kleines Aktionssymbol für Kopieren/Verschieben/Verknüpfen etwas vergrößern. Aktuell keine eigene Pixelgröße: WPF/Windows-Standardcursor ohne GiveFeedback-Anpassung. Exakte Größe des Zusatzzeichens nicht aus dem Programmcode bestimmbar; hängt von Windows-Cursor und Skalierung ab. Neue Zielgröße noch nicht festgelegt.
+- Beim Ziehen Dateitypsymbol am Zeiger mitführen, immer in kleiner Darstellung entsprechend Kleine Symbole/Details, unabhängig von aktueller Ansicht. Vorhandene kleine Darstellung verwendet 16 logische Pixel (DIP), physisch DPI-skaliert. Keine große Miniatur als Ziehbild.
