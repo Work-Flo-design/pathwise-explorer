@@ -988,3 +988,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Aktive Quellen behalten ihren Status zwischen aufeinanderfolgenden Ordnern. Der synthetische Test mit 6’001 gespeicherten Aufträgen reduzierte die Warteschlange auf zwei sinnvolle Aufträge und bestätigte die Ersterfassung vor dem Nachabgleich.
 - Der lokale Entwicklungsbuild schliesst ausschliesslich den Projektordner work aus. Beim Standard-Release fehlt der Ausschluss. Das erneute Aufnehmen des Ordners mit vorhandenem Speicherpunkt wurde geprüft.
 - 152 Kernprüfungen und 140 gezielte Fensterprüfungen bestanden. Im kombinierten Fenstertest erreichte das Beenden eines Testprozesses erneut das bekannte Zeitlimit. Der gezielte Hintergrundtest bestand. Lokales Entwicklungs-ZIP und Paketstart geprüft. SHA-256 52D158468B62DA1129028147192D23F868963F32014471D5220EC3378F0BD0D6.
+
+### GitHub-Test-Releases (20.11.2026)
+
+- Der Nutzer hat die Bereitstellung der fehlenden Versionen im privaten GitHub-Repository mit versionsbezogenen Beschreibungen freigegeben und wünscht GitHub-Test-Releases auch für künftige Programmupdates.
+- 0.7.7 bis 0.7.10 als historische Testpakete mit den Tags archive-v0.7.7 bis archive-v0.7.10 bereitgestellt. Die Git-Tags verwenden den nachweisbaren Stand 0.7.6 als Anker. Die automatisch erzeugten Quellcode-Archive gehören zu diesem Anker. Aus den historischen Upload-Kopien wurden lokale PDB-Pfade entfernt. Start und GitHub-Prüfsummen geprüft.
+- 0.7.11 aus Commit 24ad0ce als private Testversion mit Tag v0.7.11 bereitgestellt. Build ohne lokalen Entwicklungs-Testpfad. Start und GitHub-Prüfsumme geprüft. SHA-256 D3E6B481D91912B95F30A5D778F30FFD53E43D666D1F85B4E96BBC96F7658755.
