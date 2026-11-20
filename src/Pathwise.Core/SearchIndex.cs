@@ -49,6 +49,7 @@ public sealed class SearchIndex : IDisposable
         || monitoredRoots.Any(root => InteractionRules.IsInsideOrSame(path, root));
     private readonly CancellationTokenSource lifetime = new();
     private readonly SemaphoreSlim searchSlots = new(2);
+    private static readonly SemaphoreSlim PreloadSlot = new(1);
     private readonly Timer flushTimer;
     private long limit, bytes, manifestReserve, manifestBytes;
     private readonly Dictionary<string, int> revisions = new(StringComparer.OrdinalIgnoreCase);
@@ -173,7 +174,7 @@ public sealed class SearchIndex : IDisposable
     private static BoundedCache<string, IndexedDirectory> NewMemory() => new(128, 32 * 1024 * 1024, StringComparer.OrdinalIgnoreCase);
     private string DataPath(string path) => Path.Combine(cachePath, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Normalize(path).ToUpperInvariant()))) + ".json");
     private static string Normalize(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-    private bool IsExcluded(string path) => path.Equals(cachePath, StringComparison.OrdinalIgnoreCase) ||
+    internal bool IsExcluded(string path) => path.Equals(cachePath, StringComparison.OrdinalIgnoreCase) ||
         path.StartsWith(cachePrefix, StringComparison.OrdinalIgnoreCase) || IsDevelopmentPath(path);
     private bool IsDevelopmentPath(string path) => excludedPath != null &&
         (path.Equals(excludedPath, StringComparison.OrdinalIgnoreCase) || path.StartsWith(excludedPrefix!, StringComparison.OrdinalIgnoreCase));
@@ -431,14 +432,58 @@ public sealed class SearchIndex : IDisposable
         finally { searchSlots.Release(); }
     }
 
-    // Saved directories can be queried without reopening their original locations.
-    public async Task SearchIndexedAsync(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish, CancellationToken token = default)
+    public async Task<SearchScopePreload?> PreloadScopeAsync(string scope, CancellationToken token = default)
     {
-        await searchSlots.WaitAsync(token);
-        try { await Task.Run(() => Search(scope, text, hidden, system, publish, token, true), token); }
-        finally { searchSlots.Release(); }
+        if (sqlite == null) return null;
+        scope = Normalize(scope);
+        if (IsExcluded(scope)) return null;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(token, lifetime.Token);
+        var cancellation = linked.Token;
+        await PreloadSlot.WaitAsync(cancellation);
+        try
+        {
+            return await Task.Run(() =>
+            {
+                long revision;
+                lock (gate)
+                {
+                    if (disposed) return null;
+                    revision = storeRevision;
+                }
+                var preload = new SearchScopePreload(this, scope, revision);
+                bool keep = false;
+                try
+                {
+                    cancellation.ThrowIfCancellationRequested();
+                    using var reader = sqlite.OpenReader();
+                    SqliteIndexStore.FillPreload(reader, preload, cancellation);
+                    cancellation.ThrowIfCancellationRequested();
+                    keep = preload.DirectoryCount != 0;
+                    return keep ? preload : null;
+                }
+                catch (Exception ex) when (StorageError(ex)) { return null; }
+                finally { if (!keep) preload.Dispose(); }
+            }, cancellation);
+        }
+        finally { PreloadSlot.Release(); }
     }
-    private void Search(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish, CancellationToken token, bool preferCache = false)
+
+    // Saved directories can be queried without reopening their original locations.
+    public async Task SearchIndexedAsync(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish,
+        CancellationToken token = default, SearchScopePreload? preload = null)
+    {
+        var ready = preload != null && ReferenceEquals(this, preload.Index) &&
+            StringComparer.OrdinalIgnoreCase.Equals(Normalize(scope), preload.Scope) && preload.Acquire() ? preload : null;
+        try
+        {
+            await searchSlots.WaitAsync(token);
+            try { await Task.Run(() => Search(scope, text, hidden, system, publish, token, true, ready), token); }
+            finally { searchSlots.Release(); }
+        }
+        finally { ready?.Release(); }
+    }
+    private void Search(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish, CancellationToken token,
+        bool preferCache = false, SearchScopePreload? preload = null)
     {
         var query = new NameQuery(text);
         SqliteConnection? OpenReader()
@@ -450,7 +495,7 @@ public sealed class SearchIndex : IDisposable
         long candidateRevision;
         lock (gate) candidateRevision = storeRevision;
         Dictionary<string, List<IndexedEntry>>? candidates = null;
-        if (preferCache && reader != null && query.StorageLiteral is { Length: >= 3 } candidateLiteral)
+        if (preload == null && preferCache && reader != null && query.StorageLiteral is { Length: >= 3 } candidateLiteral)
         {
             using var budget = CancellationTokenSource.CreateLinkedTokenSource(token);
             budget.CancelAfter(TimeSpan.FromMilliseconds(75));
@@ -489,14 +534,17 @@ public sealed class SearchIndex : IDisposable
                     (!checkPaths || IsDirectChild(item.Entry.FullPath, value.Path)))
                     found.Add(item.Entry.IsOffline == offline ? item.Entry : item.Entry with { IsOffline = offline });
             }
-            var next = found.ToArray();
+            SetMatches(value.Path, found.ToArray());
+        }
+        void SetMatches(string path, BrowserEntry[] next)
+        {
             if (next.Length == 0)
             {
-                if (matches.Remove(value.Path)) matchVersion++;
+                if (matches.Remove(path)) matchVersion++;
             }
-            else if (!matches.TryGetValue(value.Path, out var previous) || !previous.SequenceEqual(next))
+            else if (!matches.TryGetValue(path, out var previous) || !previous.SequenceEqual(next))
             {
-                matches[value.Path] = next;
+                matches[path] = next;
                 matchVersion++;
             }
         }
@@ -525,9 +573,10 @@ public sealed class SearchIndex : IDisposable
                 if (timer.ElapsedMilliseconds >= 500) Emit(false, false);
                 continue;
             }
-            if (preferCache && reader != null && hint?.Children != null && query.StorageLiteral is { } literal)
+            if (preferCache && hint?.Children != null && (preload != null || reader != null && query.StorageLiteral != null))
             {
                 IndexedDirectory? selected = null;
+                BrowserEntry[]? prepared = null;
                 bool indexed, verified;
                 lock (gate)
                 {
@@ -538,22 +587,26 @@ public sealed class SearchIndex : IDisposable
                 if (indexed)
                     try
                     {
-                        selected = candidates != null && hint.StoreRevision <= candidateRevision
-                            ? new(hint.Path, candidates.GetValueOrDefault(path)?.ToArray() ?? [], hint.Skipped, hint.ScannedUtc)
-                            : SqliteIndexStore.Read(reader, hint, literal, token);
+                        prepared = preload?.Find(hint, query, hidden, system, verified, token);
+                        if (prepared == null && reader != null && query.StorageLiteral is { } literal)
+                            selected = candidates != null && hint.StoreRevision <= candidateRevision
+                                ? new(hint.Path, candidates.GetValueOrDefault(path)?.ToArray() ?? [], hint.Skipped, hint.ScannedUtc)
+                                : SqliteIndexStore.Read(reader, hint, literal, token);
                     }
                     catch (Exception ex) when (StorageError(ex)) { }
-                if (selected != null)
+                if (selected != null || prepared != null)
                 {
                     lock (gate)
                         if (!records.TryGetValue(path, out var latest) || latest.StoreRevision != hint.StoreRevision || revisions.GetValueOrDefault(path) != 0)
-                            selected = null;
+                            { selected = null; prepared = null; }
                         else MarkSearched(latest);
                 }
-                if (selected != null)
+                if (selected != null || prepared != null)
                 {
-                    Collect(selected, !verified, checkPaths: true);
-                    scanned++; missing += selected.Skipped;
+                    if (prepared != null)
+                        SetMatches(path, excludedPath == null ? prepared : prepared.Where(item => !IsDevelopmentPath(item.FullPath)).ToArray());
+                    else Collect(selected!, !verified, checkPaths: true);
+                    scanned++; missing += hint.Skipped;
                     foreach (var child in hint.Children)
                         if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
                     if (timer.ElapsedMilliseconds >= 500) Emit(false, false);

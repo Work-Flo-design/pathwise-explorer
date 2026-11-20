@@ -363,6 +363,7 @@ await NewFeatureChecks.Run(Check);
 await NewFeatureChecks.CheckInitialPriority(Check);
 await NewFeatureChecks.CheckScanResume(Check);
 await NewFeatureChecks.CheckInitialScheduling(Check);
+await NewFeatureChecks.CheckSearchPreload(Check);
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

@@ -102,3 +102,9 @@ Ohne verwendbaren Speicherpunkt, etwa beim ersten Wechsel von 0.7.9 auf 0.7.10, 
 Die Ersterfassung hat Vorrang. Währenddessen sammelt PathWise Änderungsmeldungen und Hinweise auf Überwachungslücken. Der Indexer arbeitet diese nach dem ersten Durchlauf aller Quellen ab. Ordner, die schon besucht wurden oder bereits in der Warteschlange stehen, werden nicht noch einmal als Erstauftrag eingereiht. Alte Speicherpunkte werden beim Laden entsprechend bereinigt. Nicht erreichbare Ordner werden als solche gezählt und später erneut geprüft. Die Quellenanzeige hält den aktiven Status zwischen aufeinanderfolgenden Ordnern derselben Quelle.
 
 Debug-Builds und lokale Testpakete mit PathwiseDevelopmentIndex=true verwenden den Projektordner work als befristeten Ausschluss für Tests. Die Option ist im Standard-Release aus. Sobald ein Build ohne Ausschluss den bestehenden Speicherpunkt lädt, wird der zuvor ausgesparte Teilbaum als neuer Auftrag aufgenommen.
+
+## Kompakte RAM-Suche ab 0.7.12
+
+Beim Wechsel des rechts gezeigten Ordners bereitet PathWise Suchdaten für ihn und seine Unterordner vor. Eine separate SQLite-Leseverbindung lädt Namen, Attribute, Grösse und Zeitstempel. Der Ordnerpfad wird pro Gruppe gespeichert. Während der Vorbereitung ist die reguläre Suche verfügbar. Ein Ordnerwechsel bricht die Vorbereitung ab. Mehrere Fenster teilen sich ein konservativ berechnetes Speicherbudget von 500 MiB für angefangene und vorbereitete RAM-Daten. Trefferanzeige, native SQLite-Puffer und übriger Anwendungs-RAM zählen separat.
+
+Wenn ein Bereich das Budget überschreitet, übernimmt PathWise die vollständig geladenen Ordner. Fehlende, verdrängte und nach der RAM-Aufnahme geänderte Indexsätze werden über den bisherigen Suchweg geprüft. Die Suche verwendet weiterhin die bestehenden Sichtbarkeitsregeln und liest für das Vorladen keine Datei- oder Cloudinhalte. Der SQLite-Index behält sein bisheriges Datenformat.

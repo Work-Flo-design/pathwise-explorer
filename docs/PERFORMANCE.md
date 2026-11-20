@@ -123,3 +123,19 @@ Die Metadaten wurden in drei separaten Läufen mit der regulären PathWise-Verze
 | SQLite-Dateigrösse nach dem Schliessen | 242,1 MiB | 300,0 MiB |
 
 Der lokale Metadatenabruf dauerte 1,25–1,72 s, rund 5 % der rechnerischen Summe bei normalem Wachstum. Die paarweise Differenz beim Schreiben betrug zwischen 0,44 und 2,55 s. Die Median-Differenz liegt bei 0,77 s bzw. 3,0 % Schreibzeit und 2,8 % der rechnerischen Summe. Die blockweise gewachsene Hauptdatei war 57,9 MiB grösser, bei gleicher per PRAGMA page_count gemeldeter Seitenzahl. Die Summe ist eine Einordnung der beiden getrennten Phasen. Anbieternetz, echtes Cloud-Dateisystem, Windows-Änderungsüberwachung und Oberflächenarbeit waren ausserhalb des Messaufbaus.
+
+## Suchprototypen mit 1,1 Millionen Einträgen (20.11.2026)
+
+Der Suchtest verwendet ein eigenständiges SQLite-Schema mit 200’000 Ordnerpfaden und 1’100’000 synthetischen Suchobjekten, davon 200’000 Ordner und 900’000 Dateien. SQLite verwendet FTS5-Trigramme ab drei Zeichen, instr(upper(name), …) für die Zweizeichensuche und gibt Treffer in Blöcken zu 128 Pfaden aus. Die RAM-Variante lädt alle Namen, pro Eintrag eine numerische Ordnerreferenz und Sichtbarkeitsflags. Jeder Ordnerpfad wird einmal gehalten. Namensregeln, Trefferanzahlen und ID-Prüfsummen stimmen zwischen beiden Varianten überein.
+
+Drei neue Prozesse je Variante in wechselnder Reihenfolge. Je Prozess ein erster Projektlauf sowie drei Wiederholungen aller Suchfälle mit geöffneter Datenbank bzw. fertig geladenem RAM. Erster Treffer misst den ersten aufbereiteten Pfad, erste Ausgabe den ersten Block mit bis zu 128 Pfaden. Der Test verwirft die ausgegebenen Blöcke. WPF-Darstellung, vollständige Metadaten, Hintergrundschreibvorgänge und Dateisystem-Fallbacks liegen ausserhalb der Messung. Der Windows-Dateicache wurde nicht geleert.
+
+| Anfrage | Treffer | SQLite erster Treffer / erste Ausgabe / gesamt | RAM erster Treffer / erste Ausgabe / gesamt |
+| --- | ---: | ---: | ---: |
+| Projektordner, rechnung | 284 | 0,98 / 1,59 / 2,28 ms | 0,05 / 0,23 / 0,39 ms |
+| Ganzes Laufwerk, seltener Name | 8 | 1,78 / 4,62 / 4,62 ms | 1,16 / 15,37 / 15,38 ms |
+| Ganzes Laufwerk, zwei Zeichen QZ | 2’803 | 0,30 / 32,87 / 572,57 ms | 0,07 / 1,08 / 18,66 ms |
+| Ganzes Laufwerk, *.dll | 173’463 | 2,38 / 2,74 / 404,76 ms | 0,92 / 1,10 / 253,16 ms |
+| Ganzes Laufwerk, kein Treffer | 0 | – / – / 0,48 ms | – / – / 18,13 ms |
+
+SQLite öffnen dauerte 2,74 ms. Alle 1,1 Millionen Einträge in der RAM-Darstellung laden dauerte 609 ms. Die Summe aus Vorbereitung und erster Projektabfrage lag für den ersten Treffer im Median bei 21 ms (SQLite) bzw. 617 ms (RAM). Die zusätzliche residente Speichermenge nach Vorbereitung lag bei 1,1 bzw. 144,5 MiB, die zusätzliche Spitze während Vorbereitung und Suchserie bei 24,6 bzw. 161,3 MiB, jeweils gegenüber dem Ausgangswert desselben Prozesses. Die RAM-Variante enthielt nach dem Laden etwa 139 MiB verwaltete Daten.

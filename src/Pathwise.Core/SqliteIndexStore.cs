@@ -151,6 +151,52 @@ internal sealed class SqliteIndexStore : IDisposable
         return new(record.Path, entries.ToArray(), record.Skipped, record.ScannedUtc);
     }
 
+    public static void FillPreload(SqliteConnection reader, SearchScopePreload preload, CancellationToken token)
+    {
+        const string sql = """
+            SELECT f.id, f.key, json_extract(e.payload,'$.Entry.Name'), json_extract(e.payload,'$.Attributes'),
+                   coalesce(json_extract(e.payload,'$.Entry.Length'),-1),
+                   json_extract(e.payload,'$.Entry.Modified'), json_extract(e.payload,'$.Entry.Created')
+            FROM folders f JOIN files e ON e.folder=f.id
+            WHERE f.key>=?1 AND f.key<?2 AND (f.key=?1 OR f.key>=?3)
+            ORDER BY f.key
+            """;
+        using var progress = reader.WatchCancellation(token);
+        using var statement = reader.Prepare(sql);
+        string key = Key(preload.Scope);
+        string prefix = Path.EndsInDirectorySeparator(key) ? key : key + Path.DirectorySeparatorChar;
+        statement.Bind(1, key);
+        statement.Bind(2, prefix[..^1] + (char)(prefix[^1] + 1));
+        statement.Bind(3, prefix);
+        string? current = null;
+        long currentId = 0;
+        List<PreloadedSearchRow>? entries = null;
+        while (statement.Next(token))
+        {
+            long id = statement.Long(0);
+            if (current == null || currentId != id)
+            {
+                if (current != null && entries != null) preload.Publish(current, entries);
+                current = statement.Text(1);
+                currentId = id;
+                entries = null;
+                if (!preload.Index.IsExcluded(current) && !preload.BeginDirectory(current, out entries)) return;
+            }
+            if (entries == null) continue;
+            string name = statement.Text(2);
+            if (name.Length == 0 || name is "." or ".." || name.Contains('\\') || name.Contains('/') || name.Contains(':') || name.Contains('\0'))
+                throw new JsonException("Invalid entry name in search cache.");
+            long size = statement.Long(4);
+            if (!preload.Add(entries, new(name, (FileAttributes)statement.Long(3), size < 0 ? null : size,
+                ReadDate(statement.Text(5)), ReadDate(statement.Text(6))))) return;
+        }
+        if (current != null && entries != null) preload.Publish(current, entries);
+    }
+
+    private static DateTime? ReadDate(string text) =>
+        DateTime.TryParse(text, System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.RoundtripKind, out var parsed) ? parsed : null;
+
     public Dictionary<string, List<IndexedEntry>>? FindMatches(SqliteConnection reader, string scope, string literal, CancellationToken token)
     {
         if (!hasTrigramIndex || literal.Length < 3) return null;

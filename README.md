@@ -1,4 +1,6 @@
-# PathWise Explorer – Stand 0.7.11
+# PathWise Explorer – Stand 0.7.12
+
+- Ordnerwechsel laden die Suchdaten aus SQLite kompakt im Hintergrund. Die SQLite-Suche ist währenddessen verfügbar. Alle Fenster teilen ein Vorladebudget von 500 MiB.
 
 - Die Ersterfassung arbeitet ihre deduplizierte Warteschlange ab, bevor gebündelte Nachabgleiche folgen.
 

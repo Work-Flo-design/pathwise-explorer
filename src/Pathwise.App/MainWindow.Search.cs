@@ -13,6 +13,9 @@ public partial class MainWindow
     private Action<string>? indexChangedHandler;
     private CancellationTokenSource? searchCancellation;
     private int searchVersion;
+    private string? preloadingScope;
+    private CancellationTokenSource? preloadCancellation;
+    private SearchScopePreload? searchPreload;
     private bool searchRunning;
     private Func<string, string, bool, bool, Action<SearchBatch>, CancellationToken, Task>? searchTestSource;
     private DirectorySnapshot? searchOriginal;
@@ -78,6 +81,7 @@ public partial class MainWindow
     }
     private void ReleaseWindowIndex()
     {
+        StopSearchPreload();
         SearchIndex? previous;
         lock (indexSubscriptionGate)
         {
@@ -87,6 +91,53 @@ public partial class MainWindow
         }
         if (IsSearchTest) previous?.Dispose();
     }
+    private void SetSearchPreload(string? scope)
+    {
+        scope = scope == null || !Path.IsPathFullyQualified(scope) ? null : Path.TrimEndingDirectorySeparator(scope);
+        if (StringComparer.OrdinalIgnoreCase.Equals(preloadingScope, scope)) return;
+        StopSearchPreload();
+        if (scope == null || closing) return;
+        var owner = new CancellationTokenSource();
+        preloadCancellation = owner;
+        preloadingScope = scope;
+        _ = PreloadSearchAsync(scope, owner);
+    }
+
+    private void StopSearchPreload()
+    {
+        var current = preloadCancellation;
+        preloadCancellation = null;
+        preloadingScope = null;
+        current?.Cancel();
+        searchPreload?.Dispose();
+        searchPreload = null;
+    }
+
+    private async Task PreloadSearchAsync(string scope, CancellationTokenSource owner)
+    {
+        SearchScopePreload? prepared = null;
+        try
+        {
+            var index = await Task.Run(EnsureSearchIndex, owner.Token);
+            prepared = await index.PreloadScopeAsync(scope, owner.Token);
+            if (closing || !ReferenceEquals(preloadCancellation, owner)) return;
+            searchPreload = prepared;
+            prepared = null;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or ObjectDisposedException) { }
+        finally
+        {
+            prepared?.Dispose();
+            if (ReferenceEquals(preloadCancellation, owner))
+            {
+                preloadCancellation = null;
+                if (searchPreload == null) preloadingScope = null;
+            }
+            owner.Dispose();
+        }
+    }
+
     private void CancelRightSearch()
     {
         searchVersion++;
@@ -179,7 +230,7 @@ public partial class MainWindow
                 }
             }
             if (searchTestSource != null) await searchTestSource(scope, text, hidden, system, Publish, token);
-            else await index.SearchIndexedAsync(scope, text, hidden, system, Publish, token);
+            else await index.SearchIndexedAsync(scope, text, hidden, system, Publish, token, searchPreload);
             Task lastPresentation;
             lock (publishGate) lastPresentation = presentation;
             await lastPresentation;
@@ -283,6 +334,7 @@ public partial class MainWindow
     private async Task ResetSearchIndexAsync(bool rebuild)
     {
         CancelRightSearch();
+        StopSearchPreload();
         if (!IsSearchTest && App.CurrentApp.IndexHost is { } shared)
         {
             ReleaseWindowIndex();

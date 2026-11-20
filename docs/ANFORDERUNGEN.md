@@ -550,3 +550,8 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - Der Nutzer hat die Optimierung der Indexwarteschlange und der Quellenanzeige freigegeben. Die Ersterfassung bearbeitet alle angebundenen Quellen einmal. Anschliessend folgen die währenddessen pfadweise gebündelten Nachabgleiche. Unerreichbare Quellen werden für spätere Versuche zurückgestellt.
 - Nur Test- und Entwicklungsbuilds schliessen den Projektordner work aus. Normale Release-Builds enthalten diesen gerätespezifischen Ausschluss nicht. Weitere pauschale Pfadausschlüsse sind keine Voraussetzung für die Optimierung.
+
+## Freigabe 0.7.12
+
+- Bei Auswahl eines Ordners links oder in der Mitte dessen SQLite-Suchdaten im Hintergrund kompakt vorladen. Der rechts gezeigte Ordner bestimmt den Suchbereich. Bis zur Bereitstellung die bestehende SQLite-Suche verwenden.
+- Bei einem Ordnerwechsel laufendes Vorladen abbrechen und den bisherigen Geltungsbereich freigeben. Das zusammengefasste Budget für vorgeladene Daten beträgt pro PathWise-Prozess höchstens 500 MiB.

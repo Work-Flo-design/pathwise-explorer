@@ -226,6 +226,7 @@ public partial class MainWindow : Window
         }
         if (path == "@favorites")
         {
+            StopSearchPreload();
             int intent = navigationVersion;
             await RefreshQuickAccessAsync(false);
             if (intent != navigationVersion || Locations.SelectedItem is not TreeViewItem { Tag: "@favorites" }) return;
@@ -250,6 +251,7 @@ public partial class MainWindow : Window
         try
         {
             if (path != null) path = Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
+            SetSearchPreload(path);
             var snapshot = path == null ? new DirectorySnapshot(favorites.ToArray(), 0) : await Task.Run(() => viewReader(path, cancellation.Token), cancellation.Token);
             if (version != navigationVersion || closing) return;
             if (historyDirection < 0) history.Back();
@@ -273,6 +275,7 @@ public partial class MainWindow : Window
         {
             if (version == navigationVersion)
             {
+                SetSearchPreload(rightPath);
                 Status.Text = "Ordner konnte nicht geöffnet werden: " + ex.Message;
                 if (SearchActive) QueueRightSearch();
             }
@@ -301,6 +304,7 @@ public partial class MainWindow : Window
         int nav = navigationVersion;
         // Avoid disabled control backgrounds while loading.
         Status.Text = "Inhalt wird geladen …";
+        SetSearchPreload(entry.FullPath);
         try
         {
             var snapshot = entry.FullPath == "@favorites" ? new DirectorySnapshot(favorites.ToArray(), 0) : await Task.Run(() => viewReader(entry.FullPath, cancellation.Token), cancellation.Token);
@@ -336,6 +340,7 @@ public partial class MainWindow : Window
 
     private void ShowRight(string? path, DirectorySnapshot snapshot)
     {
+        SetSearchPreload(path);
         rightPath = path;
         RightTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
         RightTitle.ToolTip = path;

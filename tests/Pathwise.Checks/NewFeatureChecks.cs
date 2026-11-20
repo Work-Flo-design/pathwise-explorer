@@ -3,6 +3,59 @@ using System.Diagnostics;
 
 internal static class NewFeatureChecks
 {
+    internal static async Task CheckSearchPreload(Action<bool, string> check)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        string fixture = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "pathwise-preload-" + Guid.NewGuid().ToString("N")));
+        string source = Path.Combine(fixture, "source"), nested = Path.Combine(source, "nested"), cache = Path.Combine(fixture, "cache");
+        try
+        {
+            Directory.CreateDirectory(nested);
+            string report = Path.Combine(nested, "Öl-Report.pdf");
+            File.WriteAllText(report, "test");
+            string hidden = Path.Combine(nested, "Öl-Geheim.pdf");
+            File.WriteAllText(hidden, "test");
+            File.SetAttributes(hidden, FileAttributes.Hidden);
+            using var index = new SearchIndex(cache, 16 * 1024 * 1024);
+            SearchBatch? batch = null;
+            await index.SearchAsync(source, "Öl", true, false, value => batch = value);
+            var stored = batch!.Entries.Single(item => item.FullPath == report);
+            using var preload = await index.PreloadScopeAsync(source);
+            check(preload?.DirectoryCount == 2, "SQLite loads a compact scope with grouped directory paths");
+            await index.SearchIndexedAsync(source, "Öl", false, false, value => batch = value, preload: preload);
+            check(batch!.Entries.Single() == stored, "Warm RAM search preserves accented names, visibility and complete result metadata");
+            using var cancelled = new CancellationTokenSource();
+            cancelled.Cancel();
+            bool stopped = false;
+            try { using var cancelledLoad = await index.PreloadScopeAsync(source, cancelled.Token); }
+            catch (OperationCanceledException) { stopped = true; }
+            check(stopped, "An obsolete scope preload respects cancellation");
+            string added = Path.Combine(nested, "new-Report.pdf");
+            File.WriteAllText(added, "updated");
+            index.Invalidate(nested);
+            await index.SearchIndexedAsync(source, "new-Report.pdf", false, false, value => batch = value, preload: preload);
+            check(batch!.Entries.Single().FullPath == added, "Invalidated directories fall back to the live search despite an older RAM snapshot");
+            await index.SearchIndexedAsync(nested, "new-Report.pdf", false, false, value => batch = value, preload: preload);
+            check(batch!.Entries.Single().FullPath == added, "A snapshot for a different search scope leaves the ordinary search available");
+            using var second = await index.PreloadScopeAsync(nested);
+            var reserve = typeof(SearchScopePreload).GetMethod("Reserve", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+            bool Charge(SearchScopePreload value, int mib) => (bool)reserve.Invoke(value, [mib * 1024L * 1024])!;
+            check(second != null && Charge(preload!, 400) && !Charge(second, 150),
+                "Simultaneous scopes share the 500 MiB budget");
+            preload!.Dispose();
+            check(Charge(second!, 150), "Releasing a scope makes its reservation available to another scope");
+            File.SetAttributes(hidden, FileAttributes.Normal);
+        }
+        finally
+        {
+            if (Directory.Exists(fixture))
+            {
+                foreach (string file in Directory.EnumerateFiles(fixture, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(fixture, true);
+            }
+        }
+    }
+
     internal static async Task CheckScanResume(Action<bool, string> check)
     {
         string fixture = Path.Combine(Path.GetTempPath(), "pathwise-resume-" + Guid.NewGuid().ToString("N"));

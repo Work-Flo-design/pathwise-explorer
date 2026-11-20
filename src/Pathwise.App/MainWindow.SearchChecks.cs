@@ -37,6 +37,11 @@ public partial class MainWindow
             while (IsLoadingView) await Task.Delay(10);
             check(SearchInput.Text.Length == 0 && !SearchActive && Contents.Items.Count == 1,
                 "Changing the middle folder cancels search and clears its input");
+            using (var preloadWait = new CancellationTokenSource(TimeSpan.FromSeconds(4)))
+                while (searchPreload == null || !StringComparer.OrdinalIgnoreCase.Equals(preloadingScope, nested.FullPath))
+                    await Task.Delay(20, preloadWait.Token);
+            var nestedPreload = searchPreload;
+            check(nestedPreload.DirectoryCount > 0, "Selecting the middle folder loads its SQLite scope in the background");
 
             SearchInput.Text = "annual";
             await RunRightSearchAsync(0);
@@ -48,6 +53,11 @@ public partial class MainWindow
                 while (IsLoadingView) await Task.Delay(10);
                 check(SearchInput.Text.Length == 0 && !SearchActive && rightPath == root,
                     "Changing the left location cancels search and clears its input");
+                using (var preloadWait = new CancellationTokenSource(TimeSpan.FromSeconds(4)))
+                    while (searchPreload == null || !StringComparer.OrdinalIgnoreCase.Equals(preloadingScope, root))
+                        await Task.Delay(20, preloadWait.Token);
+                check(!ReferenceEquals(nestedPreload, searchPreload) && nestedPreload.DirectoryCount == 0,
+                    "Selecting a left location releases the old warmed scope and prepares the new one");
             }
             finally { Locations.Items.Remove(navigation); }
 

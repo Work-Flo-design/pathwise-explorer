@@ -122,8 +122,8 @@ public partial class MainWindow
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.7.11")
-                    && InfoWindow.ProgramVersion == "0.7.11", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.7.12")
+                    && InfoWindow.ProgramVersion == "0.7.12", "About displays the actual assembly version");
                 check(about.Body.Text.Contains("GPT-6.2 Sol · Mittel"), "About shows the configured Codex model and reasoning level");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl
