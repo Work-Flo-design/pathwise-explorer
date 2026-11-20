@@ -19,6 +19,7 @@ public sealed class SearchIndex : IDisposable
 {
     private readonly object gate = new();
     private readonly string cachePath;
+    private readonly IndexRetrySchedule retries;
     private readonly string cachePrefix;
     private readonly string? excludedPath, excludedPrefix;
     private readonly Dictionary<string, IndexRecord> records = new(StringComparer.OrdinalIgnoreCase);
@@ -82,6 +83,7 @@ public sealed class SearchIndex : IDisposable
         }
         limit = Math.Max(1024, limitBytes);
         Directory.CreateDirectory(this.cachePath);
+        retries = new(this.cachePath);
         if (useSqlite && OperatingSystem.IsWindows())
         {
             SqliteIndexStore? store = null;
@@ -248,6 +250,8 @@ public sealed class SearchIndex : IDisposable
     private readonly object flushGate = new();
     public void Flush()
     {
+        try { retries.Flush(); }
+        catch (Exception ex) when (StorageError(ex)) { lock (gate) if (!disposed) error = "Wiederholungsfristen konnten nicht gespeichert werden."; }
         if (sqlite != null)
         {
             lock (flushGate)
@@ -403,6 +407,7 @@ public sealed class SearchIndex : IDisposable
     {
         var entries = new List<IndexedEntry>();
         int skipped = 0;
+        var listedFiles = retries.TrackListedFiles(path);
         var attributes = File.GetAttributes(path);
         if ((attributes & FileAttributes.ReparsePoint) != 0 && !FolderFilePresence.IsCloudDirectory(path))
             return new(path, [], 1, DateTime.UtcNow);
@@ -410,7 +415,10 @@ public sealed class SearchIndex : IDisposable
         foreach (var info in new DirectoryInfo(path).EnumerateFileSystemInfos("*", options))
         {
             token.ThrowIfCancellationRequested();
-            if (IsExcluded(info.FullName)) continue;
+            string itemPath = info.FullName;
+            if (IsExcluded(itemPath)) continue;
+            listedFiles?.Add(itemPath);
+            if (retries.Deferred(itemPath, path)) { skipped++; continue; }
             try
             {
                 var a = info.Attributes;
@@ -419,10 +427,12 @@ public sealed class SearchIndex : IDisposable
                 // Reparse metadata only; never open file contents or follow junctions.
                 bool traverse = directory && ((a & FileAttributes.ReparsePoint) == 0 || FolderFilePresence.IsCloudDirectory(info.FullName));
                 entries.Add(new(entry, a, traverse));
+                retries.Succeed(itemPath, path);
             }
-            catch (Exception ex) when (StorageError(ex)) { skipped++; }
+            catch (Exception ex) when (StorageError(ex)) { retries.Fail(itemPath, ex, path); skipped++; }
         }
         token.ThrowIfCancellationRequested();
+        if (listedFiles != null) retries.ForgetMissingFiles(path, listedFiles);
         return new(path, entries.ToArray(), skipped, DateTime.UtcNow);
     }
     public async Task SearchAsync(string scope, string text, bool hidden, bool system, Action<SearchBatch> publish, CancellationToken token = default)
@@ -628,8 +638,23 @@ public sealed class SearchIndex : IDisposable
             bool offline = false;
             if (!fresh)
             {
-                try { snapshot = Read(path, token); lock (gate) unavailablePaths.Remove(path); Save(snapshot, true, revision); }
-                catch (Exception ex) when (StorageError(ex)) { missing++; offline = true; lock (gate) unavailablePaths.Add(path); }
+                if (retries.Deferred(path)) { missing++; offline = true; }
+                else
+                {
+                    try
+                    {
+                        snapshot = Read(path, token);
+                        retries.Succeed(path);
+                        lock (gate) unavailablePaths.Remove(path);
+                        Save(snapshot, true, revision);
+                    }
+                    catch (Exception ex) when (StorageError(ex))
+                    {
+                        retries.Fail(path, ex);
+                        missing++; offline = true;
+                        lock (gate) unavailablePaths.Add(path);
+                    }
+                }
             }
             scanned++;
             if (snapshot != null)
@@ -652,7 +677,7 @@ public sealed class SearchIndex : IDisposable
         changes.TryAdd(path, 0);
         Changed?.Invoke(path);
     }
-    public void InvalidateScope(string path)
+    public void InvalidateScope(string path, bool retryImmediately = false)
     {
         lock (gate)
         {
@@ -661,6 +686,8 @@ public sealed class SearchIndex : IDisposable
                 if (InteractionRules.IsInsideOrSame(key, path)) revisions[key] = revisions.GetValueOrDefault(key) + 1;
             generation++;
         }
+        if (retryImmediately)
+            foreach (string directory in retries.AllowScope(path)) changes.TryAdd(directory, 0);
     }
     public void RequestScopeRefresh(string path)
     {
@@ -674,6 +701,7 @@ public sealed class SearchIndex : IDisposable
     {
         lock (gate)
         {
+            retries.Clear();
             File.Delete(Path.Combine(cachePath, CheckpointFile));
             generation++;
             error = cacheWriteError = null;
@@ -725,6 +753,11 @@ public sealed class SearchIndex : IDisposable
             sourceProgress.Add(sourcePath, source = new(root.DisplayName ?? sourcePath, root.Priority));
         source.Priority = Math.Min(source.Priority, root.Priority);
         source.HadIndex |= completedRoots.Contains(root.Path);
+        if (retries.Deferred(root.Path))
+        {
+            unavailablePaths.Add(root.Path);
+            if (StringComparer.OrdinalIgnoreCase.Equals(root.Path, sourcePath)) source.Unavailable = true;
+        }
         source.Complete = source.HadIndex && registeredRoots.Values
             .Where(item => StringComparer.OrdinalIgnoreCase.Equals(sourcePath, item.SourcePath))
             .All(item => completedRoots.Contains(item.Path));
@@ -830,7 +863,7 @@ public sealed class SearchIndex : IDisposable
             }
             void Enqueue(string path, bool force, int priority, string? source = null)
             {
-                if (IsExcluded(path)) return;
+                if (IsExcluded(path) || retries.Deferred(path)) return;
                 if (force ? !queuedChanges.Add(path) : seen.Contains(path) || !queuedFirst.Add(path)) return;
                 source ??= Boundary(path)?.SourcePath;
                 if (source == null)
@@ -898,6 +931,7 @@ public sealed class SearchIndex : IDisposable
             else foreach (var root in roots) Enqueue(root.Path, false, root.Priority);
 
             var reconcile = Stopwatch.StartNew();
+            var retryPoll = Stopwatch.StartNew();
             var checkpointTimer = Stopwatch.StartNew();
             long checkpointProcessed = resume?.Processed ?? 0;
             var sessionAge = Stopwatch.StartNew();
@@ -954,6 +988,11 @@ public sealed class SearchIndex : IDisposable
                                     if (InteractionRules.IsInsideOrSame(path, repair.Key)) changes.TryAdd(path, 0);
                             changes.TryAdd(repair.Key, 0);
                         }
+                        if (retryPoll.Elapsed >= TimeSpan.FromSeconds(10))
+                        {
+                            foreach (string retryPath in retries.DueDirectories(DateTime.UtcNow)) Enqueue(retryPath, true, -2);
+                            retryPoll.Restart();
+                        }
                         // Keep newly reported changes coalesced until queued updates are nearly drained.
                         if (updates.Count < 256)
                         {
@@ -1006,13 +1045,14 @@ public sealed class SearchIndex : IDisposable
                         continue;
                     }
                     (item.Force ? queuedChanges : queuedFirst).Remove(item.Path);
-                    if (IsExcluded(item.Path) || (!item.Force && !seen.Add(item.Path))) { Complete(item.Source, item.Force, workGeneration); continue; }
+                    if (IsExcluded(item.Path) || retries.Deferred(item.Path) || (!item.Force && !seen.Add(item.Path))) { Complete(item.Source, item.Force, workGeneration); continue; }
                     lock (gate) { working = true; currentPath = item.Path; activeSource = item.Source; }
                     long revision; lock (gate) revision = ((long)workGeneration << 32) | (uint)revisions.GetValueOrDefault(item.Path);
                     bool interrupted = false;
                     try
                     {
                         var snapshot = Read(item.Path, lifetime.Token);
+                        retries.Succeed(item.Path);
                         lock (gate)
                         {
                             unavailablePaths.Remove(item.Path);
@@ -1037,6 +1077,7 @@ public sealed class SearchIndex : IDisposable
                     }
                     catch (Exception ex) when (StorageError(ex))
                     {
+                        retries.Fail(item.Path, ex);
                         lock (gate)
                         {
                             unavailablePaths.Add(item.Path);

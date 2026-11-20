@@ -430,7 +430,7 @@ public partial class MainWindow : Window
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
     private async Task RefreshAsync(bool refreshQuickAccess = true)
     {
-        if (rightPath != null) searchIndex?.InvalidateScope(rightPath);
+        if (rightPath != null) searchIndex?.InvalidateScope(rightPath, retryImmediately: true);
         if (refreshQuickAccess) await RefreshQuickAccessAsync(false);
         int revision = ++refreshVersion;
         var location = history.Current;

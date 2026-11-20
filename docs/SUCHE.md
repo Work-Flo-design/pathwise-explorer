@@ -2,6 +2,12 @@
 
 Stand: 18.11.2026.
 
+## Wiederholungsfristen ab 0.7.13
+
+- Zugriffsverweigerungen werden nach einem Tag erneut geprüft. Bei weiteren Fehlern wächst die Frist auf zwei, vier und höchstens sieben Tage.
+- Sperr- und Freigabeverletzungen beginnen bei fünf Minuten und werden bis höchstens vier Stunden gestaffelt. Erkannte Netzwerkfehler werden nach einer Wartezeit von 30 Sekunden wieder in den Abgleich aufgenommen, sobald die Ersterfassung abgeschlossen ist. Die Fristen sind früheste Zeitpunkte für erneute Prüfungen.
+- Fristen gelten pro Pfad und bleiben beim Neustart erhalten. Kann nur eine einzelne Datei nicht gelesen werden, verarbeitet der Index die übrigen Einträge dieses Ordners. F5 hebt die Fristen für den angezeigten Bereich auf. Cache löschen oder neu aufbauen verwirft die Fristen.
+
 ## Bedienung
 
 Das Suchfeld steht über dem rechten Dateibereich. Strg+F fokussiert es. Ohne echten Ordner, beispielsweise im virtuellen Schnellzugriff, ist es deaktiviert; zuerst einen Ordner wählen. Der Suchort ist immer der aktuelle rechte Ordner, einschließlich seiner sichtbaren Unterordner. Namen und Erweiterungen werden durchsucht, keine Dokumentinhalte und keine vollständigen Pfade.

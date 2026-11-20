@@ -1,4 +1,6 @@
-# PathWise Explorer – Stand 0.7.12
+# PathWise Explorer – Stand 0.7.13
+
+- Der Suchindex prüft geschützte und gesperrte Pfade mit wachsenden Abständen erneut. Vorübergehende Netzwerkfehler werden schneller geprüft. F5 erlaubt im angezeigten Bereich einen sofortigen neuen Versuch.
 
 - Ordnerwechsel laden die Suchdaten aus SQLite kompakt im Hintergrund. Die SQLite-Suche ist währenddessen verfügbar. Alle Fenster teilen ein Vorladebudget von 500 MiB.
 

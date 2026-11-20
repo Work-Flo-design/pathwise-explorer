@@ -206,6 +206,30 @@ try
     Check(new NameQuery("report*.doc?").Matches("Report annual.docx") && !new NameQuery("*.pdf").Matches("file.txt"),
         "Name search supports anchored star and question-mark patterns");
     Check(!new NameQuery("nested").Matches("annual report.PDF"), "Names are matched independently of the parent path");
+    string retryCache = Path.Combine(searchFixture, "retry-cache");
+    Directory.CreateDirectory(retryCache);
+    string retryState = Path.Combine(retryCache, "index-retries.json");
+    var nextAttempt = DateTime.UtcNow.AddDays(1);
+    File.WriteAllText(retryState, System.Text.Json.JsonSerializer.Serialize(new[]
+    {
+        new { Path = Path.Combine(data, "nested"), Parent = (string?)null, Kind = 0, Attempts = 1, NextUtc = nextAttempt },
+        new { Path = Path.Combine(data, "annual report.PDF"), Parent = (string?)data, Kind = 1, Attempts = 1, NextUtc = nextAttempt }
+    }));
+    File.WriteAllText(Path.Combine(data, "visible report.txt"), "synthetic");
+    using (var retryIndex = new SearchIndex(retryCache, 1024 * 1024))
+    {
+        SearchBatch? last = null;
+        await retryIndex.SearchAsync(data, "report", false, false, b => last = b);
+        Check(last is { Finished: true, Unavailable: 2 } && last.Entries.Select(x => x.Name).SequenceEqual(["visible report.txt"]),
+            "Stored retry deadlines defer only the affected file and directory");
+        retryIndex.InvalidateScope(data, retryImmediately: true);
+        await retryIndex.SearchAsync(data, "report", false, false, b => last = b);
+        Check(last is { Finished: true, Unavailable: 0 } && last.Entries.Length == 3,
+            "Explicit refresh overrides file and directory retry deadlines");
+        retryIndex.Flush();
+        Check(File.ReadAllText(retryState) == "[]", "Cleared retry deadlines stay cleared after reopening");
+    }
+    File.Delete(Path.Combine(data, "visible report.txt"));
     using (var index = new SearchIndex(cache, 1024 * 1024, useSqlite: false))
     {
         SearchBatch? last = null;

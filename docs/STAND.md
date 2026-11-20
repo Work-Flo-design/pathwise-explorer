@@ -1,4 +1,10 @@
-# Aktueller Stand 0.7.2 – Suchfeld, Filterzahlen, Navigation, Einstellungen und Cache-Diagnose (18.11.2026)
+# Stand 0.7.13 – Wiederholungsfristen des Suchindex (20.11.2026)
+
+Der Index speichert Wiederholungsfristen für Zugriffsverweigerungen, Sperrverletzungen und Netzwerkfehler pro Pfad im lokalen Suchindexordner. Der bestehende SQLite-Index wird übernommen. Fehler bei einzelnen Dateien stoppen den Ordnerabgleich nicht. F5 setzt die Frist für betroffene Pfade im angezeigten Bereich zurück. Zeiten und Bedienung stehen in [SUCHE.md](SUCHE.md).
+
+Die 162 Kernprüfungen enthalten einen gezielten Test mit gespeicherten Fristen für eine einzelne Datei und einen Ordner. Er prüft, dass die übrigen Einträge für die Suche verfügbar bleiben und die Fristen nach einer manuellen Aktualisierung dauerhaft entfernt sind.
+
+## Stand 0.7.2 – Suchfeld, Filterzahlen, Navigation, Einstellungen und Cache-Diagnose (18.11.2026)
 
 Freigegebener Umfang während der Arbeit erweitert: großes Suchfeld mit Lupe, Filterzahlen; danach Übernehmen/OK ausschließlich im Einstellungsfenster, anschließend ausdrücklich auch die vorgemerkte Suchlöschung bei links/mittlerer Navigation. Cache-Zähler-/Schreibprobleme anhand Nutzerbericht untersucht und Diagnose/Freigaben korrigiert.
 
