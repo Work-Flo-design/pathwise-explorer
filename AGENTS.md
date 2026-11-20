@@ -1,6 +1,7 @@
 # Projektregeln
 
 - Mit dem Nutzer auf Deutsch und verständlich kommunizieren.
+- Fragen zuerst beantworten. Eine Frage, Beobachtung oder Vormerkung ist keine Freigabe für eine Änderung. Wünsche mit dem Nutzer sammeln und erst umsetzen, wenn er ausdrücklich sagt, dass die Umsetzung beginnen soll. Bei der Freigabe nur die freigegebenen Punkte umsetzen.
 - Abgestimmte Anforderungen in docs/ANFORDERUNGEN.md beachten. Entscheidungen und Fortschritt in Projektdateien festhalten, damit weitere Chats anschließen können.
 - Ziel: kostenlose, quelloffene Windows-11-Anwendung. Konkrete Projektlizenz ist noch offen und muss vor Veröffentlichung ausgewählt werden.
 - Technische Richtung: C#, WPF, .NET 10 LTS. Wesentliche Abweichungen zuerst abstimmen.

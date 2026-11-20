@@ -68,3 +68,58 @@ Messung mit 4’001 Ordnern, 32’000 eigenen Dateien und demselben gespeicherte
 | *.txt mit 32’000 Treffern | 1’416,6 ms | 1’330,1 ms |
 
 Bei vielen Treffern überwiegt das Lesen gespeicherter Verzeichnislisten. Die Messung bildet weder Netzlaufwerke noch eine laufende Ersterfassung ab.
+## Vergleich JSON und SQLite für den Suchindex
+
+Gemessen auf dem Windows-Entwicklungsrechner mit .NET 10 im Release-Build. Der JSON-Pfad nutzt SearchIndex aus 0.7.6 (9864053). Der SQLite-Prototyp nutzt die Windows-Bibliothek winsqlite3.dll (SQLite 3.53.4), WAL mit synchronous=NORMAL und einen FTS5-Trigrammindex für Namensbestandteile ab drei Zeichen. Bei kürzeren Suchbegriffen prüft der Prototyp alle gespeicherten Namen. Die Nutzdaten pro Eintrag bleiben auch bei SQLite JSON, damit bei Treffern dieselben Metadaten verarbeitet werden. FTS5 ist im Testsystem verfügbar. [SQLite-Dokumentation zu FTS5](https://www.sqlite.org/fts5.html#the_trigram_tokenizer)
+
+Beide Varianten erhalten dieselben synthetischen Metadaten für 4’041 Ordner und 96’000 Dateien. Der Aufbau umfasst das Speichern des vollständigen Index und das Schließen. SQLite schreibt je bis zu 100 Ordner in einer Transaktion. Die Aktualisierung umfasst jeweils einen Ordner mit 24 Dateien, der JSON-Manifest-Flush bzw. der SQLite-Checkpoint ist separat erfasst. Der SQLite-Löschtest schließt, entfernt und erstellt die Testdatenbank neu. Die Suche öffnet den jeweiligen Speicher neu und misst danach bis zur vollständigen Treffermenge. Die Trefferpfade wurden je Messung mit der erwarteten Menge abgeglichen. Median aus drei Durchläufen je Variante nach einem Aufwärmlauf mit wechselnder Reihenfolge. Der Windows-Dateicache wurde nicht geleert.
+
+| Vorgang | JSON 0.7.6 | SQLite-Prototyp |
+| --- | ---: | ---: |
+| Index aufbauen und speichern | 26,63 s | 10,96 s |
+| Gespeicherten Index öffnen | 115,77 ms | 3,89 ms |
+| Suche ohne Treffer | 9,73 ms | 0,64 ms |
+| Namensbestandteil, 4’000 Treffer | 1’985,73 ms | 97,30 ms |
+| *.dll, 28’000 Treffer | 1’709,76 ms | 428,97 ms |
+| Ordnername, 40 Treffer | 48,98 ms | 4,71 ms |
+| Zwei Zeichen, 40 Treffer | 1’777,67 ms | 184,17 ms |
+| Einen Ordner aktualisieren | 31,06 ms | 4,15 ms |
+| Manifest-Flush bzw. WAL-Checkpoint nach den Updates | 35,61 ms | 18,65 ms |
+| Cache leeren | 2’257,36 ms | 29,86 ms |
+| Dateigröße gesamt nach dem Schließen (MB dezimal) | 59,80 MB | 85,52 MB |
+| Cachedateien nach dem Schließen | 4’042 | 1 |
+
+Der Prototyp durchsucht einen vollständig erfassten, sichtbaren Suchbereich. Der JSON-Code führt dabei zusätzlich seine reguläre Suchnutzungsstatistik, während SQLite nur die Abfrage ausführt. Die Messung umfasst weder die Dateisystem-Erfassung noch die WPF-Darstellung oder gleichzeitige Hintergrundschreibvorgänge. Für eine Umstellung sind insbesondere Reaktionszeit und Suchabbruch beim gleichzeitigen Neuaufbau sowie das Verhalten bei unvollständigen Quellen zu prüfen.
+
+## SQLite und Prozessaufteilung (0.7.7)
+
+WPF-Testfenster mit dem SQLite-Prototyp. Pro Durchlauf Neuaufbau aus 2’400 künstlichen Ordnern und 192’000 Dateieinträgen, 50 Ordner je Schreibtransaktion. Gleiche WAL-Datenbank mit FTS5, separate Leseverbindung und gleiches Fenster für beide Varianten. Der Schreibarbeiter lief entweder als Hintergrundthread im Fensterprozess oder in einer zweiten Instanz. Sechs Durchläufe je Variante, Reihenfolge paarweise gewechselt.
+
+Die Suche begann nach 500 gespeicherten Ordnern. Sie lieferte je 13’500 DLL-Treffer. Erster Suchtreffer bezeichnet den Zeitpunkt, zu dem das Fenster die erste Gruppe von 64 Treffern übernimmt. Ein breiter zweiter Suchlauf wurde per Input-Dispatcher abgebrochen. Ein Solltakt von 16 ms am WPF-Dispatcher liefert die Eingabelücken als Näherung für die Bedienbarkeit. Ein Designwechsel der Oberfläche war nicht Teil der Last.
+
+| Median | Ein Prozess | Zwei Prozesse |
+| --- | ---: | ---: |
+| Erste 64 Treffer | 80,1 ms | 174,3 ms |
+| Alle 13’500 Treffer | 581,0 ms | 738,3 ms |
+| Eingabelücke, 99. Perzentil je Lauf | 40,8 ms | 41,3 ms |
+| Längste Eingabelücke je Lauf | 90,3 ms | 134,3 ms |
+| Abbruchbedienung ab Einreihung des Eingabeereignisses | 1,7 ms | 1,6 ms |
+| Abbruch bis zum Ende der Sucharbeit ab Eingabebehandlung | 7,1 ms | 5,9 ms |
+| Neuaufbau komplett | 31,0 s | 26,8 s |
+
+Die grösste einzelne Eingabelücke lag bei 835 ms im Einprozesslauf und bei 201 ms im Zweiprozesslauf. Die Messung liefert keine Garantie gegen einzelne Hänger. Zwei Prozesse erreichten den kürzeren Neuaufbau, ein Prozess typischerweise die schnelleren Suchrückmeldungen. Deshalb bleibt PathWise bei einem Prozess mit getrennten Verbindungen für Lesebetrieb und Schreiben. Die Messwerte stammen vom Prototyp mit synthetischen Metadaten. Dateisystem-Provider, Netzlaufwerke, die vollständige Explorer-Oberfläche und die Datenmigration haben andere Laufzeiten.
+
+## SQLite-Dateiwachstum und Metadatenlesen (19.11.2026)
+
+Der Vergleich verwendet SQLite 3.53.4 aus Windows mit dem PathWise-Schreibpfad, WAL, FTS5 und einer Transaktion je Ordner. Je Durchlauf werden 5’100 künstliche Ordner mit 244’800 Dateieinträgen in einen frischen Testindex geschrieben. Drei Paarläufe in wechselnder Reihenfolge nach einem kurzen Aufwärmlauf. In der Blockvariante setzt sqlite3_file_control den Dateivergrösserungsschritt auf 100 MiB. Die Testdatenbank wuchs tatsächlich in drei Schritten auf 100, 200 und 300 MiB. Beide Varianten enthielten anschliessend 5’100 Ordner, 244’800 Dateien und lieferten 81’600 DLL-Treffer. [SQLite-Dateivergrösserung](https://sqlite.org/c3ref/c_fcntl_begin_atomic_write.html)
+
+Die Metadaten wurden in drei separaten Läufen mit der regulären PathWise-Verzeichnisleseroutine aus 244’800 eigens erzeugten lokalen Dateien erfasst. Das Erzeugen der Testdaten zählt nicht zur Messung. Der Windows-Dateisystemcache wurde nicht geleert. Die SQLite-Zeit umfasst das Aufbereiten und Schreiben der Indexdaten sowie das Schliessen der Datenbank.
+
+| Schritt | Normales Wachstum | 100-MiB-Schritte |
+| --- | ---: | ---: |
+| Metadaten lesen, gemeinsamer Median | 1,39 s | 1,39 s |
+| Indexdaten aufbereiten und schreiben, Median | 26,04 s | 25,27 s |
+| Rechnerische Summe der getrennten Messungen | 27,43 s | 26,66 s |
+| SQLite-Dateigrösse nach dem Schliessen | 242,1 MiB | 300,0 MiB |
+
+Der lokale Metadatenabruf dauerte 1,25–1,72 s, rund 5 % der rechnerischen Summe bei normalem Wachstum. Die paarweise Differenz beim Schreiben betrug zwischen 0,44 und 2,55 s. Die Median-Differenz liegt bei 0,77 s bzw. 3,0 % Schreibzeit und 2,8 % der rechnerischen Summe. Die blockweise gewachsene Hauptdatei war 57,9 MiB grösser, bei gleicher per PRAGMA page_count gemeldeter Seitenzahl. Die Summe ist eine Einordnung der beiden getrennten Phasen. Anbieternetz, echtes Cloud-Dateisystem, Windows-Änderungsüberwachung und Oberflächenarbeit waren ausserhalb des Messaufbaus.

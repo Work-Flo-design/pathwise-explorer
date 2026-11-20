@@ -1,4 +1,5 @@
 using System.IO;
+using System.Reflection;
 using Pathwise.Core;
 
 namespace Pathwise.App;
@@ -27,7 +28,9 @@ internal sealed class BackgroundIndexHost : IDisposable
             ObjectDisposedException.ThrowIf(disposed, this);
             if (index == null)
             {
-                index = new(cachePath, limitMb * 1024L * 1024);
+                var testFolder = typeof(BackgroundIndexHost).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                    .FirstOrDefault(attribute => attribute.Key == "PathwiseDevelopmentIndexRoot")?.Value;
+                index = new(cachePath, limitMb * 1024L * 1024, excludedDirectory: testFolder);
                 index.Configure(limitMb * 1024L * 1024, Paused);
             }
             return index;
@@ -68,10 +71,10 @@ internal sealed class BackgroundIndexHost : IDisposable
             Paused = true;
             GetIndex().Configure(limitMb * 1024L * 1024, true);
             GetIndex().Clear();
-            if (!rebuild) return;
             index!.Dispose();
-            index = null; Paused = false;
-            GetIndex().Start(sources, false);
+            index = null;
+            Paused = !rebuild;
+            GetIndex().Start(sources, Paused);
         }
     }
     public void Dispose()

@@ -955,3 +955,36 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Gemessene Indexöffnung 686,1 → 194,0 ms und Abfrage ohne Treffer 28,3 → 9,6 ms. Details und breitere Suchfälle in PERFORMANCE.md.
 - Build ohne Warnungen und Fehler. 137 Kernprüfungen, 43 gezielte Such-/Fensterprüfungen und 37 gezielte Hintergrund-/Mehrfensterprüfungen bestanden. Der separate 150.000-Treffer-Test ergab für 0.7.5 229,4 ms größte Eingabepause und 84,5 ms Abbruch, für 0.7.6 207,4 ms und 62,6 ms. Im vollständigen kombinierten Lauf überschritt die Eingabepause die 500-ms-Testgrenze (1.145,4 ms); der Abbruch blieb mit 89,7 ms unter der Grenze. Das Gesamtprüfergebnis ist damit nicht grün. Native CF_HDROP-Übertragung sowie Laden der eigenen Windows-Ziehzeiger wurden mit synthetischen Daten geprüft.
 - Auslieferung bestätigt. Portables Paket mit sieben Dateien gestartet und als privates GitHub-Test-Release v0.7.6 bereitgestellt. GitHub- und lokale Prüfsumme stimmen überein (SHA-256 38474596b0abf98d958bc1abcb6234560d5b1dfed57f835d0fa04fb7d77f67fc). Programmstand 8bdb985.
+
+### Umsetzung 0.7.7
+
+- Prozessvergleich mit SQLite abgeschlossen. Ein Prozess lieferte schnellere Suchrückmeldungen, zwei Prozesse einen kürzeren Neuaufbau. Die 0.7.7 verwendet SQLite im gemeinsamen Anwendungsprozess. Messwerte und Ausreisser stehen in PERFORMANCE.md.
+- Neues Format im benutzerspezifischen Suchcache mit schrittweiser Übernahme der alten JSON-Sätze. FTS5 und getrennte WAL-Verbindungen im gemeinsamen Prozess. Suchscope, Offline-Treffer, Cacheverdrängung, Pause, Neuaufbau und mehrere unabhängige Fenster geprüft.
+- Release-Build ohne Warnungen oder Fehler. 140 Kernprüfungen und 390 Fenster-/Integrationsprüfungen bestanden. Gezielte Läufe für Suche und Hintergrundbetrieb bestanden zusätzlich. Im ersten kombinierten Lauf erreichte ein Testprozess beim Beenden das Zeitlimit. Die gezielte Prüfung und die vollständige Wiederholung liefen durch.
+- Portables ZIP lokal bereitgestellt und Paketstart geprüft. SHA-256 EE1E11D0FD2DF49168873C364529255E8C178794310C23F4DCE9C78568BAB7F8.
+
+### Umsetzung 0.7.8
+
+- Die Rückmeldung zur stockenden JSON-Übernahme war nachvollziehbar. Bei mehreren Stichproben in 0.7.7 blieben rund 159’000 alte Datendateien bestehen, während SQLite weitere Schreibzugriffe zeigte. Der aktive Benutzerindex wurde nur gelesen.
+- Während der Suche reduziert 0.7.8 das Tempo der Übernahme und setzt sie fort. Bereits ungültig gemeldete Ordner können ihre alten Metadaten ungeprüft übernehmen. Vorübergehende Lesefehler und gesperrte, bereits übernommene JSON-Dateien werden erneut behandelt. In Einstellungen unter Suchindex wird der verbleibende Bestand angezeigt.
+- Regressionstest mit eigener exklusiv gesperrter und invalidierter JSON-Datei bestanden. Nach Freigabe wird die Datei übernommen und entfernt. 142 Kernprüfungen und 43 gezielte Such-/Fensterprüfungen bestanden.
+
+### Umsetzung 0.7.9
+
+- Einstellungen → Suchindex zeigt den Status je Speicherquelle. Laufwerksunterordner wie das Benutzerprofil werden zum Laufwerk gezählt. Netzwerkadressen und synchronisierte Speicherorte erscheinen separat. Abgeschlossene Ersterfassungen werden pro Quelle über Neustarts gespeichert. Die Anzeige befindet sich ausschliesslich im Einstellungsreiter.
+- Nach Bestätigung des Nutzers und lesender Prüfung ohne alte Datendateien ist die JSON-zu-SQLite-Migration entfernt. Der bestehende SQLite-Index wird weiterverwendet.
+- Modellangabe „OpenAI Codex · GPT-6.2 Sol · Mittel“ in Über und README hinterlegt und die aktualisierte GitHub-Repository-Beschreibung bestätigt.
+- Release-Build ohne Warnungen oder Fehler. 141 Kernprüfungen und 392 Fenster-/Integrationsprüfungen bestanden. Portables ZIP lokal bereitgestellt und gestartet. SHA-256 C375A92A12E3F9518251AA826B1B4BA20112AA152EA98690FA411389893B3DF6.
+
+### Umsetzung 0.7.10
+
+- Verzeichnisabgleich speichert Warteschlange, bereits besuchte Pfade und den Zähler periodisch sowie bei regulärem Programmende. Beim Neustart wird der gespeicherte Durchlauf fortgesetzt. Geänderte Quellen werden einzeln nacherfasst. Kein Fortschrittsspeicher aus 0.7.9 verfügbar, bestehende SQLite-Metadaten bleiben direkt nutzbar.
+- Cache löschen und Neu aufbauen verwerfen auch den Scanstand. Wiederaufnahme eines unterbrochenen und eines abgeschlossenen Durchlaufs, neu hinzugefügte Quelle und Reset mit eigenen Testdaten geprüft.
+- Release-Build ohne Warnungen oder Fehler, 147 Kernprüfungen und 96 gezielte Fenster-/Integrationsprüfungen bestanden. Portables ZIP lokal bereitgestellt und Paketstart geprüft. SHA-256 2135E15D742A4E2C8A876D4D2CD0755AC7744208892BAEF116323F10B4E9ECF9.
+
+### Umsetzung 0.7.11
+
+- Erstaufträge und Nachabgleiche werden getrennt abgearbeitet. Neue Meldungen werden pro Pfad gebündelt. Während der Ersterfassung zurückgestellte Nachabgleiche und Überwachungslücken bleiben auch in Speicherpunkten erhalten. Beim Laden alter Speicherpunkte werden doppelte und schon bearbeitete Erstaufträge aussortiert.
+- Aktive Quellen behalten ihren Status zwischen aufeinanderfolgenden Ordnern. Der synthetische Test mit 6’001 gespeicherten Aufträgen reduzierte die Warteschlange auf zwei sinnvolle Aufträge und bestätigte die Ersterfassung vor dem Nachabgleich.
+- Der lokale Entwicklungsbuild schliesst ausschliesslich den Projektordner work aus. Beim Standard-Release fehlt der Ausschluss. Das erneute Aufnehmen des Ordners mit vorhandenem Speicherpunkt wurde geprüft.
+- 152 Kernprüfungen und 140 gezielte Fensterprüfungen bestanden. Im kombinierten Fenstertest erreichte das Beenden eines Testprozesses erneut das bekannte Zeitlimit. Der gezielte Hintergrundtest bestand. Lokales Entwicklungs-ZIP und Paketstart geprüft. SHA-256 52D158468B62DA1129028147192D23F868963F32014471D5220EC3378F0BD0D6.

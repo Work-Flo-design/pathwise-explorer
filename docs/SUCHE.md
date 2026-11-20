@@ -82,3 +82,23 @@ Mehrfach-Eigenschaften: Indexdaten ausschließlich als vorläufige Schätzung. A
 Die bisherige Begrenzung der automatischen Erfassung auf ein geöffnetes Explorer-Fenster ist ersetzt: standardmäßig arbeitet ein gemeinsamer Index auch bei geschlossenem Fenster weiter. Unter Suchindex Hintergrundbetrieb deaktivieren oder über das Symbol neben der Uhr vollständig beenden. Autostart bei Windows-Anmeldung separat optional, Standard aus. Cacheort/-budget und Suchregeln bleiben bestehen. Fenster und Hintergrund verwenden dasselbe SearchIndex-Objekt; bei Neuaufbau borgen nachfolgende Abfragen die neue gemeinsame Instanz.
 
 Quellen im Hintergrund neu ermitteln, vorhandenen Arbeiter um später angebundene Quellen ergänzen. Nach erkannten Überwachungslücken gespeicherte Sätze des betroffenen Bereichs ausdrücklich nachprüfen, auch wenn die Überwachung bereits wieder eingerichtet ist. Dauerbetrieb ersetzt keine Fehler-/Wiederaufnahmeprüfung. Kein neuer Windows-Suchindex- oder Graph-Zugriff. Vollständige Bedienung und Grenzen in HINTERGRUNDINDEX.md.
+
+## SQLite ab 0.7.7
+
+Der Cache verwendet index.sqlite3 im bisherigen Verzeichnis des lokalen Benutzerprofils. SQLite gehört zum installierten Windows. Die Fenster und der Hintergrundarbeiter teilen einen Anwendungsprozess mit eigenen Verbindungen zum Lesen und Schreiben. WAL ermöglicht parallele Abfragen während der Erfassung. Der Index nutzt FTS5-Trigramme, soweit die Windows-Bibliothek sie unterstützt. Für sehr breite Trefferlisten arbeitet die Suche weiter ordnerweise. Alle Namensregeln und Sichtbarkeitsschalter werden auch auf vorgefilterte Treffer angewendet. [SQLite-WAL-Dokumentation](https://www.sqlite.org/wal.html)
+
+Vorhandene JSON-Metadaten werden im Hintergrund schrittweise übernommen. Bis zur Übernahme stehen alte Sätze weiterhin für Suche und Offline-Treffer zur Verfügung. Der Zugriff auf neue oder verdrängte Bereiche verwendet weiterhin die Dateisystemmetadaten. Wenn SQLite nicht geöffnet werden kann, zeigt PathWise einen Hinweis und verwendet den JSON-Speicher.
+
+Beim Limit berechnet PathWise die Belegung durch die gespeicherten Einträge samt geschätztem Verwaltungsbedarf und verdrängt nach bisheriger Nutzungspriorität. Die Anzeige misst die Cachedateien einschliesslich SQLite-Journal und vorübergehend verbliebener Altdaten. Journal und freie Seiten werden periodisch zurückgeführt. Deshalb kann der angezeigte Platz zeitweise über dem aktiven Limit liegen.
+
+## Verzeichnisabgleich fortsetzen ab 0.7.10
+
+PathWise speichert die offenen und bereits besuchten Verzeichnisse samt Zähler in scan-progress.json neben dem SQLite-Index. Bei laufendem Abgleich wird der Speicherpunkt ungefähr alle 15 Sekunden erneuert und beim regulären Beenden abschliessend gespeichert. Nach einem erzwungenen Abbruch gilt der letzte vollständig geschriebene Speicherpunkt. Nach einem Neustart werden zuerst die offenen Verzeichnisse abgeglichen. Früher durchlaufene Ordner folgen bei Leerlauf in begrenzten Blöcken, um Änderungen während der Schliesszeit zu berücksichtigen.
+
+Ohne verwendbaren Speicherpunkt, etwa beim ersten Wechsel von 0.7.9 auf 0.7.10, beginnt der Abgleich einmal bei null. SQLite und daraus verfügbare Suchtreffer bleiben erhalten. Eine veränderte Quellenliste verwirft nur die ausgetauschten Bereiche. Cache löschen und Neu aufbauen verwerfen den gesamten Scanstand.
+
+## Ersterfassung und Nachabgleich ab 0.7.11
+
+Die Ersterfassung hat Vorrang. Währenddessen sammelt PathWise Änderungsmeldungen und Hinweise auf Überwachungslücken. Der Indexer arbeitet diese nach dem ersten Durchlauf aller Quellen ab. Ordner, die schon besucht wurden oder bereits in der Warteschlange stehen, werden nicht noch einmal als Erstauftrag eingereiht. Alte Speicherpunkte werden beim Laden entsprechend bereinigt. Nicht erreichbare Ordner werden als solche gezählt und später erneut geprüft. Die Quellenanzeige hält den aktiven Status zwischen aufeinanderfolgenden Ordnern derselben Quelle.
+
+Debug-Builds und lokale Testpakete mit PathwiseDevelopmentIndex=true verwenden den Projektordner work als befristeten Ausschluss für Tests. Die Option ist im Standard-Release aus. Sobald ein Build ohne Ausschluss den bestehenden Speicherpunkt lädt, wird der zuvor ausgesparte Teilbaum als neuer Auftrag aufgenommen.

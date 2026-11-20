@@ -71,12 +71,24 @@ public partial class MainWindow
             var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
             try
             {
-                dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
+                dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics with
+                {
+                    Sources = Enum.GetValues<IndexSourceState>().Select((state, i) =>
+                        new IndexSourceStatus(root, $"Testquelle {i}", state)).ToArray()
+                }, ResetSearchIndexAsync);
                 dialog.Show();
                 dialog.SettingsTabs.SelectedIndex = 2;
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 check(dialog.IndexLimitChoice == 1024 && dialog.IndexUsage.Text.Contains("Cache"),
                     "Search Index tab shows default budget and current disk usage");
+                using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3)))
+                    while (dialog.IndexSourceList.Items.Count != Enum.GetValues<IndexSourceState>().Length)
+                        await Task.Delay(20, timeout.Token);
+                dialog.UpdateLayout();
+                var sourceRow = (FrameworkElement)dialog.IndexSourceList.ItemContainerGenerator.ContainerFromIndex(2)!;
+                var sourceText = string.Join(" ", VisualChildren<TextBlock>(sourceRow).Select(text => text.Text));
+                check(sourceText.Contains("Testquelle 2") && sourceText.Contains("Index erstellt"),
+                    "Search index settings render the source name, icon and status text");
                 dialog.IndexLimitInput.Text = "0";
                 check(!dialog.ApplyButton.IsEnabled, "An invalid index budget cannot be applied");
                 dialog.IndexLimitInput.Text = "2";

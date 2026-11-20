@@ -516,3 +516,37 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - Start und Suche durch gezielte Messung und Codeänderungen beschleunigen. Bestehende Funktionen und Suchabdeckung erhalten.
 - Die seit 0.7.5 vorgemerkte Quellenreihenfolge der Ersterfassung sowie Drag-and-drop-Regeln und Ziehdarstellung gemeinsam umsetzen. Freigabe „setze es gleich um!“.
+
+## Freigabe 0.7.7
+
+- Nutzer beauftragt den Vergleich eines gemeinsamen Explorer-/Indexprozesses mit zwei Prozessen und die anschliessende Umstellung. Vorrang haben Bedienbarkeit während des Neuaufbaus, Suchrückmeldung und Abbruch.
+- Ergebnis siehe PERFORMANCE.md. PathWise verwendet einen Prozess mit SQLite, einem Hintergrundarbeiter und separaten Lese-/Schreibverbindungen. Der vorhandene Hintergrundbetrieb, mehrere Fenster, Suchregeln und der Cachepfad bleiben erhalten.
+
+## Vorgemerkt nach 0.7.8: Codex-Modellangabe in Hilfe / Über
+
+- Beim nächsten Update die Angabe „GPT-6“ in „Hilfe → Über PathWise Explorer“ präzisieren. Gewünscht ist das bei der Entwicklung des Updates tatsächlich verwendete Codex-Modell mit der gewählten Denkstufe, sofern beides bestätigt ist. Gewünschte Schreibweise für die zuletzt vom Nutzer genannte Einstellung: „Codex · GPT-6.2 Sol · Mittel“.
+- Die Angabe bezeichnet die Entwicklung des jeweiligen Builds. Der Nutzer nennt GPT-6.2 Sol mit Denkstufe Mittel als Einstellung für die weitere Entwicklung.
+- Beim nächsten Update dieselbe bestätigte Modellangabe auch in der Beschreibung des GitHub-Repositorys verwenden.
+
+## Freigabe 0.7.9
+
+- Einstellungen → Suchindex zeigt eine Quelle je Laufwerk, angebundener Netzwerkadresse oder synchronisiertem Speicherort. Das Benutzerprofil zählt zu seinem Laufwerk. Jede Zeile hat Namen, Symbol und Text für ausstehend, laufend, erstellt, Aktualisierung, veraltet, nicht erreichbar oder pausiert. Diese Übersicht erscheint ausschliesslich im Einstellungsreiter.
+- Bestätigte Modellangabe „Codex · GPT-6.2 Sol · Mittel“ in Über PathWise Explorer, README und GitHub-Repository-Beschreibung übernehmen.
+- Nach Bestätigung, dass alle alten JSON-Datendateien entfernt sind, die einmalige Übernahme von JSON in SQLite aus dem Programm entfernen. Der vorhandene SQLite-Bestand ist Grundlage der neuen Version.
+
+## Freigabe 0.7.10
+
+- Beim Neustart den Verzeichnisabgleich an seinem letzten gespeicherten Stand fortsetzen. Bereits gespeicherte SQLite-Metadaten sofort weiterverwenden. Der Verzeichniszähler wird mit dem gespeicherten Stand wiederhergestellt.
+- Cache löschen und Neu aufbauen verwerfen den gespeicherten Scanstand absichtlich. Angebundene Quellen behalten ihre vereinbarte Priorität. Änderungen an der Quellenliste lassen den Fortschritt unveränderter Quellen bestehen.
+
+## Vorgemerkt nach 0.7.10: Indexwarteschlange und Quellenstatus
+
+- Doppelte Ordneraufträge in der Warteschlange vermeiden. Bereits besuchte Unterordner bei einem Nachabgleich nicht erneut als Erstaufträge einreihen.
+- Nachabgleiche während der Ersterfassung pro Ordner sammeln und erst nach dem ersten Durchlauf aller erreichbaren Quellen abarbeiten. Nicht erreichbare Quellen für spätere Versuche vormerken, ohne die übrigen Quellen zu blockieren.
+- Den Status pro Quelle stabil anzeigen. Zwischen zwei Ordnern derselben laufenden Quelle nicht kurz auf „Indexierung ausstehend“ wechseln. Die Übersicht bleibt im Einstellungsreiter Suchindex.
+- Vormerkung. Umsetzung erst nach ausdrücklicher Freigabe durch den Nutzer.
+
+## Freigabe 0.7.11
+
+- Der Nutzer hat die Optimierung der Indexwarteschlange und der Quellenanzeige freigegeben. Die Ersterfassung bearbeitet alle angebundenen Quellen einmal. Anschliessend folgen die währenddessen pfadweise gebündelten Nachabgleiche. Unerreichbare Quellen werden für spätere Versuche zurückgestellt.
+- Nur Test- und Entwicklungsbuilds schliessen den Projektordner work aus. Normale Release-Builds enthalten diesen gerätespezifischen Ausschluss nicht. Weitere pauschale Pfadausschlüsse sind keine Voraussetzung für die Optimierung.

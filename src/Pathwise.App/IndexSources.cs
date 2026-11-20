@@ -49,7 +49,21 @@ internal static class IndexSources
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+        SearchRoot ToRoot(string path)
+        {
+            var stage = Stage(path);
+            if (catalog.CloudFor(path) is { } cloud)
+            {
+                string label = Path.GetFileName(Path.TrimEndingDirectorySeparator(cloud.Path));
+                if (string.IsNullOrWhiteSpace(label)) label = cloud.Path;
+                if (cloud.Stage == StorageStage.SharePoint && !label.StartsWith("SharePoint", StringComparison.OrdinalIgnoreCase))
+                    label = "SharePoint · " + label;
+                return new(path, (int)stage, cloud.Path, label);
+            }
+            string root = Path.GetPathRoot(path) ?? path;
+            return new(path, (int)stage, root, root);
+        }
         return paths.Where(Path.IsPathFullyQualified).Where(path => !CoveredByMapping(path)).Distinct(StringComparer.OrdinalIgnoreCase)
-            .Select(path => new SearchRoot(path, (int)Stage(path))).ToArray();
+            .Select(ToRoot).ToArray();
     }
 }

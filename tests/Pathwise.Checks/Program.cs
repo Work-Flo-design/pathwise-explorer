@@ -206,7 +206,7 @@ try
     Check(new NameQuery("report*.doc?").Matches("Report annual.docx") && !new NameQuery("*.pdf").Matches("file.txt"),
         "Name search supports anchored star and question-mark patterns");
     Check(!new NameQuery("nested").Matches("annual report.PDF"), "Names are matched independently of the parent path");
-    using (var index = new SearchIndex(cache, 1024 * 1024))
+    using (var index = new SearchIndex(cache, 1024 * 1024, useSqlite: false))
     {
         SearchBatch? last = null;
         await index.SearchAsync(data, "report", false, false, b => last = b);
@@ -282,8 +282,7 @@ try
         var until = DateTime.UtcNow.AddSeconds(50);
         while (automatic.Statistics.Working && DateTime.UtcNow < until) await Task.Delay(50);
         automatic.Flush();
-        var stored = System.Text.Json.JsonSerializer.Deserialize<IndexRecord[]>(File.ReadAllText(Path.Combine(bulkCache, "manifest.json")))!;
-        Check(!automatic.Statistics.Working && stored.Any(r => InteractionRules.SamePath(r.Path, hotDirectory)),
+        Check(!automatic.Statistics.Working && automatic.CachedDirectory(hotDirectory) != null,
             "Automatic indexing preserves a searched hot directory while evicting never-searched data");
         Check(automatic.Statistics.Bytes <= automatic.Statistics.LimitBytes, "Automatic background indexing stays inside the disk cache budget");
         int cachedCount = automatic.Statistics.Directories;
@@ -315,7 +314,7 @@ try
             "Clearing a populated automatic index leaves every original test file intact");
     }
 
-    using (var reopened = new SearchIndex(cache, 1024 * 1024))
+    using (var reopened = new SearchIndex(cache, 1024 * 1024, useSqlite: false))
     {
         var batches = new List<SearchBatch>();
         await reopened.SearchAsync(data, "report", false, false, batches.Add);
@@ -362,6 +361,8 @@ Check(sortingCancelled, "Cancelled result ordering stops without producing a sta
 
 await NewFeatureChecks.Run(Check);
 await NewFeatureChecks.CheckInitialPriority(Check);
+await NewFeatureChecks.CheckScanResume(Check);
+await NewFeatureChecks.CheckInitialScheduling(Check);
 Console.WriteLine($"{checks} checks passed.");
 if (args.Length == 1)
 {

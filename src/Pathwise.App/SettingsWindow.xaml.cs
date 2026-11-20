@@ -136,12 +136,32 @@ public partial class SettingsWindow : Window
         Loaded += async (_, _) => { indexStatsTimer.Start(); await UpdateIndexStatsAsync(); };
         Closed += (_, _) => indexStatsTimer.Stop();
     }
+    private sealed record IndexSourceRow(string Name, string Path, string Symbol, string Status, bool Complete)
+    {
+        internal static IndexSourceRow From(IndexSourceStatus source)
+        {
+            var (symbol, status) = source.State switch
+            {
+                IndexSourceState.Indexing => ("⏳", "Indexierung läuft"),
+                IndexSourceState.Ready => ("✓", "Index erstellt"),
+                IndexSourceState.Updating => ("↻", "Wird aktualisiert"),
+                IndexSourceState.Stale => ("!", "Index veraltet"),
+                IndexSourceState.Unavailable => ("⊘", "Nicht erreichbar"),
+                IndexSourceState.Paused => ("Ⅱ", "Pausiert"),
+                _ => ("○", "Indexierung ausstehend")
+            };
+            return new(source.Name, source.Path, symbol, status, source.State == IndexSourceState.Ready);
+        }
+    }
+    private IndexSourceRow[] sourceRows = [];
     private async Task UpdateIndexStatsAsync()
     {
         if (indexStatistics == null) return;
         var value = await Task.Run(indexStatistics);
         if (!IsVisible) return;
-        IndexUsage.Text = $"Aktueller Cache: {value.Bytes / (1024d * 1024 * 1024):N3} GB · aktives Limit: {value.LimitBytes / (1024d * 1024 * 1024):N3} GB\nIm Index: {value.Directories:N0} Ordner · {value.Files:N0} Dateien"
+        var rows = (value.Sources ?? []).Select(IndexSourceRow.From).ToArray();
+        if (!sourceRows.SequenceEqual(rows)) IndexSourceList.ItemsSource = sourceRows = rows;
+        IndexUsage.Text = $"Aktueller Cache: {(value.DiskBytes ?? value.Bytes) / (1024d * 1024 * 1024):N3} GB · aktives Limit: {value.LimitBytes / (1024d * 1024 * 1024):N3} GB\nIm Index: {value.Directories:N0} Ordner · {value.Files:N0} Dateien"
             + (value.CountsPending ? " · Zählung läuft …" : "");
         IndexState.Text = (value.Paused ? "Pausiert" : !value.InitialComplete
             ? value.Working ? "Erster Durchlauf …" : "Bereit zur Erfassung"

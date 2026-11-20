@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.6
+# PathWise Explorer – Stand 0.7.11
+
+- Die Ersterfassung arbeitet ihre deduplizierte Warteschlange ab, bevor gebündelte Nachabgleiche folgen.
+
+- Unter Einstellungen → Suchindex steht der Status je Laufwerk, Netzwerkadresse und Cloudquelle. Der bestehende SQLite-Index wird weiterverwendet.
 
 - Die Oberfläche startet vor der Hintergrundinitialisierung. Der Schnellzugriff wird nachgeladen, ohne die übrige Navigation abzuwarten.
 - Beim Öffnen eines vorhandenen Index werden Cachedateien gemeinsam ermittelt. Die Suche verwendet vorab geprüfte Kindpfade und prüft Namen effizienter.
@@ -8,7 +12,7 @@
 
 Vor dem Versionswechsel PathWise über das Symbol neben der Uhr vollständig beenden. Bestehende Cachedateien werden weiterverwendet. Bei einem neuen Programmordner die gewünschte Autostarteinstellung erneut übernehmen.
 
-Erstellt mit OpenAI Codex (GPT-6.2).
+Erstellt mit OpenAI Codex · GPT-6.2 Sol · Mittel.
 
 ---
 

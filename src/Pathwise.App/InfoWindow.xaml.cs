@@ -22,7 +22,7 @@ public partial class InfoWindow : Window
             VersionText.Visibility = Links.Visibility = Visibility.Visible;
             ProjectLink.NavigateUri = new Uri(RepositoryUrl);
             DownloadsLink.NavigateUri = new Uri(ReleasesUrl);
-            Body.Text = "Kostenloser Datei-Explorer für Windows 11.\n\nErstellt mit OpenAI Codex (GPT-6).";
+            Body.Text = "Kostenloser Datei-Explorer für Windows 11.\n\nErstellt mit OpenAI Codex · GPT-6.2 Sol · Mittel.";
         }
         else
         {

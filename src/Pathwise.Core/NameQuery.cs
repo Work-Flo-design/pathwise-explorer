@@ -7,11 +7,14 @@ public sealed class NameQuery
     private readonly string[] terms;
     private readonly Regex?[] patterns;
     private readonly int[] requiredOffsets;
+    internal string? StorageLiteral { get; }
     public NameQuery(string text)
     {
         terms = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        foreach (var term in terms)
-            foreach (string literal in term.Split(['*', '?'], StringSplitOptions.RemoveEmptyEntries)) AddTrigrams(required, literal);
+        var literals = terms.SelectMany(term => term.Split(['*', '?'], StringSplitOptions.RemoveEmptyEntries))
+            .Where(literal => literal.All(c => c <= 127)).ToArray();
+        StorageLiteral = literals.OrderByDescending(literal => literal.Length).FirstOrDefault()?.ToUpperInvariant();
+        foreach (string literal in literals) AddTrigrams(required, literal);
         requiredOffsets = Enumerable.Range(0, required.Length).Where(i => required[i] != 0).ToArray();
         patterns = terms.Select(t => t.IndexOfAny(['*', '?']) < 0 ? null :
             new Regex("^" + Regex.Escape(t).Replace(@"\*", ".*").Replace(@"\?", ".") + "$",
