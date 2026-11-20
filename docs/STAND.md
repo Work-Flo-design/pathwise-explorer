@@ -994,3 +994,10 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Der Nutzer hat die Bereitstellung der fehlenden Versionen im privaten GitHub-Repository mit versionsbezogenen Beschreibungen freigegeben und wünscht GitHub-Test-Releases auch für künftige Programmupdates.
 - 0.7.7 bis 0.7.10 als historische Testpakete mit den Tags archive-v0.7.7 bis archive-v0.7.10 bereitgestellt. Die Git-Tags verwenden den nachweisbaren Stand 0.7.6 als Anker. Die automatisch erzeugten Quellcode-Archive gehören zu diesem Anker. Aus den historischen Upload-Kopien wurden lokale PDB-Pfade entfernt. Start und GitHub-Prüfsummen geprüft.
 - 0.7.11 aus Commit 24ad0ce als private Testversion mit Tag v0.7.11 bereitgestellt. Build ohne lokalen Entwicklungs-Testpfad. Start und GitHub-Prüfsumme geprüft. SHA-256 D3E6B481D91912B95F30A5D778F30FFD53E43D666D1F85B4E96BBC96F7658755.
+
+### Umsetzung 0.7.12 (20.11.2026)
+
+- SQLite-Suchdaten für den ausgewählten Ordner werden beim Wechsel links oder in der Mitte über eine separate Leseverbindung vorbereitet. Der alte Ladevorgang wird abgebrochen. Suchanfragen können die gewöhnliche SQLite-Suche jederzeit nutzen. Nach dem Vorladen dienen nur weiterhin gültige Verzeichnissätze als RAM-Quelle.
+- Ein konservativ berechnetes Prozessbudget von 500 MiB wird über alle Fenster und in Verwendung befindliche Vorladedaten geteilt. Grösse, Zeitstempel, Unicode-Namen, Sichtbarkeit, Programmwechsel des Suchbereichs, Änderung eines vorbereiteten Ordners und Budgetfreigabe geprüft.
+- 159 Kern- und 142 gezielte Fenstertests bestanden. Beim ersten Hintergrundfenstertest erreichte ein Testprozess das bekannte Zeitlimit beim Beenden. Die Wiederholung bestand. Entwicklungs-ZIP lokal erstellt und gestartet.
+- Private GitHub-Testversion v0.7.12 aus Commit b763fc0 bereitgestellt. Start und GitHub-Prüfsumme bestätigt. SHA-256 81AA0576D56E22C59E28DD6ECD06C657484691E08191461BF12994294605CE32.
