@@ -12,7 +12,7 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
         MaxHeight = Math.Max(300, SystemParameters.WorkArea.Height - 32);
-        DefaultView.ItemsSource = MainWindow.ViewLabels;
+        DefaultView.ItemsSource = ExplorerPane.ViewLabels;
         DefaultSort.ItemsSource = new[] { "Name", "Dateityp", "Grösse", "Erstellt", "Geändert" };
         DefaultTheme.ItemsSource = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" };
         DefaultView.SelectedIndex = (int)view;

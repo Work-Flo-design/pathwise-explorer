@@ -43,15 +43,15 @@ public partial class App
                     switch (command)
                     {
                         case "close": ProbeTrace($"close {explorers.Count}, busy={explorer?.HasRunningFileOperation}, background={BackgroundEnabled}"); explorer?.Close(); ProbeTrace($"close returned {explorers.Count}"); break;
-                        case "new-window": explorer?.OpenAnotherForProbe(); break;
+                        case "new-window": explorer?.Primary.OpenAnotherForProbe(); break;
                         case "pause": if (!IndexHost.Paused) TogglePause(); break;
                         case "resume": if (IndexHost.Paused) TogglePause(); break;
-                        case "search": if (explorer?.ProbeReady == true) probeSearchHits = await explorer.SearchForProbeAsync(); break;
+                        case "search": if (explorer?.Primary.ProbeReady == true) probeSearchHits = await explorer.Primary.SearchForProbeAsync(); break;
                         case "transfers":
                             try
                             {
                                 if (explorers.Count < 2) throw new InvalidOperationException("Two windows required.");
-                                await Pathwise.App.MainWindow.CheckWindowTransfersAsync(explorers[0], explorers[1]);
+                                await ExplorerPane.CheckWindowTransfersAsync(explorers[0].Primary, explorers[1].Primary);
                                 probeTransfers = "pass";
                             }
                             catch (Exception ex) { probeTransfers = ex.ToString(); }
@@ -67,7 +67,7 @@ public partial class App
                 var status = new
                 {
                     Process = Environment.ProcessId, Windows = explorers.Count, Transfers = probeTransfers, stats.Files, stats.Paused, stats.Working,
-                    BackgroundEnabled, SearchHits = probeSearchHits, WindowIndex = explorer?.ProbeIndexIdentity ?? 0, Ready = explorers.Count > 0 && explorers.All(w => w.ProbeReady), WindowIndices = explorers.Select(w => w.ProbeIndexIdentity).ToArray(), Index = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(IndexHost.GetIndex())
+                    BackgroundEnabled, SearchHits = probeSearchHits, WindowIndex = explorer?.Primary.ProbeIndexIdentity ?? 0, Ready = explorers.Count > 0 && explorers.All(w => w.Primary.ProbeReady), WindowIndices = explorers.Select(w => w.Primary.ProbeIndexIdentity).ToArray(), Index = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(IndexHost.GetIndex())
                 };
                 string report = Path.Combine(ProfilePath, "status.json");
                 File.WriteAllText(report + ".part", JsonSerializer.Serialize(status));

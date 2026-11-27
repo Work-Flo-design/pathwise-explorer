@@ -8,7 +8,7 @@ using System.Windows.Media;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private const string SourceFormat = "Pathwise.SourceOrder.v1";
     private readonly string sourceDragSession = Guid.NewGuid().ToString("N");

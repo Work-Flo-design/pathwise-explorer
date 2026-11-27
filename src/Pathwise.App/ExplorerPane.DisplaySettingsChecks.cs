@@ -9,7 +9,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunDisplaySettingsChecksAsync(string fixture, Action<bool, string> check)
     {
@@ -40,12 +40,12 @@ public partial class MainWindow
             ApplySavedSettings(new(Theme: "System übernehmen", TooltipOpacity: .75));
             ApplyTheme();
 #pragma warning disable WPF0001
-            check(ThemeMode == System.Windows.ThemeMode.System && Application.Current.ThemeMode == System.Windows.ThemeMode.System,
+            check(Host.ThemeMode == System.Windows.ThemeMode.System && Application.Current.ThemeMode == System.Windows.ThemeMode.System,
                 "System profile continues to delegate appearance to Windows");
 #pragma warning restore WPF0001
             check(((SolidColorBrush)Application.Current.Resources["InformationBackgroundBrush"]).Opacity == .75,
                 "System profile allows the independent tooltip opacity override");
-            var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false, tooltipOpacity) { Owner = this };
+            var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false, tooltipOpacity) { Owner = Host };
             try
             {
                 dialog.Show();

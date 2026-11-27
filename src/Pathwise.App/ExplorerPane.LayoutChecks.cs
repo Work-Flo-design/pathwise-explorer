@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private static IEnumerable<T> VisualChildren<T>(DependencyObject parent) where T : DependencyObject
     {

@@ -1,4 +1,7 @@
-# PathWise Explorer – Stand 0.7.13
+# PathWise Explorer – Stand 0.7.14
+
+- **Fenster teilen** öffnet drei weitere Bereiche unter der bisherigen Ansicht. Die Trennlinie ist verschiebbar. Navigation und Suche sind unabhängig, die gemeinsame Befehlsleiste folgt der markierten Hälfte.
+- Die untere Hälfte beginnt beim ersten Öffnen am oben angezeigten Ort und merkt sich ihren letzten Pfad. PathWise startet mit einer Hälfte.
 
 - Der Suchindex prüft geschützte und gesperrte Pfade mit wachsenden Abständen erneut. Vorübergehende Netzwerkfehler werden schneller geprüft. F5 erlaubt im angezeigten Bereich einen sofortigen neuen Versuch.
 

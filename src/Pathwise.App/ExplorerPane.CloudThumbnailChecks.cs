@@ -4,7 +4,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunCloudThumbnailCheckAsync(string fixture, Action<bool, string> check)
     {

@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunSearchChecksAsync(string fixture, Action<bool, string> check)
     {
@@ -78,7 +78,7 @@ public partial class MainWindow
             check(Contents.Items.Count == 0 && SearchStatus.Text.Contains("Suche abgeschlossen"),
                 "Superseded query callbacks cannot overwrite the current results");
             SearchInput.Clear();
-            var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+            var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = Host };
             try
             {
                 dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics with
@@ -168,7 +168,7 @@ public partial class MainWindow
         Contents.SelectAll();
         check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Single(i => Equals(i.Header, "Eigenschaften")).IsEnabled,
             "Properties are enabled for a normal multi-selection outside search");
-        var properties = new SelectionPropertiesWindow(Contents.SelectedItems.OfType<BrowserEntry>().ToArray(), EnsureSearchIndex) { Owner = this };
+        var properties = new SelectionPropertiesWindow(Contents.SelectedItems.OfType<BrowserEntry>().ToArray(), EnsureSearchIndex) { Owner = Host };
         try
         {
             properties.Show();
@@ -188,7 +188,7 @@ public partial class MainWindow
     private async Task RunSettingsButtonChecksAsync(Action<bool, string> check)
     {
         int saved = 500;
-        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = Host };
         dialog.ApplySettingsAsync = window => { saved = window.TooltipDelayChoice; return Task.CompletedTask; };
         try
         {
@@ -204,7 +204,7 @@ public partial class MainWindow
         finally { dialog.Close(); }
         check(saved == 700, "Closing settings discards only edits made since the last Apply");
 
-        var ok = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+        var ok = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = Host };
         ok.ApplySettingsAsync = window => { saved = window.TooltipDelayChoice; return Task.CompletedTask; };
         _ = Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
@@ -214,7 +214,7 @@ public partial class MainWindow
         bool? result = ok.ShowDialog();
         check(result == true && !ok.IsVisible && saved == 800, "Settings OK saves and closes its modal window");
 
-        var failed = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = this };
+        var failed = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, false, false) { Owner = Host };
         failed.ApplySettingsAsync = _ => Task.FromException(new IOException("Synthetic save error"));
         try
         {

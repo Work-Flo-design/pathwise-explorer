@@ -10,7 +10,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private static void WriteTestPicture(string path)
     {
@@ -43,7 +43,7 @@ public partial class MainWindow
             ApplySavedSettings(new());
             PaneGrid.UpdateLayout();
             check(Math.Abs(LeftWidth.ActualWidth - MiddleWidth.ActualWidth) < 2 && Math.Abs(RightWidth.ActualWidth - 2 * LeftWidth.ActualWidth) < 2, "First start uses the requested 25/25/50 pane distribution");
-            Width = 1500; Height = 900;
+            Host.Width = 1500; Host.Height = 900;
             LeftWidth.Width = new GridLength(3, GridUnitType.Star);
             MiddleWidth.Width = new GridLength(2, GridUnitType.Star);
             RightWidth.Width = new GridLength(5, GridUnitType.Star);
@@ -54,12 +54,12 @@ public partial class MainWindow
             var loaded = SettingsStore.Read(settings);
             ApplySavedSettings(loaded);
             PaneGrid.UpdateLayout();
-            check(Math.Abs(Width - 1500) < 1 && Math.Abs(Height - 900) < 1 && Math.Abs(LeftWidth.ActualWidth / RightWidth.ActualWidth - .6) < .02 && Math.Abs(MiddleWidth.ActualWidth / RightWidth.ActualWidth - .4) < .02, "Window size and all three pane weights survive a settings-file round trip");
-            WindowState = WindowState.Maximized;
+            check(Math.Abs(Host.Width - 1500) < 1 && Math.Abs(Host.Height - 900) < 1 && Math.Abs(LeftWidth.ActualWidth / RightWidth.ActualWidth - .6) < .02 && Math.Abs(MiddleWidth.ActualWidth / RightWidth.ActualWidth - .4) < .02, "Window size and all three pane weights survive a settings-file round trip");
+            Host.WindowState = WindowState.Maximized;
             UpdateLayout();
             var maximized = CaptureSettings();
             check(maximized.Maximized && Math.Abs(maximized.Width - 1500) < 2 && maximized.RightPane > 0, "Maximized windows store restore dimensions and actual three-pane proportions");
-            WindowState = WindowState.Normal;
+            Host.WindowState = WindowState.Normal;
             File.WriteAllText(settings, """{"Width":1360,"Height":840,"LeftPane":245,"MiddlePane":300,"Theme":"Dunkel","Maximized":false}""");
             check(Math.Abs(SettingsStore.Read(settings).RightPane - 763) < 1, "Legacy settings without a right-pane value are migrated");
             File.WriteAllText(settings, """{"Width":1500,"Height":900}""");
@@ -148,7 +148,7 @@ public partial class MainWindow
         finally
         {
             showHidden = showSystem = false;
-            WindowState = WindowState.Normal;
+            Host.WindowState = WindowState.Normal;
             ApplySavedSettings(original);
             ApplyFolderPreferences();
             await NavigateAsync(fixture);

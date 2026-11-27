@@ -1,4 +1,10 @@
-# Stand 0.7.13 – Wiederholungsfristen des Suchindex (20.11.2026)
+# Stand 0.7.14 – Fenster teilen (27.11.2026)
+
+Der gleiche Explorerbereich wird oben und unten verwendet. Jede Hälfte verarbeitet Navigation, Auswahl, Verlauf und Suche separat. Die aktive Hälfte liefert die gemeinsame Adress-, Befehls- und Statusleiste. Beide Hälften nutzen den vorhandenen gemeinsamen Index und die bisherigen Windows-Dateiaktionen. Dateiänderungen aktualisieren bei Bedarf auch die andere Hälfte.
+
+Der lokale Einstellungswert für den unteren Pfad wird beim Ausblenden oder Fensterschließen gespeichert. Splitmodus und Trennhöhe werden beim Programmstart nicht wiederhergestellt.
+
+## Stand 0.7.13 – Wiederholungsfristen des Suchindex (20.11.2026)
 
 Der Index speichert Wiederholungsfristen für Zugriffsverweigerungen, Sperrverletzungen und Netzwerkfehler pro Pfad im lokalen Suchindexordner. Der bestehende SQLite-Index wird übernommen. Fehler bei einzelnen Dateien stoppen den Ordnerabgleich nicht. F5 setzt die Frist für betroffene Pfade im angezeigten Bereich zurück. Zeiten und Bedienung stehen in [SUCHE.md](SUCHE.md).
 

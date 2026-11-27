@@ -5,7 +5,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     internal static readonly string[] ViewLabels = ["Extra große Symbole", "Große Symbole", "Mittelgroße Symbole", "Kleine Symbole", "Details"];
     private ContentView contentView = ContentView.Details;
@@ -28,17 +28,18 @@ public partial class MainWindow
     private void LoadSettings()
     {
         bool test = Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview");
-        var value = test ? new SavedSettings() : SettingsStore.Read(settingsPath);
+        var value = !isPrimary ? Host.Primary.CaptureSettings() : test ? new SavedSettings() : SettingsStore.Read(settingsPath);
+        if (isPrimary) Host.LastSplitPath = value.LastSplitPath;
         ApplySavedSettings(value);
         settingsBaseline = CaptureSettings();
     }
 
     private void ApplySavedSettings(SavedSettings value)
     {
-        if (double.IsFinite(value.Width) && double.IsFinite(value.Height))
+        if (isPrimary && double.IsFinite(value.Width) && double.IsFinite(value.Height))
         {
-            Width = Math.Clamp(value.Width, MinWidth, 4000);
-            Height = Math.Clamp(value.Height, MinHeight, 2400);
+            Host.Width = Math.Clamp(value.Width, Host.MinWidth, 4000);
+            Host.Height = Math.Clamp(value.Height, Host.MinHeight, 2400);
         }
         if (double.IsFinite(value.LeftPane) && double.IsFinite(value.MiddlePane) && double.IsFinite(value.RightPane) && value.LeftPane > 0 && value.MiddlePane > 0 && value.RightPane > 0)
         {
@@ -69,20 +70,21 @@ public partial class MainWindow
             if ((pair.Key == "@favorites" || Path.IsPathFullyQualified(pair.Key)) && pair.Value != null)
                 folderPreferences[pair.Key == "@favorites" ? pair.Key : Path.TrimEndingDirectorySeparator(Path.GetFullPath(pair.Key))] = pair.Value;
         showHidden = showSystem = false; // Never restore session visibility from disk.
-        if (value.Maximized) WindowState = WindowState.Maximized;
+        if (isPrimary && value.Maximized) Host.WindowState = WindowState.Maximized;
         if (ready) ApplyTheme();
     }
 
     private SavedSettings CaptureSettings()
     {
-        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, ActualWidth, ActualHeight) : RestoreBounds;
+        var bounds = Host.WindowState == WindowState.Normal ? new Rect(Host.Left, Host.Top, Host.ActualWidth, Host.ActualHeight) : Host.RestoreBounds;
+        var layout = isPrimary ? this : Host.Primary;
         return new(bounds.Width, bounds.Height,
-            LeftWidth.ActualWidth > 0 ? LeftWidth.ActualWidth : LeftWidth.Width.Value,
-            MiddleWidth.ActualWidth > 0 ? MiddleWidth.ActualWidth : MiddleWidth.Width.Value,
-            theme, WindowState == WindowState.Maximized || (WindowState == WindowState.Minimized && lastWindowState == WindowState.Maximized),
+            layout.LeftWidth.ActualWidth > 0 ? layout.LeftWidth.ActualWidth : layout.LeftWidth.Width.Value,
+            layout.MiddleWidth.ActualWidth > 0 ? layout.MiddleWidth.ActualWidth : layout.MiddleWidth.Width.Value,
+            theme, Host.WindowState == WindowState.Maximized || (Host.WindowState == WindowState.Minimized && layout.lastWindowState == WindowState.Maximized),
             defaultSort, defaultDescending, sourceOrder,
-            RightWidth.ActualWidth > 0 ? RightWidth.ActualWidth : RightWidth.Width.Value,
-            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused, BackgroundIndex: backgroundIndex, AutoStart: autoStart);
+            layout.RightWidth.ActualWidth > 0 ? layout.RightWidth.ActualWidth : layout.RightWidth.Width.Value,
+            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused, BackgroundIndex: backgroundIndex, AutoStart: autoStart, LastSplitPath: Host.LastSplitPath);
     }
 
     private void SetTooltipDelay(int milliseconds)
@@ -93,7 +95,7 @@ public partial class MainWindow
         Application.Current.Resources["TooltipDelayMilliseconds"] = milliseconds;
     }
 
-    private bool SaveSettings()
+    internal bool SaveSettings()
     {
         if (Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test" or "--preview")) return true;
         try
@@ -115,7 +117,10 @@ public partial class MainWindow
         theme = saved.Theme; tooltipOpacity = saved.TooltipOpacity; SetTooltipDelay(saved.TooltipDelayMilliseconds);
         indexLimitMb = saved.IndexLimitMb; indexPaused = saved.IndexPaused;
         backgroundIndex = saved.BackgroundIndex; autoStart = saved.AutoStart;
-        sourceOrder = saved.SourceOrder ?? [];
+        var nextSourceOrder = saved.SourceOrder ?? [];
+        bool orderChanged = !sourceOrder.SequenceEqual(nextSourceOrder, StringComparer.OrdinalIgnoreCase);
+        sourceOrder = nextSourceOrder;
+        if (orderChanged) ApplySourceOrder();
         folderPreferences.Clear();
         foreach (var pair in saved.Folders ?? []) folderPreferences[pair.Key] = pair.Value;
         if (activeSettings != null) activeSettings.IndexPause.IsChecked = indexPaused;
@@ -173,7 +178,7 @@ public partial class MainWindow
     {
         if (App.CurrentApp.SharedSettingsDialog is { } sharedDialog) { sharedDialog.Activate(); return; }
         if (activeSettings != null) { activeSettings.Activate(); return; }
-        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused, backgroundIndex, autoStart) { Owner = this };
+        var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused, backgroundIndex, autoStart) { Owner = Host };
         dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
         dialog.ApplySettingsAsync = ApplyDialogSettingsAsync;
         activeSettings = dialog;
@@ -228,8 +233,21 @@ public partial class MainWindow
             if (!IsSearchTest) App.CurrentApp.ApplyBackgroundPolicy(previousBackground, previousAutoStart);
             throw;
         }
-        if (visibilityChanged) await RefreshVisibilityAsync();
+        if (visibilityChanged) await Task.WhenAll(RefreshVisibilityAsync(), Host.ShareVisibilityAsync(this));
         else if (SearchActive) QueueRightSearch();
+    }
+
+    internal void CopySessionVisibility(ExplorerPane source)
+    {
+        showHidden = source.showHidden;
+        showSystem = source.showSystem;
+    }
+
+    internal Task CopySessionVisibilityAsync(ExplorerPane source)
+    {
+        if (showHidden == source.showHidden && showSystem == source.showSystem) return Task.CompletedTask;
+        CopySessionVisibility(source);
+        return RefreshVisibilityAsync();
     }
 
     private DirectorySnapshot ReadVisibleDirectory(string path, CancellationToken token) => DirectoryReader.Read(path, token, showHidden, showSystem);

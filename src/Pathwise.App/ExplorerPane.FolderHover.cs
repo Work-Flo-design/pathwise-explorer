@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private readonly SemaphoreSlim countSlots = new(2);
     private CancellationTokenSource? hoverCancellation;

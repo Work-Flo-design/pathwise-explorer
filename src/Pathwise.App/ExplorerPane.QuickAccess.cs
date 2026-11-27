@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private TreeViewItem? quickAccessRoot;
     private readonly DispatcherTimer quickAccessTimer = new() { Interval = TimeSpan.FromSeconds(5) };
@@ -22,7 +22,7 @@ public partial class MainWindow
     {
         if (Environment.GetCommandLineArgs().Any(a => a is "--self-test" or "--smoke-test")) return;
         quickAccessTimer.Tick += QuickAccess_Changed;
-        Activated += QuickAccess_Changed;
+        Host.Activated += QuickAccess_Changed;
         quickAccessTimer.Start();
     }
 
@@ -30,12 +30,12 @@ public partial class MainWindow
     {
         quickAccessTimer.Stop();
         quickAccessTimer.Tick -= QuickAccess_Changed;
-        Activated -= QuickAccess_Changed;
+        Host.Activated -= QuickAccess_Changed;
     }
 
     private async void QuickAccess_Changed(object? sender, EventArgs e)
     {
-        if (!ready || closing || !IsActive || quickAccessBusy || quickAccessRefreshTask is { IsCompleted: false }) return;
+        if (!ready || closing || !Host.IsActive || quickAccessBusy || quickAccessRefreshTask is { IsCompleted: false }) return;
         await RefreshQuickAccessAsync(true);
     }
 

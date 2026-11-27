@@ -14,7 +14,7 @@ internal static class IndexSources
         var external = drives.Where(pair => StorageSourceCatalog.IsExternal(pair.Key, pair.Value)).Select(pair => pair.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         paths.AddRange(drives.Keys);
         paths.Add(profile);
-        paths.AddRange(MainWindow.KnownStoragePaths());
+        paths.AddRange(ExplorerPane.KnownStoragePaths());
 
         bool CoveredByMapping(string path) => path.StartsWith(@"\\") && catalog.NetworkMappings.Values.Any(remote => InteractionRules.IsInsideOrSame(path, remote));
         StorageStage Stage(string path)

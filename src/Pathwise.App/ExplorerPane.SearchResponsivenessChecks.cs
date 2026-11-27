@@ -7,7 +7,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunSearchResponsivenessChecksAsync(string root, Action<bool, string> check)
     {

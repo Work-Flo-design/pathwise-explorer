@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private CancellationTokenSource? middleFilterCancellation, rightFilterCancellation;
     private readonly SemaphoreSlim folderFilterSlots = new(2);

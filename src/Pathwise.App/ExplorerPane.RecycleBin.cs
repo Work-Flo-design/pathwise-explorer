@@ -6,7 +6,7 @@ using System.Windows.Interop;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private const string RecycleBinTag = "@recyclebin";
     private const string RecycleBinNamespace = "::{645FF040-5081-101B-9F08-00AA002F954E}";
@@ -43,7 +43,7 @@ public partial class MainWindow
         recycleBinOpening = true;
         try
         {
-            await recycleBinOpener(new WindowInteropHelper(this).Handle);
+            await recycleBinOpener(new WindowInteropHelper(Host).Handle);
             if (!closing) Status.Text = "Windows-Papierkorb geöffnet.";
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or System.Runtime.InteropServices.ExternalException or IOException or UnauthorizedAccessException or System.Security.SecurityException)

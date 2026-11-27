@@ -8,7 +8,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private bool VisibleRowsAttached(VirtualizingIconPanel panel)
     {

@@ -11,7 +11,8 @@ internal sealed record SavedSettings(
     string Theme = "System übernehmen", bool Maximized = false,
     SortField Sort = SortField.Name, bool Descending = false, string[]? SourceOrder = null,
     double RightPane = 2, ContentView View = ContentView.Details,
-    Dictionary<string, FolderPreferences>? Folders = null, int Schema = 6, double TooltipOpacity = 0.75, int TooltipDelayMilliseconds = 500, int IndexLimitMb = 1024, bool IndexPaused = false, bool BackgroundIndex = true, bool AutoStart = false);
+    Dictionary<string, FolderPreferences>? Folders = null, int Schema = 6, double TooltipOpacity = 0.75, int TooltipDelayMilliseconds = 500, int IndexLimitMb = 1024, bool IndexPaused = false, bool BackgroundIndex = true, bool AutoStart = false,
+    string? LastSplitPath = null);
 
 internal static class SettingsStore
 {
@@ -52,6 +53,7 @@ internal static class SettingsStore
             IndexPaused = current.IndexPaused == baseline.IndexPaused ? latest.IndexPaused : current.IndexPaused,
             BackgroundIndex = current.BackgroundIndex == baseline.BackgroundIndex ? latest.BackgroundIndex : current.BackgroundIndex,
             AutoStart = current.AutoStart == baseline.AutoStart ? latest.AutoStart : current.AutoStart,
+            LastSplitPath = current.LastSplitPath == baseline.LastSplitPath ? latest.LastSplitPath : current.LastSplitPath,
             SourceOrder = (current.SourceOrder ?? []).SequenceEqual(baseline.SourceOrder ?? [], StringComparer.OrdinalIgnoreCase) ? latest.SourceOrder : current.SourceOrder,
             Folders = folders
         };

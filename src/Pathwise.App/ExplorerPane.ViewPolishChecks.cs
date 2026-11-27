@@ -8,7 +8,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunViewPolishChecksAsync(string fixture, Action<bool, string> check)
     {
@@ -21,7 +21,7 @@ public partial class MainWindow
         File.WriteAllText(Path.Combine(folder, "info.log"), "own test metadata");
         try
         {
-            check(FindName("ThemePicker") == null, "Window header has no duplicate theme selector");
+            check(Host.FindName("ThemePicker") == null, "Window header has no duplicate theme selector");
             var settingsDialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, "Dunkel", false, false);
             check(settingsDialog.ThemeChoice == "Dunkel" && settingsDialog.DefaultTheme.Items.Count == 4,
                 "Settings retain System, Light, Dark and High Contrast theme choices");
@@ -94,7 +94,7 @@ public partial class MainWindow
             }
 
             // Fit all columns from the outset, without requiring a user resize.
-            Width = 1800; Height = 900;
+            Host.Width = 1800; Host.Height = 900;
             LeftWidth.Width = new GridLength(1, GridUnitType.Star);
             MiddleWidth.Width = new GridLength(1, GridUnitType.Star);
             RightWidth.Width = new GridLength(6, GridUnitType.Star);
@@ -155,7 +155,7 @@ public partial class MainWindow
         finally
         {
             for (int i = 0; i < widths.Length; i++) detailsView.Columns[i].Width = widths[i];
-            WindowState = WindowState.Normal;
+            Host.WindowState = WindowState.Normal;
             ApplySavedSettings(saved);
             await NavigateAsync(fixture);
         }

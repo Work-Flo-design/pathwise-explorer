@@ -555,3 +555,9 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - Bei Auswahl eines Ordners links oder in der Mitte dessen SQLite-Suchdaten im Hintergrund kompakt vorladen. Der rechts gezeigte Ordner bestimmt den Suchbereich. Bis zur Bereitstellung die bestehende SQLite-Suche verwenden.
 - Bei einem Ordnerwechsel laufendes Vorladen abbrechen und den bisherigen Geltungsbereich freigeben. Das zusammengefasste Budget für vorgeladene Daten beträgt pro PathWise-Prozess höchstens 500 MiB.
+
+## Freigabe 0.7.14
+
+- Ein umschaltbarer horizontaler Splitmodus zeigt oben und unten jeweils Baum, Ordnerliste und Inhalt. Die Trennlinie ist verschiebbar. Pfad, Verlauf und Suche bleiben pro Hälfte unabhängig.
+- Die untere Hälfte zeigt beim ersten Öffnen den oben sichtbaren Ordner. Danach wird ihr letzter Pfad wieder geöffnet. Das Programm startet mit einer Hälfte.
+- Adressfeld, Befehlsleiste und Tastenkürzel folgen der markierten aktiven Hälfte. Kopieren, Ausschneiden und Einfügen funktionieren zwischen beiden Hälften. Beim Ziehen gelten die Quellenregeln und Zusatztasten der normalen Ansicht.

@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private ContentView? appliedView;
     private GridView detailsView = null!;

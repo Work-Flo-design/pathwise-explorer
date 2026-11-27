@@ -5,7 +5,7 @@ using System.Windows.Input;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunRecycleBinChecksAsync(string fixture, Action<bool, string> check)
     {
@@ -67,7 +67,7 @@ public partial class MainWindow
         }
         if (Environment.GetCommandLineArgs().Contains("--test-recycle-bin-open"))
         {
-            await ShellActions.OpenRecycleBinAsync(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            await ShellActions.OpenRecycleBinAsync(new System.Windows.Interop.WindowInteropHelper(Host).Handle);
             check(true, "Windows accepts the real native Recycle Bin open request");
         }
     }

@@ -9,18 +9,22 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private static DataObject FileDragData(IEnumerable<BrowserEntry> entries) =>
         new(DataFormats.FileDrop, entries.Select(e => e.FullPath).ToArray());
 
-    internal static async Task CheckWindowTransfersAsync(MainWindow source, MainWindow target)
+    internal static Task CheckWindowTransfersAsync(ExplorerPane source, ExplorerPane target)
     {
         if (!App.IsSessionProbe) throw new InvalidOperationException();
-        string root = Path.Combine(App.ProbeData, "window-transfer-fixture");
+        return CheckTransfersAsync(source, target, Path.Combine(App.ProbeData, "window-transfer-fixture"));
+    }
+
+    private static async Task CheckTransfersAsync(ExplorerPane source, ExplorerPane target, string root)
+    {
         string from = Path.Combine(root, "from"), to = Path.Combine(root, "to");
         Directory.CreateDirectory(from); Directory.CreateDirectory(to);
-        foreach (string name in new[] { "copy.txt", "move.txt", "link.txt" }) File.WriteAllText(Path.Combine(from, name), name);
+        foreach (string name in new[] { "copy.txt", "move.txt", "move-default.txt", "link.txt" }) File.WriteAllText(Path.Combine(from, name), name);
         source.SearchInput.Clear(); target.SearchInput.Clear();
         await source.NavigateAsync(from);
         await target.NavigateAsync(to);
@@ -29,6 +33,7 @@ public partial class MainWindow
         {
             ("copy.txt", DragDropKeyStates.ControlKey, DragDropEffects.Copy),
             ("move.txt", DragDropKeyStates.ShiftKey, DragDropEffects.Move),
+            ("move-default.txt", (DragDropKeyStates)0, DragDropEffects.Move),
             ("link.txt", DragDropKeyStates.AltKey, DragDropEffects.Link)
         })
         {
@@ -58,6 +63,8 @@ public partial class MainWindow
             if (effect == DragDropEffects.Move)
             {
                 if (File.Exists(selected.FullPath)) throw new InvalidOperationException("Move retained the source.");
+                if (source.Host == target.Host && source.Contents.Items.OfType<BrowserEntry>().Any(e => e.Name == name))
+                    throw new InvalidOperationException("The source half still shows the moved file.");
                 var logical = data.GetData("Logical Performed DropEffect") as MemoryStream;
                 var performed = data.GetData("Performed DropEffect") as MemoryStream;
                 if (logical == null || performed == null || BitConverter.ToInt32(logical.ToArray()) != 2 || BitConverter.ToInt32(performed.ToArray()) != 0)

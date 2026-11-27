@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunReleaseChecksAsync(string fixture, Action<bool, string> check)
     {
@@ -16,14 +16,14 @@ public partial class MainWindow
         var dark = ((SolidColorBrush)Application.Current.Resources["CanvasBrush"]).Color;
         check(dark.R + dark.G + dark.B < light.R + light.G + light.B, "Windows Fluent resources switch to genuinely dark surfaces");
 #pragma warning disable WPF0001
-        check(ThemeMode == System.Windows.ThemeMode.Dark, "Window frame uses the explicit Windows dark theme");
+        check(Host.ThemeMode == System.Windows.ThemeMode.Dark, "Window frame uses the explicit Windows dark theme");
 #pragma warning restore WPF0001
         SystemMetrics_Changed(null, new System.ComponentModel.PropertyChangedEventArgs("HighContrast"));
         await Dispatcher.InvokeAsync(() => { });
         check(theme == "Dunkel", "System notifications preserve an explicit theme override");
         theme = "System übernehmen"; ApplyTheme();
 #pragma warning disable WPF0001
-        check(ThemeMode == System.Windows.ThemeMode.System, "System mode delegates light/dark changes to Windows");
+        check(Host.ThemeMode == System.Windows.ThemeMode.System, "System mode delegates light/dark changes to Windows");
 #pragma warning restore WPF0001
         check(FontFamily.Source == SystemFonts.MessageFontFamily.Source && Math.Abs(FontSize - SystemFonts.MessageFontSize) < 0.01, "Window uses system font family and size");
 
@@ -79,7 +79,7 @@ public partial class MainWindow
         var label = sample.Template.FindName("SourceLabel", sample) as TextBlock;
         check(label != null && label.TextTrimming == TextTrimming.CharacterEllipsis && label.ActualWidth > 0 && label.ActualWidth <= Locations.ActualWidth - 43 && new FormattedText((string)sample.Header, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch), label.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(label).PixelsPerDip).Width > label.ActualWidth, $"Long source names use constrained ellipsis labels (label={label != null}, trimming={label?.TextTrimming}, actual={label?.ActualWidth}, desired={label?.DesiredSize.Width}, tree={Locations.ActualWidth})");
         Locations.Items.Remove(sample);
-        check(Icon != null, "Approved logo is embedded as the window icon");
+        check(Host.Icon != null, "Approved logo is embedded as the window icon");
         using var logo = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/PathWise-Explorer-256.png"))?.Stream;
         check(logo != null && logo.Length > 0, "Approved unlettered logo is embedded as a UI resource");
     }

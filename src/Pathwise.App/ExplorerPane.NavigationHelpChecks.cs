@@ -9,7 +9,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunNavigationHelpChecksAsync(string fixture, Action<bool, string> check)
     {
@@ -114,23 +114,23 @@ public partial class MainWindow
             finally { Locations.Items.Remove(treeRoot); }
             for (int i = 0; i < 100 && IsLoadingView; i++) await Task.Delay(20);
 
-            var top = HelpMenu.Items.OfType<MenuItem>().Single();
+            var top = Host.HelpMenu.Items.OfType<MenuItem>().Single();
             check((string)top.Header == "Hilfe" && top.Items.OfType<MenuItem>().Select(x => (string)x.Header)
                 .SequenceEqual(new[] { "Hilfe", "Über PathWise Explorer" }), "Help menu exposes Help and About");
-            var about = new InfoWindow(true) { Owner = this };
+            var about = new InfoWindow(true) { Owner = Host };
             try
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.7.13")
-                    && InfoWindow.ProgramVersion == "0.7.13", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.7.14")
+                    && InfoWindow.ProgramVersion == "0.7.14", "About displays the actual assembly version");
                 check(about.Body.Text.Contains("GPT-6.2 Sol · Mittel"), "About shows the configured Codex model and reasoning level");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl
                     && about.Links.Visibility == Visibility.Visible, "About links to the project and available GitHub downloads");
             }
             finally { about.Close(); }
-            var help = new InfoWindow(false) { Owner = this };
+            var help = new InfoWindow(false) { Owner = Host };
             try
             {
                 help.Show();

@@ -9,7 +9,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task CheckGuideWindowAsync(InfoWindow help, Action<bool, string> check)
     {

@@ -6,7 +6,7 @@ using System.Windows.Threading;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private async Task RunFilterTipChecksAsync(string fixture, Action<bool, string> check)
     {

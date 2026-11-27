@@ -1,9 +1,10 @@
-<Window x:Class="Pathwise.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Pathwise.App" Style="{StaticResource {x:Type Window}}" Title="PathWise Explorer" Icon="Assets/PathWise-Explorer-256.png" Width="1360" Height="840" MinWidth="980" MinHeight="600" Loaded="Window_Loaded" Closing="Window_Closing">
+<Window x:Class="Pathwise.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Pathwise.App" Style="{StaticResource {x:Type Window}}" Title="PathWise Explorer" Icon="Assets/PathWise-Explorer-256.png" Width="1360" Height="840" MinWidth="980" MinHeight="600">
   <Grid Margin="20,16,20,12">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <DockPanel Margin="0,0,0,18">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"><Border Background="Transparent" CornerRadius="8" Padding="0" Margin="0,0,12,0"><Image Source="Assets/PathWise-Explorer-256.png" Width="38" Height="38"/></Border><StackPanel><TextBlock Text="PathWise Explorer" FontSize="23" FontWeight="SemiBold"/><TextBlock Text="Drei Bereiche. Ein klarer Weg." Foreground="{DynamicResource MutedBrush}" FontSize="12"/></StackPanel></StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <Button x:Name="SplitButton" Content="Fenster teilen" Click="Split_Click" ToolTip="Eine zweite Hälfte mit drei Bereichen öffnen"/>
         <Button x:Name="NewWindowButton" Content="Neues Fenster" Click="NewWindow_Click" ToolTip="Neues Fenster (Strg+N)"/>
         <Button x:Name="SettingsButton" Content="Einstellungen" Click="Settings_Click"/>
         <Menu x:Name="HelpMenu" Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Height="{Binding ActualHeight,ElementName=SettingsButton}" Padding="0" Margin="0" BorderThickness="0">
@@ -14,60 +15,13 @@
         </Menu>
       </StackPanel>
     </DockPanel>
-    <Grid Grid.Row="1" Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal"><Button x:Name="BackButton" Content="←" ToolTip="Zurück (Alt+Links)" Click="Back_Click" AutomationProperties.Name="Zurück"/><Button x:Name="ForwardButton" Content="→" ToolTip="Vorwärts (Alt+Rechts)" Click="Forward_Click" AutomationProperties.Name="Vorwärts"/><Button x:Name="UpButton" Content="↑" ToolTip="Eine Ebene höher (Alt+Oben)" Click="Up_Click" AutomationProperties.Name="Eine Ebene höher"/><Button Content="Schnellzugriff" Click="Favorites_Click"/></StackPanel>
-      <TextBox Grid.Column="1" x:Name="Address" MinWidth="200" VerticalContentAlignment="Center" KeyDown="Address_KeyDown" AutomationProperties.Name="Aktueller Ordnerpfad" ToolTip="Pfad eingeben und Enter drücken (Strg+L)"/>
-      <Button Grid.Column="2" Content="Aktualisieren" Margin="8,0,0,0" Click="Refresh_Click" ToolTip="Aktualisieren (F5)"/>
+    <ContentControl Grid.Row="1" x:Name="CommandHost" HorizontalContentAlignment="Stretch" IsTabStop="False"/>
+    <Grid Grid.Row="2">
+      <Grid.RowDefinitions><RowDefinition x:Name="UpperRow" Height="*"/><RowDefinition x:Name="DividerRow" Height="0"/><RowDefinition x:Name="LowerRow" Height="0"/></Grid.RowDefinitions>
+      <Border x:Name="UpperFrame" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6" ClipToBounds="True"/>
+      <GridSplitter x:Name="SplitDivider" Grid.Row="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{DynamicResource LineBrush}" ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" DragIncrement="1" Visibility="Collapsed" AutomationProperties.Name="Höhe der beiden Hälften"/>
+      <Border Grid.Row="2" x:Name="LowerFrame" BorderThickness="1" BorderBrush="Transparent" CornerRadius="6" ClipToBounds="True"/>
     </Grid>
-    <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,12"><StackPanel>
-      <WrapPanel Margin="0,0,0,8"><Button Content="Kopieren" Tag="copy" Click="Toolbar_Action"/><Button Content="Ausschneiden" Tag="cut" Click="Toolbar_Action"/><Button Content="Einfügen" Tag="paste" Click="Toolbar_Action"/><Button Content="Neuer Ordner" Tag="new" Click="Toolbar_Action"/><Button Content="Umbenennen" Tag="rename" Click="Toolbar_Action"/><Button Content="Löschen" Tag="delete" Click="Toolbar_Action"/>
-        <TextBlock Text="Sortieren nach" VerticalAlignment="Center" Margin="12,0,8,0"/>
-        <ComboBox x:Name="SortPicker" Width="145" MinHeight="32" SelectionChanged="Sort_Changed" AutomationProperties.Name="Sortieren nach"><ComboBoxItem Content="Name"/><ComboBoxItem Content="Dateityp"/><ComboBoxItem Content="Grösse"/><ComboBoxItem Content="Erstellt"/><ComboBoxItem Content="Geändert"/></ComboBox>
-        <Button x:Name="SortDirection" Content="↑ Aufsteigend" Margin="6,0,0,0" Click="SortDirection_Click"/>
-        <TextBlock Text="Ansicht" VerticalAlignment="Center" Margin="14,0,8,0"/>
-        <ComboBox x:Name="ViewPicker" Width="185" MinHeight="32" SelectionChanged="View_Changed" AutomationProperties.Name="Ansicht rechts"/>
-        <Button Content="Ordner zurücksetzen" Margin="8,0,0,0" Click="ResetFolder_Click" ToolTip="Standardwerte wiederherstellen"/>
-      </WrapPanel>
-    </StackPanel></Border>
-    <Grid Grid.Row="3" x:Name="PaneGrid" ClipToBounds="True">
-      <Grid.ColumnDefinitions><ColumnDefinition x:Name="LeftWidth" Width="1*" MinWidth="180"/><ColumnDefinition Width="6"/><ColumnDefinition x:Name="MiddleWidth" Width="1*" MinWidth="200"/><ColumnDefinition Width="6"/><ColumnDefinition x:Name="RightWidth" Width="2*" MinWidth="320"/></Grid.ColumnDefinitions>
-      <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6"><DockPanel Margin="8"><StackPanel DockPanel.Dock="Top" Margin="8,6,8,12"><TextBlock Text="SPEICHERORTE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/></StackPanel><TreeView Style="{StaticResource {x:Type TreeView}}" ItemContainerStyle="{StaticResource {x:Type TreeViewItem}}" x:Name="Locations" SelectedItemChanged="Location_Selected" AutomationProperties.Name="Speicherorte"/></DockPanel></Border>
-      <GridSplitter x:Name="LeftSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"/>
-      <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6"><Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel x:Name="MiddleHeading" Margin="16,14,16,10">
-          <TextBlock Text="ORDNER" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
-          <local:PaneHeaderPanel x:Name="MiddleHeaderRow" Margin="0,5,0,0" MinHeight="{Binding ActualHeight,ElementName=Address}">
-            <TextBlock x:Name="MiddleTitle" Text="Schnellzugriff" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-            <CheckBox x:Name="MiddleFileFilter" Content="Nur Ordner mit Dateien" Foreground="{DynamicResource TextBrush}" MinHeight="0" Padding="4,0,0,0" FontSize="12" VerticalContentAlignment="Center" Checked="FolderFilter_Changed" Unchecked="FolderFilter_Changed"/>
-          </local:PaneHeaderPanel>
-        </StackPanel>
-        <ListView Style="{StaticResource {x:Type ListView}}" ItemContainerStyle="{StaticResource {x:Type ListViewItem}}" Grid.Row="1" x:Name="Folders" SelectionMode="Single" SelectionChanged="Folder_Selected" MouseDoubleClick="Folder_DoubleClick" KeyDown="Folders_KeyDown" AutomationProperties.Name="Ordner im aktuellen Ort" ItemTemplate="{StaticResource EntryName}"/>
-        <TextBlock Grid.Row="1" x:Name="MiddleEmpty" Text="Keine Unterordner" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
-      </Grid></Border>
-      <GridSplitter x:Name="RightSplitter" Grid.Column="3" Width="6" HorizontalAlignment="Stretch" Background="Transparent" ResizeDirection="Columns" ResizeBehavior="PreviousAndNext"/>
-      <Border Grid.Column="4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6"><Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel x:Name="RightHeading" Margin="16,14,16,10">
-          <TextBlock Text="INHALT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
-          <local:PaneHeaderPanel x:Name="RightHeaderRow" Margin="0,5,0,0" MinHeight="{Binding ActualHeight,ElementName=Address}">
-            <TextBlock x:Name="RightTitle" Text="Schnellzugriff" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-            <Border x:Name="SearchBoxBorder" Height="{Binding ActualHeight,ElementName=Address}" BorderBrush="{DynamicResource LineBrush}" Background="{DynamicResource SurfaceBrush}" BorderThickness="1" CornerRadius="3">
-              <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="28"/><ColumnDefinition Width="28"/></Grid.ColumnDefinitions>
-                <TextBox x:Name="SearchInput" MinWidth="0" MinHeight="0" Padding="4,0" BorderThickness="0" VerticalContentAlignment="Center" FontSize="{DynamicResource {x:Static SystemFonts.MessageFontSizeKey}}" MaxLength="256" TextChanged="Search_TextChanged" KeyDown="Search_KeyDown" AutomationProperties.Name="Namen in diesem Ordner und Unterordnern suchen" ToolTip="Datei- und Ordnernamen suchen (Strg+F). Mehrere Wörter und Platzhalter wie *.pdf möglich."/>
-                <Button Grid.Column="1" Content="×" FontSize="16" MinHeight="0" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" Click="ClearSearch_Click" ToolTip="Suche abbrechen und leeren (Escape)" AutomationProperties.Name="Suche abbrechen und leeren"/>
-                <Button x:Name="SearchMagnifier" Grid.Column="2" MinHeight="0" Padding="0" Margin="0" BorderThickness="0" Background="Transparent" Click="SearchNow_Click" ToolTip="Suche starten (Enter)" AutomationProperties.Name="Suche starten"><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="14" VerticalAlignment="Center"/></Button>
-              </Grid>
-            </Border>
-            <CheckBox x:Name="RightFileFilter" Content="Nur Ordner mit Dateien" Foreground="{DynamicResource TextBrush}" MinHeight="0" Padding="4,0,0,0" FontSize="12" VerticalContentAlignment="Center" Checked="FolderFilter_Changed" Unchecked="FolderFilter_Changed"/>
-          </local:PaneHeaderPanel>
-        </StackPanel>
-        <local:ResultListView Style="{StaticResource {x:Type ListView}}" Grid.Row="1" x:Name="Contents" SelectionMode="Extended" MouseDoubleClick="Content_DoubleClick" KeyDown="Contents_KeyDown" GridViewColumnHeader.Click="Column_Click" AutomationProperties.Name="Ordner und Dateien"><ListView.ItemContainerStyle><Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}"><Setter Property="Padding" Value="0,3"/><Setter Property="HorizontalAlignment" Value="Left"/><Setter Property="Width" Value="{Binding Path=(local:ListMetrics.ColumnsWidth),RelativeSource={RelativeSource AncestorType=ListView}}"/></Style></ListView.ItemContainerStyle><ListView.View><GridView>
-          <GridViewColumn Header="Name" Width="255" CellTemplate="{StaticResource EntryName}"/><GridViewColumn Header="Typ" Width="110" DisplayMemberBinding="{Binding Kind}"/><GridViewColumn Header="Grösse" Width="90" DisplayMemberBinding="{Binding Size}"/><GridViewColumn Header="Erstellt" Width="145" DisplayMemberBinding="{Binding CreatedText}"/><GridViewColumn Header="Geändert" Width="145" DisplayMemberBinding="{Binding Changed}"/>
-        </GridView></ListView.View></local:ResultListView>
-        <TextBlock Grid.Row="1" x:Name="RightEmpty" Text="Dieser Ordner ist leer" Foreground="{DynamicResource MutedBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed"/>
-      </Grid></Border>
-    </Grid>
-    <StackPanel Grid.Row="4" Margin="2,12,2,0"><DockPanel><TextBlock DockPanel.Dock="Right" Text="0.7.13 · Testversion" Foreground="{DynamicResource MutedBrush}" FontSize="12"/><TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt" FontSize="12" TextTrimming="CharacterEllipsis"/></DockPanel><Grid Margin="0,3,0,0"><TextBlock x:Name="Status" Text="Bereit" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis"/><TextBlock x:Name="SearchStatus" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource MutedBrush}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text,RelativeSource={RelativeSource Self}}"/></Grid><StackPanel Visibility="Collapsed"><TextBlock x:Name="MiddleFilterStatus"/><TextBlock x:Name="RightFilterStatus"/></StackPanel></StackPanel>
+    <ContentControl Grid.Row="3" x:Name="StatusHost" HorizontalContentAlignment="Stretch" IsTabStop="False"/>
   </Grid>
 </Window>

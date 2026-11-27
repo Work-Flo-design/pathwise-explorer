@@ -13,7 +13,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private IReadOnlyList<BrowserEntry> rightEntries = Array.Empty<BrowserEntry>();
     private SortField sortField;
@@ -210,9 +210,17 @@ public partial class MainWindow
     private async void Toolbar_Action(object sender, RoutedEventArgs e)
     {
         var pane = activePane ?? Contents;
-        await ExecuteCommandAsync((string)((Button)sender).Tag, SelectedEntries(pane), ContainerPath(pane));
+        string command = (string)((Button)sender).Tag;
+        await ExecuteCommandAsync(command, SelectedEntries(pane), CommandDestination(pane, command));
     }
-    private async void Pane_ActionKey(object sender, KeyEventArgs e)
+
+    private string? CommandDestination(FrameworkElement pane, string command) =>
+        Host.IsSplit && command == "paste" && pane == Folders && Folders.SelectedItem is BrowserEntry { IsParent: false } folder
+            ? folder.FullPath : ContainerPath(pane);
+
+    private async void Pane_ActionKey(object sender, KeyEventArgs e) => await HandleFileKeyAsync((FrameworkElement)sender, e);
+
+    private async Task HandleFileKeyAsync(FrameworkElement pane, KeyEventArgs e)
     {
         string? command = null;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
@@ -223,17 +231,16 @@ public partial class MainWindow
         else if (key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Alt) command = "properties";
         if (command == null) return;
         e.Handled = true;
-        var pane = (FrameworkElement)sender;
-        await ExecuteCommandAsync(command, SelectedEntries(pane), ContainerPath(pane));
+        await ExecuteCommandAsync(command, SelectedEntries(pane), CommandDestination(pane, command));
     }
 
     private async Task ExecuteCommandAsync(string command, BrowserEntry[] selected, string? destination)
     {
         if (IsLoadingView) { Status.Text = "Bitte warten, der Ordnerinhalt wird geladen."; return; }
-        if (fileOperationBusy) { Status.Text = "Eine Dateiaktion läuft bereits."; return; }
+        if (Host.HasRunningFileOperation) { Status.Text = "Eine Dateiaktion läuft bereits."; return; }
         try
         {
-            var owner = new WindowInteropHelper(this).Handle;
+            var owner = new WindowInteropHelper(Host).Handle;
             switch (command)
             {
                 case "search-parent": if (selected is [var result]) await OpenSearchParentAsync(result); break;
@@ -244,7 +251,7 @@ public partial class MainWindow
                 case "openwith": if (selected.Length == 1) ShellActions.OpenWith(selected[0].FullPath, owner); break;
                 case "properties":
                     if (selected.Length == 1) ShellActions.Properties(selected[0].FullPath, owner);
-                    else if (selected.Length > 1) new SelectionPropertiesWindow(selected, EnsureSearchIndex) { Owner = this }.Show();
+                    else if (selected.Length > 1) new SelectionPropertiesWindow(selected, EnsureSearchIndex) { Owner = Host }.Show();
                     break;
                 case "admin": if (selected.Length == 1) Process.Start(new ProcessStartInfo(selected[0].FullPath) { UseShellExecute = true, Verb = "runas" }); break;
                 case "path": if (selected.Length > 0) Clipboard.SetText(string.Join(Environment.NewLine, selected.Select(x => x.FullPath))); break;
@@ -286,7 +293,7 @@ public partial class MainWindow
                     if (selected.Length == 0) break;
                     bool permanent = command == "delete-permanent";
                     var prompt = permanent ? "Die Auswahl endgültig löschen? Dies kann nicht über den Papierkorb rückgängig gemacht werden." : "Die Auswahl in den Papierkorb verschieben? Falls das am Speicherort nicht möglich ist, fragt Windows vor endgültigem Löschen nach.";
-                    if (MessageBox.Show(this, $"{selected.Length} Element(e)\n\n{prompt}", "Löschen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) break;
+                    if (MessageBox.Show(Host, $"{selected.Length} Element(e)\n\n{prompt}", "Löschen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes) break;
                     string? fallback = selected.Any(x => x.FullPath.Equals(history.Current, StringComparison.OrdinalIgnoreCase)) ? Path.GetDirectoryName(history.Current!) : null;
                     await RunFileOperation(() => ShellActions.DeleteAsync(selected.Select(x => x.FullPath).ToArray(), permanent, owner), selected.Select(x => Path.GetDirectoryName(x.FullPath)!), fallback);
                     break;
@@ -304,13 +311,13 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.ExternalException or NotSupportedException or System.Security.SecurityException)
         {
             Status.Text = "Aktion nicht abgeschlossen: " + ex.Message;
-            MessageBox.Show(this, ex.Message, "Dateiaktion nicht abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Host, ex.Message, "Dateiaktion nicht abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
     private string? AskName(string title, string caption, string initial)
     {
-        var dialog = new Window { Title = title, Owner = this, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        var dialog = new Window { Title = title, Owner = Host, Width = 460, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new StackPanel { Margin = new Thickness(20) };
         var input = new TextBox { Text = initial, Margin = new Thickness(0, 8, 0, 16) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
@@ -330,19 +337,29 @@ public partial class MainWindow
 
     private async Task<bool> RunFileOperation(Func<Task<bool>> action, IEnumerable<string> changedParents, string? navigateAfter = null)
     {
-        if (fileOperationBusy) return false;
+        if (Host.HasRunningFileOperation) return false;
         fileOperationBusy = true;
         Status.Text = "Dateiaktion wird ausgeführt …";
+        var parents = changedParents.ToHashSet(StringComparer.OrdinalIgnoreCase);
         try
         {
             bool complete = await action();
-            await RefreshTreeParentsAsync(changedParents.ToHashSet(StringComparer.OrdinalIgnoreCase));
+            await RefreshTreeParentsAsync(parents);
             if (navigateAfter != null && complete) await NavigateAsync(navigateAfter); else await RefreshAsync();
+            await Host.RefreshSiblingAsync(this, parents);
             Status.Text = complete ? "Dateiaktion abgeschlossen." : "Dateiaktion abgebrochen oder nur teilweise ausgeführt. Ansicht aktualisiert.";
             return complete;
         }
-        catch { await RefreshAsync(); throw; }
+        catch { await RefreshAsync(); await Host.RefreshSiblingAsync(this, parents); throw; }
         finally { fileOperationBusy = false; }
+    }
+    internal async Task RefreshAffectedLocationsAsync(HashSet<string> parents)
+    {
+        if (closing) return;
+        await RefreshTreeParentsAsync(parents);
+        if (!closing && !IsLoadingView && parents.Any(path =>
+                InteractionRules.SamePath(path, history.Current) || InteractionRules.SamePath(path, rightPath)))
+            await RefreshAsync(false);
     }
     private async Task RefreshTreeParentsAsync(HashSet<string> paths)
     {
@@ -392,7 +409,7 @@ public partial class MainWindow
         if (IsLoadingView || action == TransferAction.None || sources.Length == 0) return false;
         if (!Path.IsPathFullyQualified(destination) || sources.Any(p => !Path.IsPathFullyQualified(p))) throw new IOException("Für Dateiaktionen sind vollständige Dateipfade erforderlich.");
         if (action == TransferAction.Move && sources.All(p => InteractionRules.SamePath(Path.GetDirectoryName(p), destination))) { Status.Text = "Die Auswahl befindet sich bereits in diesem Ordner."; return true; }
-        nint owner = new WindowInteropHelper(this).Handle;
+        nint owner = new WindowInteropHelper(Host).Handle;
         return await RunFileOperation(() => ShellActions.TransferAsync(sources, destination, action, owner), sources.Select(p => Path.GetDirectoryName(p)!).Append(destination));
     }
 
@@ -591,7 +608,7 @@ public partial class MainWindow
         {
             e.Effects = DragDropEffects.None;
             Status.Text = "Drag-and-drop nicht abgeschlossen: " + ex.Message;
-            MessageBox.Show(this, ex.Message, "Dateiaktion nicht abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Host, ex.Message, "Dateiaktion nicht abgeschlossen", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 }

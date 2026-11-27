@@ -8,9 +8,9 @@ using Microsoft.Win32;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
-    internal void OpenAnotherForProbe() => NewWindowButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    internal void OpenAnotherForProbe() => Host.NewWindowButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
     internal bool ProbeReady => ready && !IsLoadingView && rightPath != null;
     internal int ProbeIndexIdentity => searchIndex == null ? 0 : System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(searchIndex);
     internal async Task<int> SearchForProbeAsync()

@@ -7,7 +7,7 @@ using System.Windows.Threading;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private int viewWheelDelta;
     private ScrollViewer? detailsScroll;

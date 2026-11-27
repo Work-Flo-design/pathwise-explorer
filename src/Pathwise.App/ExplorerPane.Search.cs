@@ -7,7 +7,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-public partial class MainWindow
+public partial class ExplorerPane
 {
     private SearchIndex? searchIndex;
     private Action<string>? indexChangedHandler;
