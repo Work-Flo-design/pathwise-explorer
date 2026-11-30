@@ -36,17 +36,18 @@ internal sealed class BackgroundIndexHost : IDisposable
             return index;
         }
     }
-    internal async Task DiscoverAsync()
+    internal Task DiscoverAsync(Func<Task<IEnumerable<SearchRoot>>>? discover = null) => Task.Run(async () =>
     {
         try
         {
-            var discovered = await Task.Run(IndexSources.DiscoverAsync);
+            // Registering sources can open SQLite and read a saved scan checkpoint.
+            var discovered = await (discover ?? IndexSources.DiscoverAsync)();
             AddSources(discovered);
             DiscoveryError = null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         { DiscoveryError = "Einige Speicherorte konnten noch nicht ermittelt werden; erneuter Versuch folgt."; }
-    }
+    });
     internal void AddSources(IEnumerable<SearchRoot> additions)
     {
         lock (gate)

@@ -1,4 +1,10 @@
-# Stand 0.7.14 – Fenster teilen (27.11.2026)
+# Stand 0.7.15 – Fusszeile und Fensterstart (30.11.2026)
+
+Die Fusszeile belegt im Normalbetrieb, beim Vorbereiten der Suche und nach dem Suchabschluss dieselbe Zeile. Bei aktiver Suche ersetzt der Suchstatus die Bestands- und Auswahlzahlen. Gezielte Rückmeldungen zu Dateiaktionen und Fehlern bleiben in dieser Zeile sichtbar. Die Leerlaufmeldung entfällt.
+
+Die automatische Speicherorterkennung registriert ihre Quellen auf dem Hintergrundthread. Dort werden auch SQLite geöffnet und der gespeicherte Indexfortschritt geladen. Vorher lief dieser Teil nach der asynchronen Ermittlung erneut auf dem UI-Thread.
+
+## Stand 0.7.14 – Fenster teilen (27.11.2026)
 
 Der gleiche Explorerbereich wird oben und unten verwendet. Jede Hälfte verarbeitet Navigation, Auswahl, Verlauf und Suche separat. Die aktive Hälfte liefert die gemeinsame Adress-, Befehls- und Statusleiste. Beide Hälften nutzen den vorhandenen gemeinsamen Index und die bisherigen Windows-Dateiaktionen. Dateiänderungen aktualisieren bei Bedarf auch die andere Hälfte.
 

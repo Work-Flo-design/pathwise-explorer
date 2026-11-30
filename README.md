@@ -1,4 +1,7 @@
-# PathWise Explorer – Stand 0.7.14
+# PathWise Explorer – Stand 0.7.15
+
+- Die Fusszeile zeigt die Ordner- und Dateizahlen oder den Suchstatus in derselben Zeile.
+- Die Initialisierung des Suchindex läuft im Hintergrund, damit sie den Fensterstart nicht blockiert.
 
 - **Fenster teilen** öffnet drei weitere Bereiche unter der bisherigen Ansicht. Die Trennlinie ist verschiebbar. Navigation und Suche sind unabhängig, die gemeinsame Befehlsleiste folgt der markierten Hälfte.
 - Die untere Hälfte beginnt beim ersten Öffnen am oben angezeigten Ort und merkt sich ihren letzten Pfad. PathWise startet mit einer Hälfte.

@@ -78,6 +78,18 @@ public partial class ExplorerPane
         void Command(string text) => File.WriteAllText(Path.Combine(profile, "command.txt"), text);
         try
         {
+            using (var isolatedHost = new BackgroundIndexHost(Path.Combine(profile, "isolated"), new SavedSettings(IndexPaused: true)))
+            {
+                bool registeredOffDispatcher = false;
+                IEnumerable<Pathwise.Core.SearchRoot> DiscoverFixture()
+                {
+                    registeredOffDispatcher = !Dispatcher.CheckAccess();
+                    yield return new(data);
+                }
+                await isolatedHost.DiscoverAsync(() => Task.FromResult(DiscoverFixture()));
+                check(registeredOffDispatcher && isolatedHost.GetIndex().Statistics.Sources?.Count == 1,
+                    "Startup source registration and index initialization run off the window dispatcher");
+            }
             AutoStartRegistration.Set(true, Environment.ProcessPath, testKey);
             using (var key = Registry.CurrentUser.OpenSubKey(testKey))
                 check((string?)key?.GetValue(AutoStartRegistration.ValueName) == "\"" + Environment.ProcessPath + "\" --background",

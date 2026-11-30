@@ -81,7 +81,6 @@ public partial class ExplorerPane : UserControl
         if (App.IsSessionProbe) { await NavigateAsync(App.ProbeData); return; }
         await NavigateAsync(null);
         if (closing) return;
-        Status.Text = "Speicherorte werden im Hintergrund geladen …";
         await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ContextIdle);
         if (closing) return;
         bool selfTest = Environment.GetCommandLineArgs().Contains("--self-test");
@@ -380,7 +379,7 @@ public partial class ExplorerPane : UserControl
         RightEmpty.Text = path == null ? "Noch keine Ordner im Schnellzugriff angeheftet." : "Dieser Ordner ist leer";
         RightEmpty.Visibility = snapshot.Entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateSummary();
-        Status.Text = path == null && quickAccessError != null ? quickAccessError : "Bereit";
+        Status.Text = path == null ? quickAccessError ?? "" : "";
         UpdateSearchColumn();
         if (SearchActive) QueueRightSearch();
         else SearchStatus.Visibility = Visibility.Collapsed;

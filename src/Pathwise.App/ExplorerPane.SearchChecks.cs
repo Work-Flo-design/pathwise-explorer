@@ -17,8 +17,15 @@ public partial class ExplorerPane
         try
         {
             await NavigateAsync(root);
+            Host.UpdateLayout();
+            double footerHeight = Footer.ActualHeight;
+            check(Status.Text.Length == 0 && Summary.IsVisible && Math.Abs(footerHeight - Summary.ActualHeight) < 1,
+                "The idle footer has one line and no redundant ready message");
             var middle = Folders.ItemsSource;
             SearchInput.Text = "annual report";
+            Host.UpdateLayout();
+            check(SearchStatus.IsVisible && !Summary.IsVisible && Math.Abs(Footer.ActualHeight - footerHeight) < 1,
+                "The preparing search replaces the counts in the same line");
             await RunRightSearchAsync(0);
             await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
             check(Contents.Items.Count == 2 && ReferenceEquals(Folders.ItemsSource, middle),
@@ -27,6 +34,8 @@ public partial class ExplorerPane
                 "Search exposes locations and a truthful completion status");
             check(Summary.Visibility == Visibility.Collapsed && !SearchStatus.Text.Contains("gesamt") && !SearchStatus.Text.Contains("Treffer"),
                 "Search footer contains only found folder/file counts and completion state");
+            check(Math.Abs(Footer.ActualHeight - footerHeight) < 1,
+                "The completed search does not change the footer height");
             var menu = BuildContextMenu(Contents);
             Contents.SelectedItem = Contents.Items[0];
             menu = BuildContextMenu(Contents);

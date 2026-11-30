@@ -5,7 +5,7 @@ namespace Pathwise.App;
 
 internal static class IndexSources
 {
-    internal static async Task<SearchRoot[]> DiscoverAsync()
+    internal static async Task<IEnumerable<SearchRoot>> DiscoverAsync()
     {
         var catalog = StorageSourceCatalog.Discover();
         var paths = new List<string>(catalog.Cloud.Select(source => source.Path));

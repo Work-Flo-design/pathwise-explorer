@@ -70,7 +70,6 @@ public partial class ExplorerPane
         suppressFolderSelection = true;
         try { view.Filter = enabled ? item => item is not BrowserEntry entry || entry.IsParent || !middleEmptyPaths.Contains(entry.FullPath) : null; }
         finally { suppressFolderSelection = false; }
-        MiddleFilterStatus.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
         if (!enabled) { MiddleFilterTask = Task.CompletedTask; return; }
         MiddleFilterStatus.Text = "Ordner werden geprüft …";
         var cancellation = new CancellationTokenSource();
@@ -111,7 +110,6 @@ public partial class ExplorerPane
         rightFilterEnabled = enabled;
         SetFilterCaption(RightFileFilter, 0, enabled);
         RightEmpty.Text = enabled ? "Keine Einträge für diesen Filter" : rightPath == null ? "Noch keine Ordner im Schnellzugriff angeheftet." : "Dieser Ordner ist leer";
-        RightFilterStatus.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
         if (!enabled) { RightFilterTask = Task.CompletedTask; return; }
         RightFilterStatus.Text = "Ordner werden geprüft …";
         var cancellation = new CancellationTokenSource();
