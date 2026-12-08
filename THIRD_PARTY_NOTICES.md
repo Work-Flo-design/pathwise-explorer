@@ -14,11 +14,11 @@ Ab Version 0.2.0 werden die dokumentierten Windows-Shell-Schnittstellen IFileOpe
 - https://learn.microsoft.com/en-us/windows/win32/shell/datascenarios
 - https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shgetfileinfow
 
-Für spätere zusätzliche Komponenten müssen vor Übernahme konkrete Version, Herkunft, Lizenz, Abhängigkeiten und notwendige Lizenzhinweise dokumentiert werden. Die Lizenz des eigenen Projekts ist vor Veröffentlichung noch festzulegen.
+Für spätere zusätzliche Komponenten müssen vor Übernahme konkrete Version, Herkunft, Lizenz, Abhängigkeiten und notwendige Lizenzhinweise dokumentiert werden. Für den Projektcode gilt die [Pathwise Explorer Source License](LICENSE).
 Ab Version 0.2.4 werden Navigationsicons zusätzlich über SHParseDisplayName und SHGetFileInfo mit PIDL bzw. registriertem Ordnerpfad bezogen. Es werden weiterhin keine kopierten Icondateien oder zusätzlichen Bibliotheken mitgeliefert.
 
 
-Ab 0.3.0 wird das vom Nutzer freigegebene, mit Bildgenerierung erstellte Logo ohne Schrift als PNG/ICO mitgeliefert. Es wurden dafür keine Windows-, Office- oder Fremdprogramm-Icons kopiert. Die konkrete Lizenzierung des Gesamtprojekts einschließlich dieses Assets ist weiterhin vor öffentlicher Veröffentlichung festzulegen.
+Ab 0.3.0 wird das vom Nutzer freigegebene, mit Bildgenerierung erstellte Logo ohne Schrift als PNG/ICO mitgeliefert. Es wurden dafür keine Windows-, Office- oder Fremdprogramm-Icons kopiert. Die Regeln für Namen und Logo stehen in der [Pathwise Explorer Source License](LICENSE).
 
 WPF-Fluent ist Teil der installierten .NET-10-WPF-Plattform; keine zusätzlichen Pakete. Cloudprovider-Icons werden ausschließlich aus den auf dem Zielrechner registrierten Ressourcen zur Laufzeit abgefragt und nicht im Archiv verteilt. Ergänzende Windows-Schnittstelle: SHDefExtractIcon.
 

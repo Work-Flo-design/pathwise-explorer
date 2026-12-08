@@ -385,7 +385,7 @@ Weitere Details: docs/ANFORDERUNGEN.md und docs/STAND.md.
 
 ## Lizenz und Komponenten
 
-Die konkrete Projektlizenz ist noch offen. Vor öffentlicher Veröffentlichung muss eine passende Open-Source-Lizenz ergänzt werden. Keine zusätzlichen Bibliotheken sind eingebunden; Plattformkomponenten werden über das installierte .NET/WPF genutzt. Siehe THIRD_PARTY_NOTICES.md.
+Der Quellcode steht unter der [Pathwise Explorer Source License](LICENSE). Private und geschäftliche Nutzung sind kostenlos erlaubt. Das Programm, Teile des Codes und abgeleitete Fassungen dürfen kostenlos weitergegeben werden. Ihr Verkauf und ihre Aufnahme in kostenpflichtige Pakete sind untersagt. Abgeleitete Fassungen verwenden einen eigenen Produktnamen und ein eigenes Logo. Die Namen der ursprünglichen Mitwirkenden dürfen nicht als Hersteller- oder Empfehlungsangabe verwendet werden. Die [Komponentenhinweise](THIRD_PARTY_NOTICES.md) beschreiben die verwendeten Plattformkomponenten.
 
 Repository: https://github.com/Work-Flo-design/pathwise-explorer
 
