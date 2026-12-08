@@ -1,4 +1,8 @@
-# Stand 0.7.16 – Schneller sichtbare Suchtreffer und Updates (08.12.2026)
+# Stand 0.7.17 – Neustart nach einem Update
+
+Nach einem Update beim Schliessen des letzten Fensters startet die neue Version ohne Fenster, wenn der Hintergrundindex aktiviert ist. Bei ausgeschaltetem Hintergrundbetrieb bleibt PathWise beendet. Sofortige Updates öffnen danach ein Explorer-Fenster.
+
+## Stand 0.7.16 – Schneller sichtbare Suchtreffer und Updates (08.12.2026)
 
 - Namenssuche rechts startet nach 100 ms Eingabepause. Enter und Lupe starten sofort. Die erste nichtleere Treffergruppe wird sofort übergeben, weitere Zwischenstände bleiben gebündelt. Beim ursprünglichen WPF-Vergleich sank die Zeit bis zur ersten sichtbaren Zeile während der Ersterfassung von 897–921 ms auf 321–327 ms.
 - Einstellungen → Update. Die manuelle Schaltfläche wechselt zwischen «Jetzt suchen», «Jetzt herunterladen» und «Jetzt aktualisieren». Die automatische Auswahl hat drei Positionen: «Keine automatischen Updates» (Standard), Installation beim Schliessen des letzten Explorer-Fensters und Meldung bei verfügbarer Version. Im Popup lädt «Ja» das Paket, installiert und startet neu. «Später» lädt das Paket und installiert beim Schliessen. «Nein» speichert die übersprungene Version für künftige automatische Prüfungen. Eine manuelle Suche bleibt möglich. Die automatischen Modi prüfen beim Start und alle sechs Stunden. Laufende Dateiaktionen dürfen vor dem Schliessen fertig werden.

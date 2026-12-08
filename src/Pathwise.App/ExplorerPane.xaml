@@ -57,7 +57,7 @@
       </Grid></Border>
     </Grid>
     <DockPanel x:Name="Footer" Margin="2,12,2,0" TextElement.FontSize="12">
-      <TextBlock DockPanel.Dock="Right" Text="0.7.16 · Testversion" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0"/>
+      <TextBlock DockPanel.Dock="Right" Text="0.7.17 · Testversion" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0"/>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt"/>

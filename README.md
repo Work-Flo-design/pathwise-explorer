@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.16
+# PathWise Explorer – Stand 0.7.17
+
+Beim Update nach dem Schliessen des letzten Fensters startet PathWise wieder ohne Fenster, sofern der Hintergrundindex aktiviert ist.
+
+## Stand 0.7.16
 
 - Die Suche rechts startet nach 100 ms Eingabepause und zeigt den ersten Trefferstapel sofort an. Der bestehende Suchindex wird weiterverwendet.
 - Unter **Einstellungen → Update** lässt sich manuell suchen, herunterladen und aktualisieren. Automatische Updates lassen sich ausschalten, beim Schliessen installieren oder per Popup anbieten. «Nein» überspringt die angebotene Version. «Später» bereitet das Update für das Schliessen des letzten Fensters vor.

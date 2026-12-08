@@ -16,6 +16,9 @@ internal static class PortableUpdate
         Path.Combine(ExecutableDirectory, ProgramUpdates.Executable), StringComparison.OrdinalIgnoreCase)
         && ProgramUpdates.ProgramFiles.All(file => File.Exists(Path.Combine(ExecutableDirectory, file)));
 
+    internal static string RestartArgument(bool reopenWindow, bool continueInBackground) =>
+        reopenWindow ? "window" : continueInBackground ? "background" : "stop";
+
     internal static void Start(string job, bool restart, bool background)
     {
         if (!IsSupported) throw new IOException("Automatische Installation wird für das portable Programmpaket unterstützt.");
@@ -32,7 +35,7 @@ internal static class PortableUpdate
         {
             Argument, ExecutableDirectory, parent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
             parent.StartTime.ToUniversalTime().Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            restart ? background ? "background" : "window" : "stop"
+            RestartArgument(restart, background)
         })
             start.ArgumentList.Add(item);
         using var process = Process.Start(start) ?? throw new IOException("Das Update konnte nicht gestartet werden.");
