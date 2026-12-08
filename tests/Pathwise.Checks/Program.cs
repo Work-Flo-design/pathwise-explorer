@@ -232,9 +232,14 @@ try
     File.Delete(Path.Combine(data, "visible report.txt"));
     using (var index = new SearchIndex(cache, 1024 * 1024, useSqlite: false))
     {
+        var batches = new List<SearchBatch>();
+        await index.SearchIndexedAsync(data, "report", false, false, batches.Add);
+        Check(batches.FirstOrDefault(batch => batch.Entries.Length > 0) is { Finished: false, Directories: 1 } first &&
+            first.Entries.Single().Name == "annual report.PDF",
+            "The first name-search hit is delivered before scanning descendants");
+        Check(batches.LastOrDefault() is { Finished: true, Unavailable: 0, Entries.Length: 2 },
+            "Recursive name search finds files on different levels and respects hidden visibility");
         SearchBatch? last = null;
-        await index.SearchAsync(data, "report", false, false, b => last = b);
-        Check(last is { Finished: true, Unavailable: 0 } && last.Entries.Length == 2, "Recursive name search finds files on different levels and respects hidden visibility");
         await index.SearchAsync(data, "*.pdf", true, false, b => last = b);
         Check(last!.Entries.Length == 2, "Search combines wildcard names with session visibility");
         index.Flush();

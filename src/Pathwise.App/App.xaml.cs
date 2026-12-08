@@ -12,6 +12,7 @@ public partial class App : Application
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PathwiseExplorer");
     internal bool BackgroundEnabled { get; private set; } = true;
     private SessionInstance? instance;
+    internal UpdateCoordinator? Updates { get; private set; }
     private TrayIcon? tray;
     private readonly List<MainWindow> explorers = [];
     private MainWindow? explorer => explorers.LastOrDefault(w => w.IsActive) ?? explorers.LastOrDefault();
@@ -34,6 +35,11 @@ public partial class App : Application
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("de-DE");
         PointerToolTips.Register();
         base.OnStartup(e);
+        if (await PortableUpdate.RunAsync(e.Args) is { } updateResult)
+        {
+            Shutdown(updateResult);
+            return;
+        }
         if (e.Args.Any(a => a is "--self-test" or "--smoke-test" or "--preview"))
         {
             MainWindow = new MainWindow(); MainWindow.Show(); return;
@@ -58,7 +64,13 @@ public partial class App : Application
             refresh.Tick += async (_, _) => await RefreshBackgroundAsync();
             refresh.Start();
             if (IsSessionProbe) StartSessionProbe();
-            else if (!e.Args.Contains("--background")) OpenExplorer();
+            else
+            {
+                Updates = new(saved, RequestUpdateInstall, ShowUpdatePrompt, SaveSkippedUpdateVersion);
+                Updates.Changed += ShutdownWithoutBackground;
+                if (!e.Args.Contains("--background")) OpenExplorer();
+                Updates.Configure(saved.EffectiveUpdateMode);
+            }
             _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
             {
                 if (exiting) return;
@@ -86,7 +98,9 @@ public partial class App : Application
             explorers.Remove(window);
             ProbeTrace($"closed, remaining={explorers.Count}, background={BackgroundEnabled}, exiting={exiting}");
             MainWindow = explorer!;
-            if (explorers.Count == 0 && !BackgroundEnabled && !exiting) { exiting = true; Shutdown(); }
+            if (explorers.Count != 0 || exiting) return;
+            if (Updates is { Pending: true } update) RequestUpdateInstall(update.Restart);
+            ShutdownWithoutBackground();
         };
         window.Show();
         window.Activate();
@@ -116,6 +130,11 @@ public partial class App : Application
     private async Task RefreshBackgroundAsync()
     {
         if (checking || IndexHost == null || exiting) return;
+        if (Updates is { Pending: true, Restart: true } && !explorers.Any(w => w.HasRunningFileOperation))
+        {
+            RequestUpdateInstall(true);
+            if (exiting) return;
+        }
         checking = true;
         try
         {
@@ -152,10 +171,46 @@ public partial class App : Application
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         { MessageBox.Show("Der Indexstatus konnte nicht gespeichert werden: " + ex.Message, "PathWise Explorer"); }
     }
+    private void ShutdownWithoutBackground()
+    {
+        if (explorers.Count != 0 || BackgroundEnabled || exiting || Updates?.PreparingInstall == true) return;
+        exiting = true;
+        Shutdown();
+    }
+
+    private UpdateChoice ShowUpdatePrompt(Version version)
+    {
+        if (exiting) return UpdateChoice.Dismissed;
+        var owner = SharedSettingsDialog is { IsVisible: true } settings ? (Window)settings : explorer;
+        var prompt = new UpdatePrompt(version, owner);
+        prompt.ShowDialog();
+        return prompt.Choice;
+    }
+
+    private void SaveSkippedUpdateVersion(Version version)
+    {
+        string settingsPath = Path.Combine(ProfilePath, "settings.json");
+        var current = SettingsStore.Read(settingsPath);
+        SettingsStore.Write(settingsPath, current with { SkippedUpdateVersion = version.ToString(3) });
+    }
+
+    private void RequestUpdateInstall(bool restart)
+    {
+        if (exiting || Updates == null || (!restart && explorers.Count > 0)) return;
+        if (explorers.Any(w => w.HasRunningFileOperation))
+        {
+            Updates.WaitForFileOperation();
+            return;
+        }
+        if (Updates.StartInstall(restart, explorers.Count == 0 && BackgroundEnabled)) ExitCompletely();
+    }
+
     private void ExitCompletely()
     {
         var busy = explorers.FirstOrDefault(w => w.HasRunningFileOperation);
         if (busy != null) { busy.Activate(); return; }
+        if (Updates is { Pending: true, InstallStarted: false } update)
+            update.StartInstall(false, background: false);
         exiting = true;
         foreach (var window in explorers.ToArray()) window.Close();
         if (explorers.Count != 0) { exiting = false; return; }
@@ -165,6 +220,7 @@ public partial class App : Application
     {
         exiting = true; refresh.Stop(); probeTimer.Stop();
         ProbeTrace("exit start");
+        Updates?.Dispose();
         tray?.Dispose(); ProbeTrace("tray disposed");
         IndexHost?.Dispose(); ProbeTrace("index disposed");
         instance?.Dispose(); ProbeTrace("instance disposed");

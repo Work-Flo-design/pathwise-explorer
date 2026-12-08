@@ -20,6 +20,7 @@ public partial class ExplorerPane
     private bool showHidden;
     private bool showSystem;
     private bool backgroundIndex = true, autoStart;
+    private UpdateMode updateMode;
     private SettingsWindow? activeSettings;
     private SavedSettings settingsBaseline = new();
     private WindowState lastWindowState = WindowState.Normal;
@@ -59,6 +60,7 @@ public partial class ExplorerPane
         indexPaused = value.IndexPaused;
         backgroundIndex = value.BackgroundIndex;
         autoStart = value.AutoStart && backgroundIndex;
+        updateMode = value.EffectiveUpdateMode;
         sourceOrder = value.SourceOrder ?? [];
         theme = new[] { "System übernehmen", "Hell", "Dunkel", "Kontrastreich" }.Contains(value.Theme) ? value.Theme : "System übernehmen";
         defaultSort = Enum.IsDefined(value.Sort) ? value.Sort : SortField.Name;
@@ -84,7 +86,8 @@ public partial class ExplorerPane
             theme, Host.WindowState == WindowState.Maximized || (Host.WindowState == WindowState.Minimized && layout.lastWindowState == WindowState.Maximized),
             defaultSort, defaultDescending, sourceOrder,
             layout.RightWidth.ActualWidth > 0 ? layout.RightWidth.ActualWidth : layout.RightWidth.Width.Value,
-            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused, BackgroundIndex: backgroundIndex, AutoStart: autoStart, LastSplitPath: Host.LastSplitPath);
+            defaultView, new(folderPreferences, StringComparer.OrdinalIgnoreCase), TooltipOpacity: tooltipOpacity, TooltipDelayMilliseconds: tooltipDelayMilliseconds, IndexLimitMb: indexLimitMb, IndexPaused: indexPaused, BackgroundIndex: backgroundIndex, AutoStart: autoStart, LastSplitPath: Host.LastSplitPath,
+            AutomaticUpdateMode: updateMode);
     }
 
     private void SetTooltipDelay(int milliseconds)
@@ -117,6 +120,7 @@ public partial class ExplorerPane
         theme = saved.Theme; tooltipOpacity = saved.TooltipOpacity; SetTooltipDelay(saved.TooltipDelayMilliseconds);
         indexLimitMb = saved.IndexLimitMb; indexPaused = saved.IndexPaused;
         backgroundIndex = saved.BackgroundIndex; autoStart = saved.AutoStart;
+        updateMode = saved.EffectiveUpdateMode;
         var nextSourceOrder = saved.SourceOrder ?? [];
         bool orderChanged = !sourceOrder.SequenceEqual(nextSourceOrder, StringComparer.OrdinalIgnoreCase);
         sourceOrder = nextSourceOrder;
@@ -180,6 +184,7 @@ public partial class ExplorerPane
         if (activeSettings != null) { activeSettings.Activate(); return; }
         var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused, backgroundIndex, autoStart) { Owner = Host };
         dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
+        dialog.ConfigureUpdateUi(App.CurrentApp.Updates, updateMode);
         dialog.ApplySettingsAsync = ApplyDialogSettingsAsync;
         activeSettings = dialog;
         App.CurrentApp.SharedSettingsDialog = dialog;
@@ -220,6 +225,8 @@ public partial class ExplorerPane
         ApplyFolderPreferences();
         ApplySort();
         bool previousBackground = backgroundIndex, previousAutoStart = autoStart;
+        UpdateMode previousUpdateMode = updateMode;
+        updateMode = dialog.UpdateModeChoice;
         backgroundIndex = dialog.BackgroundChoice;
         autoStart = dialog.AutoStartChoice;
         try
@@ -230,9 +237,11 @@ public partial class ExplorerPane
         catch
         {
             backgroundIndex = previousBackground; autoStart = previousAutoStart;
+            updateMode = previousUpdateMode;
             if (!IsSearchTest) App.CurrentApp.ApplyBackgroundPolicy(previousBackground, previousAutoStart);
             throw;
         }
+        if (!IsSearchTest) App.CurrentApp.Updates?.Configure(updateMode);
         if (visibilityChanged) await Task.WhenAll(RefreshVisibilityAsync(), Host.ShareVisibilityAsync(this));
         else if (SearchActive) QueueRightSearch();
     }

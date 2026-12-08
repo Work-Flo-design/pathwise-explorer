@@ -156,7 +156,7 @@ public partial class ExplorerPane
     }
     private void QueueRightSearch()
     {
-        if (SearchActive) _ = RunRightSearchAsync(250);
+        if (SearchActive) _ = RunRightSearchAsync(100);
     }
     private async Task RunRightSearchAsync(int delay)
     {

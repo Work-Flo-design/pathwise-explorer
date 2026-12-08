@@ -1,4 +1,11 @@
-# Stand 0.7.15 – Fusszeile und Fensterstart (30.11.2026)
+# Stand 0.7.16 – Schneller sichtbare Suchtreffer und Updates (08.12.2026)
+
+- Namenssuche rechts startet nach 100 ms Eingabepause. Enter und Lupe starten sofort. Die erste nichtleere Treffergruppe wird sofort übergeben, weitere Zwischenstände bleiben gebündelt. Beim ursprünglichen WPF-Vergleich sank die Zeit bis zur ersten sichtbaren Zeile während der Ersterfassung von 897–921 ms auf 321–327 ms.
+- Einstellungen → Update. Die manuelle Schaltfläche wechselt zwischen «Jetzt suchen», «Jetzt herunterladen» und «Jetzt aktualisieren». Die automatische Auswahl hat drei Positionen: «Keine automatischen Updates» (Standard), Installation beim Schliessen des letzten Explorer-Fensters und Meldung bei verfügbarer Version. Im Popup lädt «Ja» das Paket, installiert und startet neu. «Später» lädt das Paket und installiert beim Schliessen. «Nein» speichert die übersprungene Version für künftige automatische Prüfungen. Eine manuelle Suche bleibt möglich. Die automatischen Modi prüfen beim Start und alle sechs Stunden. Laufende Dateiaktionen dürfen vor dem Schliessen fertig werden.
+- Der Updater verwendet öffentlich verfügbare GitHub-Releases mit nummerierten Tags `vX.Y.Z`, einschliesslich der offiziellen Test-Releases. Historische `archive-` Tags und Git-Commits werden nicht als Update angeboten. Erwarteter Name `Pathwise-Explorer-X.Y.Z.zip` mit SHA-256-Digest von GitHub. Unterstützt werden portable x64-Programmpakete mit den vorhandenen Programmdateien. Download und Entpacken erfolgen im Benutzerprofil. Ein separater Prozess wartet auf Pathwise, aktualisiert die Programmdateien und setzt sie bei einem regulär erkannten Schreibfehler zurück. Das Programm-ZIP enthält LICENSE und THIRD_PARTY_NOTICES.md.
+- GitHub-Repository seit 08.12.2026 öffentlich. Kommerzieller Einsatz kostenlos möglich, Verkauf des Programms, abgeleiteter Fassungen und von Codebestandteilen untersagt. Regeln zu Herstellerangaben und Projektbranding in [LICENSE](../LICENSE). Installer weiterhin separat zurückgestellt.
+
+## Stand 0.7.15 – Fusszeile und Fensterstart (30.11.2026)
 
 Die Fusszeile belegt im Normalbetrieb, beim Vorbereiten der Suche und nach dem Suchabschluss dieselbe Zeile. Bei aktiver Suche ersetzt der Suchstatus die Bestands- und Auswahlzahlen. Gezielte Rückmeldungen zu Dateiaktionen und Fehlern bleiben in dieser Zeile sichtbar. Die Leerlaufmeldung entfällt.
 

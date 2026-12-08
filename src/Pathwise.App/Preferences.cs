@@ -12,7 +12,12 @@ internal sealed record SavedSettings(
     SortField Sort = SortField.Name, bool Descending = false, string[]? SourceOrder = null,
     double RightPane = 2, ContentView View = ContentView.Details,
     Dictionary<string, FolderPreferences>? Folders = null, int Schema = 6, double TooltipOpacity = 0.75, int TooltipDelayMilliseconds = 500, int IndexLimitMb = 1024, bool IndexPaused = false, bool BackgroundIndex = true, bool AutoStart = false,
-    string? LastSplitPath = null);
+    string? LastSplitPath = null, bool AutoUpdate = false, bool RestartForUpdate = false,
+    UpdateMode? AutomaticUpdateMode = null, string? SkippedUpdateVersion = null)
+{
+    internal UpdateMode EffectiveUpdateMode => AutomaticUpdateMode is { } mode && Enum.IsDefined(mode)
+        ? mode : AutoUpdate ? RestartForUpdate ? UpdateMode.Prompt : UpdateMode.OnClose : UpdateMode.Off;
+}
 
 internal static class SettingsStore
 {
@@ -53,6 +58,11 @@ internal static class SettingsStore
             IndexPaused = current.IndexPaused == baseline.IndexPaused ? latest.IndexPaused : current.IndexPaused,
             BackgroundIndex = current.BackgroundIndex == baseline.BackgroundIndex ? latest.BackgroundIndex : current.BackgroundIndex,
             AutoStart = current.AutoStart == baseline.AutoStart ? latest.AutoStart : current.AutoStart,
+            AutoUpdate = false,
+            RestartForUpdate = false,
+            AutomaticUpdateMode = current.EffectiveUpdateMode == baseline.EffectiveUpdateMode
+                ? latest.EffectiveUpdateMode : current.EffectiveUpdateMode,
+            SkippedUpdateVersion = latest.SkippedUpdateVersion,
             LastSplitPath = current.LastSplitPath == baseline.LastSplitPath ? latest.LastSplitPath : current.LastSplitPath,
             SourceOrder = (current.SourceOrder ?? []).SequenceEqual(baseline.SourceOrder ?? [], StringComparer.OrdinalIgnoreCase) ? latest.SourceOrder : current.SourceOrder,
             Folders = folders

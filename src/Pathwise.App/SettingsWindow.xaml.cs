@@ -7,6 +7,39 @@ namespace Pathwise.App;
 public partial class SettingsWindow : Window
 {
     private bool numbersReady, syncingNumbers;
+    private UpdateCoordinator? updates;
+
+    internal UpdateMode UpdateModeChoice => AutoUpdateMode.SelectedIndex < 0 ? UpdateMode.Off : (UpdateMode)AutoUpdateMode.SelectedIndex;
+
+    internal void ConfigureUpdateUi(UpdateCoordinator? coordinator, UpdateMode mode)
+    {
+        updates = coordinator;
+        AutoUpdateMode.SelectedIndex = (int)mode;
+        if (updates != null)
+        {
+            updates.Changed += RefreshUpdateUi;
+            Closed += (_, _) => updates.Changed -= RefreshUpdateUi;
+        }
+        RefreshUpdateUi();
+    }
+
+    private void RefreshUpdateUi()
+    {
+        UpdateVersion.Text = "Installierte Version: " + InfoWindow.ProgramVersion;
+        UpdateStatus.Text = updates?.Status ?? "Updateprüfung im Testmodus deaktiviert.";
+        UpdateAction.IsEnabled = updates != null && !updates.Busy;
+        UpdateAction.Content = updates?.Phase switch
+        {
+            UpdatePhase.Found or UpdatePhase.Downloading => "Jetzt herunterladen",
+            UpdatePhase.Ready => "Jetzt aktualisieren",
+            _ => "Jetzt suchen"
+        };
+    }
+
+    private async void UpdateAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (updates != null) await updates.ManualActionAsync();
+    }
 
     internal SettingsWindow(ContentView view, SortField sort, bool descending, string theme, bool hidden, bool system, double tooltipOpacity = 0.75, int tooltipDelayMilliseconds = 500, int indexLimitMb = 1024, bool indexPaused = false, bool backgroundIndex = true, bool autoStart = false)
     {

@@ -51,7 +51,40 @@ public partial class ExplorerPane
                 dialog.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
                 check(dialog.SettingsTabs.Items.OfType<TabItem>().Select(t => (string)t.Header)
-                    .SequenceEqual(new[] { "Allgemein", "Darstellung", "Suchindex" }), "Settings offer General, Appearance and Search Index");
+                    .SequenceEqual(new[] { "Allgemein", "Darstellung", "Suchindex", "Update" }), "Settings offer General, Appearance, Search Index and Update");
+                dialog.SettingsTabs.SelectedIndex = 3;
+                dialog.ConfigureUpdateUi(null, UpdateMode.OnClose);
+                check(dialog.AutoUpdateMode.Items.OfType<ComboBoxItem>().Select(item => (string)item.Content).SequenceEqual(
+                    new[] { "Keine automatischen Updates", "Update beim Schliessen installieren", "Verfügbares Update melden" })
+                    && dialog.UpdateModeChoice == UpdateMode.OnClose, "Update mode offers the three requested options");
+                dialog.AutoUpdateMode.SelectedIndex = 2;
+                check(dialog.UpdateModeChoice == UpdateMode.Prompt, "The third option asks before installing");
+
+                var legacy = new SavedSettings(AutoUpdate: true, RestartForUpdate: true);
+                check(new SavedSettings().EffectiveUpdateMode == UpdateMode.Off && legacy.EffectiveUpdateMode == UpdateMode.Prompt
+                    && (legacy with { RestartForUpdate = false }).EffectiveUpdateMode == UpdateMode.OnClose,
+                    "Update settings preserve disabled and on-close modes and require consent for older automatic restart settings");
+                const string skipped = "0.7.16";
+                var before = new SavedSettings();
+                var merged = SettingsStore.MergeWindow(before with { AutomaticUpdateMode = dialog.UpdateModeChoice }, before,
+                    before with { SkippedUpdateVersion = skipped });
+                SettingsStore.Write(file, merged);
+                var reopened = SettingsStore.Read(file);
+                check(reopened.EffectiveUpdateMode == UpdateMode.Prompt && reopened.SkippedUpdateVersion == skipped,
+                    "Saving and reopening settings retains both the update mode and the skipped version");
+
+                foreach (var (label, expected) in new[]
+                {
+                    ("Ja", UpdateChoice.Install), ("Nein", UpdateChoice.Skip), ("Später", UpdateChoice.Later)
+                })
+                {
+                    var popup = new UpdatePrompt(Version.Parse(skipped), dialog);
+                    popup.Show();
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                    var button = VisualChildren<Button>(popup).Single(item => Equals(item.Content, label));
+                    button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+                    check(popup.Choice == expected && !popup.IsVisible, $"Update prompt maps {label} to {expected}");
+                }
                 dialog.SettingsTabs.SelectedIndex = 1;
                 dialog.UpdateLayout();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

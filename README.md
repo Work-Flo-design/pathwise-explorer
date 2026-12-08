@@ -1,4 +1,11 @@
-# PathWise Explorer – Stand 0.7.15
+# PathWise Explorer – Stand 0.7.16
+
+- Die Suche rechts startet nach 100 ms Eingabepause und zeigt den ersten Trefferstapel sofort an. Der bestehende Suchindex wird weiterverwendet.
+- Unter **Einstellungen → Update** lässt sich manuell suchen, herunterladen und aktualisieren. Automatische Updates lassen sich ausschalten, beim Schliessen installieren oder per Popup anbieten. «Nein» überspringt die angebotene Version. «Später» bereitet das Update für das Schliessen des letzten Fensters vor.
+
+Beim ersten Wechsel von 0.7.15 auf 0.7.16 das neue ZIP aus den [offiziellen GitHub-Releases](https://github.com/Work-Flo-design/pathwise-explorer/releases) laden und vollständig entpacken. Vor dem Start der neuen Fassung die alte über das Symbol neben der Uhr vollständig beenden.
+
+## Stand 0.7.15
 
 - Die Fusszeile zeigt die Ordner- und Dateizahlen oder den Suchstatus in derselben Zeile.
 - Die Initialisierung des Suchindex läuft im Hintergrund, damit sie den Fensterstart nicht blockiert.

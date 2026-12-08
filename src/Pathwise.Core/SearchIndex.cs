@@ -521,6 +521,7 @@ public sealed class SearchIndex : IDisposable
         var timer = Stopwatch.StartNew();
         long matchVersion = 0, publishedVersion = -1;
         BrowserEntry[] published = [];
+        bool firstResultsPublished = false;
         void Emit(bool finished, bool verifying)
         {
             token.ThrowIfCancellationRequested();
@@ -531,8 +532,14 @@ public sealed class SearchIndex : IDisposable
                 published = items.ToArray();
                 publishedVersion = matchVersion;
             }
+            firstResultsPublished |= published.Length > 0;
             publish(new(published, scanned, missing, finished, verifying));
             timer.Restart();
+        }
+        void PublishProgress(bool verifying = false)
+        {
+            if (timer.ElapsedMilliseconds >= 500 || (!firstResultsPublished && matches.Count > 0))
+                Emit(false, verifying);
         }
         void Collect(IndexedDirectory value, bool offline, bool checkPaths = false)
         {
@@ -580,7 +587,7 @@ public sealed class SearchIndex : IDisposable
                 scanned++; missing += hint.Skipped;
                 foreach (var child in hint.Children)
                     if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
-                if (timer.ElapsedMilliseconds >= 500) Emit(false, false);
+                PublishProgress();
                 continue;
             }
             if (preferCache && hint?.Children != null && (preload != null || reader != null && query.StorageLiteral != null))
@@ -619,7 +626,7 @@ public sealed class SearchIndex : IDisposable
                     scanned++; missing += hint.Skipped;
                     foreach (var child in hint.Children)
                         if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
-                    if (timer.ElapsedMilliseconds >= 500) Emit(false, false);
+                    PublishProgress();
                     continue;
                 }
             }
@@ -633,7 +640,8 @@ public sealed class SearchIndex : IDisposable
             if (snapshot != null && !fresh)
             {
                 Collect(snapshot, true);
-                if (scanned == 0 || timer.ElapsedMilliseconds >= 500) Emit(false, true);
+                if (scanned == 0) Emit(false, true);
+                else PublishProgress(verifying: true);
             }
             bool offline = false;
             if (!fresh)
@@ -665,7 +673,7 @@ public sealed class SearchIndex : IDisposable
                 foreach (var child in snapshot.Entries)
                     if (child.Traverse && FileVisibility.Includes(child.Attributes, hidden, system)) pending.Push(child.Entry.FullPath);
             }
-            if (timer.ElapsedMilliseconds >= 500) Emit(false, false);
+            PublishProgress();
         }
         Emit(true, false);
     }
