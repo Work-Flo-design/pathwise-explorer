@@ -3,7 +3,7 @@
     <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><AssemblyName>PathwiseExplorer</AssemblyName>
     <PathwiseDevelopmentIndex Condition="'$(PathwiseDevelopmentIndex)' == '' and '$(Configuration)' == 'Debug'">true</PathwiseDevelopmentIndex>
-    <Version>0.7.21</Version><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>Assets\PathWise-Explorer.ico</ApplicationIcon><Product>Pathwise Explorer</Product><Description>Drei-Bereiche-Dateiexplorer für Windows</Description>
+    <Version>0.7.22</Version><ApplicationManifest>app.manifest</ApplicationManifest><ApplicationIcon>Assets\PathWise-Explorer.ico</ApplicationIcon><Product>Pathwise Explorer</Product><Description>Drei-Bereiche-Dateiexplorer für Windows</Description>
     <DefineConstants Condition="'$(PathwiseTestRelease)' == 'true'">$(DefineConstants);PATHWISE_TEST_RELEASE</DefineConstants>
   </PropertyGroup>
   <ItemGroup Condition="'$(PathwiseDevelopmentIndex)' == 'true'">

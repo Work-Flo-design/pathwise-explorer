@@ -78,7 +78,7 @@ public partial class ExplorerPane
                 check(dialog.UpdateShield.Visibility == Visibility.Collapsed, "A writable installation needs no shield");
                 dialog.ConfigureUpdateUi(null, UpdateMode.OnClose);
                 check(dialog.AutoUpdateMode.Items.OfType<ComboBoxItem>().Select(item => (string)item.Content).SequenceEqual(
-                    new[] { "Keine automatischen Updates", "Update beim Schliessen installieren", "Verfügbares Update melden" })
+                    new[] { "Updates nur manuell suchen und installieren", "Updates beim Schliessen automatisch installieren", "Bei verfügbaren Updates benachrichtigen" })
                     && dialog.UpdateModeChoice == UpdateMode.OnClose, "Update mode offers the three requested options");
                 dialog.AutoUpdateMode.SelectedIndex = 2;
                 check(dialog.UpdateModeChoice == UpdateMode.Prompt, "The third option asks before installing");

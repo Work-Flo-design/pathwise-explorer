@@ -1,4 +1,8 @@
-# Stand 0.7.21 – Kürzeres Updateintervall in der Testphase
+# Stand 0.7.22 – Beschriftungen für den Update-Modus
+
+Unter Einstellungen → Update zeigt «Update-Modus» die Optionen «Updates nur manuell suchen und installieren», «Updates beim Schliessen automatisch installieren» und «Bei verfügbaren Updates benachrichtigen». Gespeicherte Modi behalten ihre Bedeutung.
+
+## Stand 0.7.21 – Kürzeres Updateintervall in der Testphase
 
 Test-Releases während der Testphase mit `-p:PathwiseTestRelease=true` bauen. Bei eingeschalteten automatischen Updates beträgt das Prüfintervall dann fünf Minuten. Reguläre und finale Builds ohne diesen Schalter verwenden sechs Stunden. Die Prüfung beim Start und die Update-Modi gelten für beide Varianten.
 

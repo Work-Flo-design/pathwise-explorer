@@ -108,11 +108,11 @@
        </StackPanel>
       </Button>
       <Separator Margin="0,18,0,15"/>
-      <Label Content="Automatische Updates" Target="{Binding ElementName=AutoUpdateMode}"/>
-      <ComboBox x:Name="AutoUpdateMode" SelectedIndex="0" AutomationProperties.Name="Automatische Updates">
-       <ComboBoxItem Content="Keine automatischen Updates"/>
-       <ComboBoxItem Content="Update beim Schliessen installieren"/>
-       <ComboBoxItem Content="Verfügbares Update melden"/>
+      <Label Content="Update-Modus" Target="{Binding ElementName=AutoUpdateMode}"/>
+      <ComboBox x:Name="AutoUpdateMode" SelectedIndex="0" AutomationProperties.Name="Update-Modus">
+       <ComboBoxItem Content="Updates nur manuell suchen und installieren"/>
+       <ComboBoxItem Content="Updates beim Schliessen automatisch installieren"/>
+       <ComboBoxItem Content="Bei verfügbaren Updates benachrichtigen"/>
       </ComboBox>
      </StackPanel>
     </ScrollViewer>

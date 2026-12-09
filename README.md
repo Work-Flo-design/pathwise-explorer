@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.21
+# PathWise Explorer – Stand 0.7.22
+
+Unter Einstellungen → Update stehen die drei Update-Modi mit neuen Beschriftungen zur Auswahl.
+
+## Stand 0.7.21
 
 Testpakete prüfen bei eingeschalteten automatischen Updates alle fünf Minuten. Reguläre Builds prüfen alle sechs Stunden.
 
