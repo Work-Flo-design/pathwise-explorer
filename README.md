@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.20
+# PathWise Explorer – Stand 0.7.21
+
+Testpakete prüfen bei eingeschalteten automatischen Updates alle fünf Minuten. Reguläre Builds prüfen alle sechs Stunden.
+
+## Stand 0.7.20
 
 Auch «Ja» in der automatischen Update-Meldung zeigt das Windows-UAC-Schild, wenn die Installation Administratorrechte benötigt.
 

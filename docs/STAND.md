@@ -1,4 +1,8 @@
-# Stand 0.7.20 – UAC-Schild in der automatischen Update-Meldung
+# Stand 0.7.21 – Kürzeres Updateintervall in der Testphase
+
+Test-Releases während der Testphase mit `-p:PathwiseTestRelease=true` bauen. Bei eingeschalteten automatischen Updates beträgt das Prüfintervall dann fünf Minuten. Reguläre und finale Builds ohne diesen Schalter verwenden sechs Stunden. Die Prüfung beim Start und die Update-Modi gelten für beide Varianten.
+
+## Stand 0.7.20 – UAC-Schild in der automatischen Update-Meldung
 
 «Ja» zeigt das Windows-UAC-Schild, wenn PathWise für die anschliessende Installation eine Administratorfreigabe anfordern wird. Die Meldung verwendet dieselbe Prüfung des Installationspfads wie «Jetzt aktualisieren».
 

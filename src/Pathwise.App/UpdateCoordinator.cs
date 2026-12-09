@@ -13,9 +13,15 @@ internal enum UpdatePhase { Idle, Checking, Found, Downloading, Ready }
 
 internal sealed class UpdateCoordinator : IDisposable
 {
+#if PATHWISE_TEST_RELEASE
+    internal static TimeSpan AutomaticCheckInterval { get; } = TimeSpan.FromMinutes(5);
+#else
+    internal static TimeSpan AutomaticCheckInterval { get; } = TimeSpan.FromHours(6);
+#endif
+
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(30) };
     private readonly CancellationTokenSource lifetime = new();
-    private readonly DispatcherTimer schedule = new() { Interval = TimeSpan.FromHours(6) };
+    private readonly DispatcherTimer schedule = new() { Interval = AutomaticCheckInterval };
     private readonly Action<bool> requestInstall;
     private readonly Func<Version, bool, UpdateChoice> prompt;
     private readonly Action<Version> rememberSkip;

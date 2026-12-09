@@ -20,6 +20,10 @@ public partial class ExplorerPane
             check(new SavedSettings().TooltipDelayMilliseconds == 500 && tooltipDelayMilliseconds == 500,
                 "New installations use a shared 500 ms hover delay");
             check(new SavedSettings().TooltipOpacity == .75, "New installations default to 75 percent tooltip opacity");
+            var expectedInterval = Environment.GetCommandLineArgs().FirstOrDefault(arg => arg.StartsWith("--check-update-minutes=", StringComparison.Ordinal));
+            if (expectedInterval != null)
+                check(UpdateCoordinator.AutomaticCheckInterval == TimeSpan.FromMinutes(int.Parse(expectedInterval["--check-update-minutes=".Length..])),
+                    "The built update interval matches the requested package configuration");
             check(PortableUpdate.RestartArgument(false, true) == "background",
                 "An update on close restarts the enabled background process without a window");
             check(PortableUpdate.RestartArgument(false, false) == "stop",
