@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.17
+# PathWise Explorer – Stand 0.7.18
+
+Updates für geschützte Installationen unter Windows „Programme“ können eine Administratorfreigabe für die Installation anfordern. Der Einstellungsdialog wird beim Update sauber geschlossen.
+
+## Stand 0.7.17
 
 Beim Update nach dem Schliessen des letzten Fensters startet PathWise wieder ohne Fenster, sofern der Hintergrundindex aktiviert ist.
 

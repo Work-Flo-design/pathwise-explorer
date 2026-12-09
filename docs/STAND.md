@@ -1,4 +1,10 @@
-# Stand 0.7.17 – Neustart nach einem Update
+# Stand 0.7.18 – Update in geschützten Programmordnern
+
+Eine Schreibprüfung entscheidet, ob eine portable Installation das Update direkt anwenden kann. Für geeignete geschützte Installationen unter Windows „Programme“ holt ein separater Prozess die UAC-Freigabe ein. Der administrative Prozess prüft die Paketquelle über HTTPS und den SHA-256-Digest erneut. Er verwendet ausschliesslich den eigenen geschützten Programmordner als Ziel. Der Neustart erfolgt über den Hintergrundhelfer mit normalen Benutzerrechten. Eine abgelehnte Freigabe lässt den bisherigen Stand bestehen.
+
+Beim vollständigen Beenden schliesst PathWise den Einstellungsdialog ausdrücklich. Der Dialog behält seine Anwendungsreferenz bis zum Ende des modalen Aufrufs.
+
+## Stand 0.7.17 – Neustart nach einem Update
 
 Nach einem Update beim Schliessen des letzten Fensters startet die neue Version ohne Fenster, wenn der Hintergrundindex aktiviert ist. Bei ausgeschaltetem Hintergrundbetrieb bleibt PathWise beendet. Sofortige Updates öffnen danach ein Explorer-Fenster.
 

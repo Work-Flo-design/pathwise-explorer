@@ -88,7 +88,7 @@ public partial class App : Application
     }
     internal void OpenExplorer()
     {
-        if (exiting) return;
+        if (exiting || Updates?.StartingInstall == true) return;
         var window = new MainWindow();
         explorers.Add(window);
         MainWindow = window;
@@ -173,7 +173,7 @@ public partial class App : Application
     }
     private void ShutdownWithoutBackground()
     {
-        if (explorers.Count != 0 || BackgroundEnabled || exiting || Updates?.PreparingInstall == true) return;
+        if (explorers.Count != 0 || BackgroundEnabled || exiting || Updates is { PreparingInstall: true } or { StartingInstall: true } or { InstallStarted: true }) return;
         exiting = true;
         Shutdown();
     }
@@ -194,7 +194,7 @@ public partial class App : Application
         SettingsStore.Write(settingsPath, current with { SkippedUpdateVersion = version.ToString(3) });
     }
 
-    private void RequestUpdateInstall(bool restart)
+    private async void RequestUpdateInstall(bool restart)
     {
         if (exiting || Updates == null || (!restart && explorers.Count > 0)) return;
         if (explorers.Any(w => w.HasRunningFileOperation))
@@ -202,16 +202,24 @@ public partial class App : Application
             Updates.WaitForFileOperation();
             return;
         }
-        if (Updates.StartInstall(restart, explorers.Count == 0 && BackgroundEnabled)) ExitCompletely();
+        if (await Updates.StartInstallAsync(restart, explorers.Count == 0 && BackgroundEnabled)) CompleteExit();
     }
 
-    private void ExitCompletely()
+    private async void ExitCompletely()
     {
+        if (exiting || Updates?.StartingInstall == true) return;
         var busy = explorers.FirstOrDefault(w => w.HasRunningFileOperation);
         if (busy != null) { busy.Activate(); return; }
         if (Updates is { Pending: true, InstallStarted: false } update)
-            update.StartInstall(false, background: false);
+            await update.StartInstallAsync(false, background: false);
+        CompleteExit();
+    }
+
+    private void CompleteExit()
+    {
+        if (exiting) return;
         exiting = true;
+        SharedSettingsDialog?.Close();
         foreach (var window in explorers.ToArray()) window.Close();
         if (explorers.Count != 0) { exiting = false; return; }
         Shutdown();
@@ -228,6 +236,8 @@ public partial class App : Application
     }
     internal static string? SaveFailure(Exception error)
     {
+        // The elevated worker must never write into a user-controlled profile path.
+        if (Environment.GetCommandLineArgs().Skip(1).FirstOrDefault() == PortableUpdate.ElevatedArgument) return null;
         try
         {
             Directory.CreateDirectory(ProfilePath);

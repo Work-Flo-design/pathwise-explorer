@@ -542,6 +542,21 @@ public partial class ExplorerPane : UserControl
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--update-dialog-close-only"))
+            {
+                var app = App.CurrentApp;
+                bool modalOpened = false;
+                _ = Dispatcher.BeginInvoke(() =>
+                {
+                    modalOpened = app.SharedSettingsDialog is { IsVisible: true };
+                    app.Shutdown();
+                }, System.Windows.Threading.DispatcherPriority.Background);
+                Host.OpenSettingsFromBackground();
+                Assert(modalOpened && app.SharedSettingsDialog == null,
+                    "Shutting down while Settings is modal releases the shared dialog without an exception");
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--split-only"))
             {
                 await RunSplitChecksAsync(fixture, Assert);

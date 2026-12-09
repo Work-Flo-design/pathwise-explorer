@@ -1,0 +1,203 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
+using System.Net.Security;
+using System.Security.AccessControl;
+using System.Security.Cryptography.X509Certificates;
+using System.Security.Principal;
+using System.Text.Json;
+using System.Windows;
+using Pathwise.Core;
+
+namespace Pathwise.App;
+
+internal static partial class PortableUpdate
+{
+    internal const string ElevatedArgument = "--apply-protected-pathwise-update";
+    private const string TrustedInstaller = "S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464";
+
+    internal static bool NeedsElevation(string folder)
+    {
+        string probe = Path.Combine(folder, ".pathwise-update-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var file = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            return false;
+        }
+        catch (UnauthorizedAccessException) { return true; }
+    }
+
+    private static bool IsAdministrator()
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
+
+    private static bool TrustedOwner(SecurityIdentifier sid) => sid.IsWellKnown(WellKnownSidType.LocalSystemSid) ||
+        sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) || sid.Value == TrustedInstaller;
+
+    private static void VerifyProtectedInstallation(string folder)
+    {
+        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (string.IsNullOrEmpty(programFiles) || InteractionRules.SamePath(folder, programFiles) ||
+            !InteractionRules.IsInsideOrSame(folder, programFiles))
+            throw new UnauthorizedAccessException("Administratorfreigabe ist für geschützte Installationen unter «Programme» verfügbar.");
+
+        void Check(FileSystemInfo item)
+        {
+            if (!item.Exists || (item.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new UnauthorizedAccessException("Die geschützte PathWise-Installation enthält einen umgeleiteten Pfad.");
+            var permissions = item is DirectoryInfo directory ? (FileSystemSecurity)directory.GetAccessControl()
+                : ((FileInfo)item).GetAccessControl();
+            const FileSystemRights writable = FileSystemRights.Write | FileSystemRights.Delete |
+                FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions |
+                FileSystemRights.TakeOwnership | (FileSystemRights)0x50000000;
+            if (permissions.GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier owner || !TrustedOwner(owner) ||
+                permissions.GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>().Any(rule =>
+                    rule.AccessControlType == AccessControlType.Allow && (rule.PropagationFlags & PropagationFlags.InheritOnly) == 0 &&
+                    (rule.FileSystemRights & writable) != 0 && !TrustedOwner((SecurityIdentifier)rule.IdentityReference)))
+                throw new UnauthorizedAccessException("Der Programmordner oder eine Programmdatei kann von anderen Konten geändert werden.");
+        }
+
+        for (var directory = new DirectoryInfo(folder); directory != null; directory = directory.Parent)
+        {
+            Check(directory);
+            if (InteractionRules.SamePath(directory.FullName, programFiles)) break;
+        }
+        foreach (var item in new DirectoryInfo(folder).EnumerateFileSystemInfos())
+            Check(item);
+    }
+
+    private static Process StartElevated(string target, int parent, long ticks, string version)
+    {
+        // Resolve the protected apphost against the machine runtime. Restore the
+        // user's environment before the ordinary process is restarted.
+        var environment = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["PATH"] = Environment.GetEnvironmentVariable("PATH"),
+            ["SSLKEYLOGFILE"] = Environment.GetEnvironmentVariable("SSLKEYLOGFILE")
+        };
+        foreach (string name in Environment.GetEnvironmentVariables().Keys)
+            if (name.StartsWith("DOTNET", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("CORECLR", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("COR_", StringComparison.OrdinalIgnoreCase) ||
+                name.StartsWith("COMPLUS", StringComparison.OrdinalIgnoreCase))
+                environment[name] = Environment.GetEnvironmentVariable(name);
+
+        try
+        {
+            foreach (string name in environment.Keys)
+                Environment.SetEnvironmentVariable(name, name == "PATH" ? Environment.SystemDirectory : null);
+            var start = new ProcessStartInfo(Path.Combine(target, ProgramUpdates.Executable))
+            {
+                WorkingDirectory = target,
+                UseShellExecute = true,
+                Verb = "runas"
+            };
+            start.ArgumentList.Add(ElevatedArgument);
+            start.ArgumentList.Add(parent.ToString(CultureInfo.InvariantCulture));
+            start.ArgumentList.Add(ticks.ToString(CultureInfo.InvariantCulture));
+            start.ArgumentList.Add(version);
+            return Process.Start(start) ?? throw new IOException("Der Update-Helfer konnte nicht gestartet werden.");
+        }
+        finally
+        {
+            foreach (var (name, value) in environment) Environment.SetEnvironmentVariable(name, value);
+        }
+    }
+
+    private static async Task<int> RunElevationSupervisorAsync(string target, int parent, long ticks, string mode, string version)
+    {
+        Process worker;
+        try
+        {
+            VerifyProtectedInstallation(target);
+            worker = StartElevated(target, parent, ticks, version);
+        }
+        catch (Win32Exception error) when (error.NativeErrorCode == 1223)
+        {
+            Console.WriteLine("Die Administratorfreigabe wurde abgebrochen.");
+            return 1;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            Console.WriteLine(error.Message.ReplaceLineEndings(" "));
+            return 1;
+        }
+
+        using (worker)
+        {
+            Console.WriteLine("ready");
+            Console.Out.Flush();
+            // Only this normal-user process restarts PathWise after the worker exits.
+            try { await worker.WaitForExitAsync(); }
+            catch (Exception error) when (error is Win32Exception or InvalidOperationException)
+            {
+                App.SaveFailure(error);
+                return 1;
+            }
+            return Restart(target, mode) && worker.ExitCode == 0 ? 0 : 1;
+        }
+    }
+
+    private static async Task<int> RunElevatedAsync(string[] args)
+    {
+        if (args.Length != 4 || !IsAdministrator() || !IsSupported ||
+            !int.TryParse(args[1], out int parent) || !long.TryParse(args[2], out long ticks) ||
+            !Version.TryParse(args[3], out var requested) || requested.Build < 0 || requested.Revision >= 0)
+            return 2;
+
+        string target = ExecutableDirectory;
+        string id = Guid.NewGuid().ToString("N");
+        string stage = Path.Combine(target, ".pathwise-stage-" + id);
+        bool stageCreated = false;
+        try
+        {
+            VerifyProtectedInstallation(target);
+            using var installLock = new FileStream(Path.Combine(target, ".pathwise-install.lock"), FileMode.CreateNew,
+                FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose);
+            Directory.CreateDirectory(stage);
+            stageCreated = true;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+            using var handler = new HttpClientHandler { UseProxy = false, ServerCertificateCustomValidationCallback = VerifyServerCertificate };
+            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(45) };
+            var updates = new ProgramUpdates(client);
+            var release = await updates.FindAsync(Version.Parse(InfoWindow.ProgramVersion), timeout.Token);
+            if (release?.Version != requested)
+                throw new IOException("Die bestätigte Update-Version ist auf GitHub nicht mehr verfügbar. Bitte erneut nach Updates suchen.");
+
+            string package = Path.Combine(stage, "package");
+            await updates.DownloadAsync(release, Path.Combine(stage, "release.zip"), package, timeout.Token);
+            await WaitForParentAsync(parent, ticks, target);
+            VerifyProtectedInstallation(target);
+            InstallFiles(package, target, id, renameLoadedFiles: true);
+            return 0;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or
+            HttpRequestException or OperationCanceledException or JsonException or InvalidDataException)
+        {
+            MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message, "Pathwise-Update",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return 1;
+        }
+        finally
+        {
+            if (stageCreated)
+                try { Directory.Delete(stage, recursive: true); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    private static bool VerifyServerCertificate(HttpRequestMessage request, X509Certificate2? certificate, X509Chain? provided, SslPolicyErrors errors)
+    {
+        if (request.RequestUri?.Scheme != Uri.UriSchemeHttps || certificate == null ||
+            (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0) return false;
+        using var chain = new X509Chain(useMachineContext: true);
+        if (provided != null)
+            foreach (var element in provided.ChainElements.Skip(1)) chain.ChainPolicy.ExtraStore.Add(element.Certificate);
+        chain.ChainPolicy.ApplicationPolicy.Add(new System.Security.Cryptography.Oid("1.3.6.1.5.5.7.3.1"));
+        return chain.Build(certificate);
+    }
+}

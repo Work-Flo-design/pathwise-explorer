@@ -337,6 +337,11 @@ public partial class ExplorerPane
 
     private async Task<bool> RunFileOperation(Func<Task<bool>> action, IEnumerable<string> changedParents, string? navigateAfter = null)
     {
+        if (App.CurrentApp?.Updates?.StartingInstall == true)
+        {
+            Status.Text = "Bitte zuerst die Update-Freigabe abschliessen.";
+            return false;
+        }
         if (Host.HasRunningFileOperation) return false;
         fileOperationBusy = true;
         Status.Text = "Dateiaktion wird ausgeführt …";

@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-internal static class PortableUpdate
+internal static partial class PortableUpdate
 {
     private const string Argument = "--apply-pathwise-update";
 
@@ -19,18 +19,23 @@ internal static class PortableUpdate
     internal static string RestartArgument(bool reopenWindow, bool continueInBackground) =>
         reopenWindow ? "window" : continueInBackground ? "background" : "stop";
 
-    internal static void Start(string job, bool restart, bool background)
+    internal static async Task StartAsync(string job, Version version, bool restart, bool background, CancellationToken token)
     {
         if (!IsSupported) throw new IOException("Automatische Installation wird für das portable Programmpaket unterstützt.");
-        string writeProbe = Path.Combine(ExecutableDirectory, ".pathwise-update-" + Guid.NewGuid().ToString("N"));
-        using (new FileStream(writeProbe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
+        if (IsAdministrator()) throw new IOException("Bitte PathWise für das Update mit normalen Benutzerrechten öffnen.");
+        bool elevate = NeedsElevation(ExecutableDirectory);
+        if (elevate) VerifyProtectedInstallation(ExecutableDirectory);
         string helper = Path.Combine(job, "helper");
         Directory.CreateDirectory(helper);
         foreach (string file in ProgramUpdates.ProgramFiles)
             File.Copy(Path.Combine(ExecutableDirectory, file), Path.Combine(helper, file), overwrite: true);
 
         using var parent = Process.GetCurrentProcess();
-        var start = new ProcessStartInfo(Path.Combine(helper, ProgramUpdates.Executable)) { WorkingDirectory = helper };
+        var start = new ProcessStartInfo(Path.Combine(helper, ProgramUpdates.Executable))
+        {
+            WorkingDirectory = helper,
+            RedirectStandardOutput = elevate
+        };
         foreach (var item in new[]
         {
             Argument, ExecutableDirectory, parent.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -38,16 +43,25 @@ internal static class PortableUpdate
             RestartArgument(restart, background)
         })
             start.ArgumentList.Add(item);
+        if (elevate) start.ArgumentList.Add(version.ToString(3));
         using var process = Process.Start(start) ?? throw new IOException("Das Update konnte nicht gestartet werden.");
+        if (elevate)
+        {
+            string? answer = await process.StandardOutput.ReadLineAsync(token);
+            if (answer != "ready") throw new IOException(answer ?? "Die Administratorfreigabe konnte nicht angefordert werden.");
+        }
     }
 
     internal static async Task<int?> RunAsync(string[] args)
     {
-        if (args.Length == 0 || args[0] != Argument) return null;
+        if (args.Length == 0) return null;
+        if (args[0] == ElevatedArgument) return await RunElevatedAsync(args);
+        if (args[0] != Argument) return null;
+        if (IsAdministrator()) return 2;
         string helper = ExecutableDirectory;
         string? job = Path.GetDirectoryName(helper);
         string updates = Path.GetFullPath(Path.Combine(App.ProfilePath, "Updates"));
-        if (args.Length != 5 || job == null || !string.Equals(Path.GetFileName(helper), "helper", StringComparison.OrdinalIgnoreCase)
+        if (args.Length is not (5 or 6) || job == null || !string.Equals(Path.GetFileName(helper), "helper", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(Path.GetDirectoryName(job), updates, StringComparison.OrdinalIgnoreCase)
             || !Guid.TryParseExact(Path.GetFileName(job), "N", out _) || !Path.IsPathFullyQualified(args[1])
             || !int.TryParse(args[2], out int pid) || !long.TryParse(args[3], out long parentTicks)
@@ -55,19 +69,11 @@ internal static class PortableUpdate
             return 2;
 
         string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[1]));
+        if (args.Length == 6) return await RunElevationSupervisorAsync(target, pid, parentTicks, args[4], args[5]);
         string source = Path.Combine(job, "package");
         try
         {
-            using (var parent = FindParent(pid, parentTicks))
-            {
-                if (parent != null)
-                {
-                    if (!string.Equals(parent.MainModule?.FileName, Path.Combine(target, ProgramUpdates.Executable),
-                        StringComparison.OrdinalIgnoreCase)) throw new IOException("Das Ziel passt nicht zum laufenden Pathwise-Prozess.");
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-                    await parent.WaitForExitAsync(timeout.Token);
-                }
-            }
+            await WaitForParentAsync(pid, parentTicks, target);
             using (var ownership = SessionInstance.TryOwn(App.ProfilePath))
             {
                 if (ownership == null) throw new IOException("Pathwise wurde bereits wieder geöffnet.");
@@ -82,23 +88,38 @@ internal static class PortableUpdate
             return 1;
         }
 
-        if (args[4] != "stop")
+        return Restart(target, args[4]) ? 0 : 1;
+    }
+
+    private static bool Restart(string target, string mode)
+    {
+        if (mode != "stop")
         {
             try
             {
                 var start = new ProcessStartInfo(Path.Combine(target, ProgramUpdates.Executable)) { WorkingDirectory = target };
-                if (args[4] == "background") start.ArgumentList.Add("--background");
+                if (mode == "background") start.ArgumentList.Add("--background");
                 using var replacement = Process.Start(start);
             }
             catch (Exception error) when (error is IOException or Win32Exception)
             {
                 App.SaveFailure(error);
-                MessageBox.Show("Das Update wurde installiert. Pathwise konnte nicht erneut geöffnet werden. " + error.Message,
+                MessageBox.Show("Pathwise konnte nach dem Updatevorgang nicht erneut geöffnet werden. " + error.Message,
                     "Pathwise-Update", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return 1;
+                return false;
             }
         }
-        return 0;
+        return true;
+    }
+
+    private static async Task WaitForParentAsync(int pid, long startTicks, string target)
+    {
+        using var parent = FindParent(pid, startTicks);
+        if (parent == null) return;
+        if (!string.Equals(parent.MainModule?.FileName, Path.Combine(target, ProgramUpdates.Executable), StringComparison.OrdinalIgnoreCase))
+            throw new IOException("Das Ziel passt nicht zum laufenden Pathwise-Prozess.");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        await parent.WaitForExitAsync(timeout.Token);
     }
 
     private static Process? FindParent(int pid, long startTicks)
@@ -111,7 +132,7 @@ internal static class PortableUpdate
         return null;
     }
 
-    internal static void InstallFiles(string source, string target, string jobId)
+    internal static void InstallFiles(string source, string target, string jobId, bool renameLoadedFiles = false)
     {
         if (File.GetAttributes(target).HasFlag(FileAttributes.ReparsePoint))
             throw new IOException("Der Programmordner verweist auf einen anderen Ordner.");
@@ -133,9 +154,17 @@ internal static class PortableUpdate
             {
                 string path = Path.Combine(target, name);
                 bool hadFile = File.Exists(path);
-                if (hadFile) File.Replace(Stage(name), path, Backup(name));
-                else File.Move(Stage(name), path);
-                replaced.Add((name, hadFile));
+                if (hadFile && !renameLoadedFiles)
+                {
+                    File.Replace(Stage(name), path, Backup(name));
+                    replaced.Add((name, true));
+                }
+                else
+                {
+                    if (hadFile) File.Move(path, Backup(name));
+                    replaced.Add((name, hadFile));
+                    File.Move(Stage(name), path);
+                }
             }
         }
         catch
@@ -143,7 +172,8 @@ internal static class PortableUpdate
             for (int i = replaced.Count - 1; i >= 0; i--)
             {
                 var (name, hadFile) = replaced[i];
-                if (hadFile) File.Replace(Backup(name), Path.Combine(target, name), null);
+                if (hadFile && renameLoadedFiles) File.Move(Backup(name), Path.Combine(target, name), overwrite: true);
+                else if (hadFile) File.Replace(Backup(name), Path.Combine(target, name), null);
                 else File.Delete(Path.Combine(target, name));
             }
             throw;

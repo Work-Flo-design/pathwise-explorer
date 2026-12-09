@@ -180,16 +180,17 @@ public partial class ExplorerPane
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        if (App.CurrentApp.SharedSettingsDialog is { } sharedDialog) { sharedDialog.Activate(); return; }
+        if (Application.Current is not App app || closing) return;
+        if (app.SharedSettingsDialog is { } sharedDialog) { sharedDialog.Activate(); return; }
         if (activeSettings != null) { activeSettings.Activate(); return; }
         var dialog = new SettingsWindow(defaultView, defaultSort, defaultDescending, theme, showHidden, showSystem, tooltipOpacity, tooltipDelayMilliseconds, indexLimitMb, indexPaused, backgroundIndex, autoStart) { Owner = Host };
         dialog.ConfigureIndexUi(() => EnsureSearchIndex().Statistics, ResetSearchIndexAsync);
-        dialog.ConfigureUpdateUi(App.CurrentApp.Updates, updateMode);
+        dialog.ConfigureUpdateUi(app.Updates, updateMode);
         dialog.ApplySettingsAsync = ApplyDialogSettingsAsync;
         activeSettings = dialog;
-        App.CurrentApp.SharedSettingsDialog = dialog;
+        app.SharedSettingsDialog = dialog;
         try { dialog.ShowDialog(); }
-        finally { activeSettings = null; App.CurrentApp.SharedSettingsDialog = null; }
+        finally { activeSettings = null; if (ReferenceEquals(app.SharedSettingsDialog, dialog)) app.SharedSettingsDialog = null; }
     }
 
     internal void OpenSettingsFromBackground() => Settings_Click(this, new RoutedEventArgs());

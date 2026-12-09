@@ -26,6 +26,8 @@ public partial class ExplorerPane
                 "An update on close leaves PathWise stopped when background operation is disabled");
             check(PortableUpdate.RestartArgument(true, false) == "window" && PortableUpdate.RestartArgument(true, true) == "window",
                 "An immediate update reopens the Explorer window");
+            check(!PortableUpdate.NeedsElevation(fixture) && !Directory.EnumerateFiles(fixture, ".pathwise-update-*").Any(),
+                "A writable update directory needs no UAC and leaves no write-probe file");
             File.WriteAllText(file, """{"Width":1360,"Height":840,"Theme":"Dunkel"}""");
             check(SettingsStore.Read(file).TooltipOpacity == .75, "Old settings without opacity migrate to 75 percent");
             check(SettingsStore.Read(file).TooltipDelayMilliseconds == 500, "Old settings adopt the 500 ms hover delay");

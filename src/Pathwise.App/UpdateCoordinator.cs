@@ -41,10 +41,11 @@ internal sealed class UpdateCoordinator : IDisposable
     internal bool Restart { get; private set; }
     internal bool Pending { get; private set; }
     internal bool PreparingInstall { get; private set; }
+    internal bool StartingInstall { get; private set; }
     internal bool InstallStarted { get; private set; }
     internal UpdatePhase Phase { get; private set; }
     internal string Status { get; private set; } = "Noch nicht nach Updates gesucht.";
-    internal bool Busy => Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
+    internal bool Busy => StartingInstall || Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
     internal event Action? Changed;
 
     internal void Configure(UpdateMode choice)
@@ -181,13 +182,15 @@ internal sealed class UpdateCoordinator : IDisposable
         }
     }
 
-    internal bool StartInstall(bool restart, bool background)
+    internal async Task<bool> StartInstallAsync(bool restart, bool background)
     {
         if (InstallStarted) return true;
-        if (Phase != UpdatePhase.Ready || job == null) return false;
+        if (StartingInstall || Phase != UpdatePhase.Ready || job == null || release == null) return false;
+        StartingInstall = true;
         try
         {
-            PortableUpdate.Start(job, restart, background);
+            Changed?.Invoke();
+            await PortableUpdate.StartAsync(job, release.Version, restart, background, lifetime.Token);
             InstallStarted = true;
             return true;
         }
@@ -196,6 +199,11 @@ internal sealed class UpdateCoordinator : IDisposable
             Pending = false;
             Set(UpdatePhase.Ready, "Update konnte nicht gestartet werden. " + Describe(ex));
             return false;
+        }
+        finally
+        {
+            StartingInstall = false;
+            Changed?.Invoke();
         }
     }
 
