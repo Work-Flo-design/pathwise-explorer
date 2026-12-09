@@ -1,4 +1,10 @@
-# Stand 0.7.18 – Update in geschützten Programmordnern
+# Stand 0.7.19 – UAC in lokalen Programmordnern und Schild beim Update
+
+Die UAC-Freigabe hängt vom Schreibzugriff und vom Schutz der lokalen Installation ab. Der Windows-Programmordner ist keine Voraussetzung mehr. Der Helfer akzeptiert lokale Volume-Pfade mit vertrauenswürdigen Zugriffsrechten für die Installation und ihre Vorfahren. Netzwerkpfade und durch normale Benutzer manipulierbare Pfade erhalten eine Fehlermeldung.
+
+„Jetzt aktualisieren“ zeigt das Windows-UAC-Schild, wenn PathWise für die Installation eine Freigabe anfordern wird. Beim Suchen, Herunterladen und direkten Installieren bleibt die Schaltfläche ohne Schild.
+
+## Stand 0.7.18 – Update in geschützten Programmordnern
 
 Eine Schreibprüfung entscheidet, ob eine portable Installation das Update direkt anwenden kann. Für geeignete geschützte Installationen unter Windows „Programme“ holt ein separater Prozess die UAC-Freigabe ein. Der administrative Prozess prüft die Paketquelle über HTTPS und den SHA-256-Digest erneut. Er verwendet ausschliesslich den eigenen geschützten Programmordner als Ziel. Der Neustart erfolgt über den Hintergrundhelfer mit normalen Benutzerrechten. Eine abgelehnte Freigabe lässt den bisherigen Stand bestehen.
 

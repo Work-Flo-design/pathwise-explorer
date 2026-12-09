@@ -33,6 +33,34 @@ internal static partial class WindowsIcons
 {
     private static readonly ConcurrentDictionary<string, Lazy<Task<ImageSource?>>> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim NavigationSlots = new(4);
+    private static readonly Lazy<ImageSource?> shield = new(LoadElevationShield);
+
+    internal static ImageSource? ElevationShield => shield.Value;
+
+    private static ImageSource? LoadElevationShield()
+    {
+        const uint shieldId = 77, icon = 0x100, smallIcon = 0x1;
+        var info = new StockIconInfo { Size = (uint)Marshal.SizeOf<StockIconInfo>() };
+        if (SHGetStockIconInfo(shieldId, icon | smallIcon, ref info) < 0 || info.Icon == 0) return null;
+        try
+        {
+            var image = Imaging.CreateBitmapSourceFromHIcon(info.Icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            image.Freeze();
+            return image;
+        }
+        finally { DestroyIcon(info.Icon); }
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct StockIconInfo
+    {
+        public uint Size;
+        public nint Icon;
+        public int SystemIndex, IconIndex;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Path;
+    }
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    private static extern int SHGetStockIconInfo(uint id, uint flags, ref StockIconInfo info);
 
     internal static Task<ImageSource?> NavigationAsync(string? path, string? shellName, string? iconResource = null)
     {

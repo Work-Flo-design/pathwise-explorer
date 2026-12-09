@@ -28,12 +28,22 @@ public partial class SettingsWindow : Window
         UpdateVersion.Text = "Installierte Version: " + InfoWindow.ProgramVersion;
         UpdateStatus.Text = updates?.Status ?? "Updateprüfung im Testmodus deaktiviert.";
         UpdateAction.IsEnabled = updates != null && !updates.Busy;
-        UpdateAction.Content = updates?.Phase switch
+        SetUpdateAction(updates?.Phase ?? UpdatePhase.Idle, updates?.RequiresElevation == true);
+    }
+
+    internal void SetUpdateAction(UpdatePhase phase, bool requiresElevation)
+    {
+        UpdateActionLabel.Text = phase switch
         {
             UpdatePhase.Found or UpdatePhase.Downloading => "Jetzt herunterladen",
             UpdatePhase.Ready => "Jetzt aktualisieren",
             _ => "Jetzt suchen"
         };
+        bool showShield = phase == UpdatePhase.Ready && requiresElevation;
+        UpdateShield.Source = showShield ? WindowsIcons.ElevationShield : null;
+        UpdateShield.Visibility = UpdateShield.Source != null ? Visibility.Visible : Visibility.Collapsed;
+        System.Windows.Automation.AutomationProperties.SetHelpText(UpdateAction,
+            showShield ? "Windows fragt nach Administratorrechten." : "");
     }
 
     private async void UpdateAction_Click(object sender, RoutedEventArgs e)

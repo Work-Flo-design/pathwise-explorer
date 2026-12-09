@@ -101,7 +101,12 @@
      <StackPanel Margin="16">
       <TextBlock x:Name="UpdateVersion" FontWeight="SemiBold"/>
       <TextBlock x:Name="UpdateStatus" TextWrapping="Wrap" Margin="0,8,0,12" AutomationProperties.LiveSetting="Polite"/>
-      <Button x:Name="UpdateAction" Content="Jetzt suchen" Click="UpdateAction_Click" IsEnabled="False" HorizontalAlignment="Left"/>
+      <Button x:Name="UpdateAction" Click="UpdateAction_Click" IsEnabled="False" HorizontalAlignment="Left" AutomationProperties.Name="{Binding Text, ElementName=UpdateActionLabel}">
+       <StackPanel Orientation="Horizontal">
+        <Image x:Name="UpdateShield" Width="16" Height="16" Margin="0,0,6,0" Visibility="Collapsed"/>
+        <TextBlock x:Name="UpdateActionLabel" Text="Jetzt suchen" VerticalAlignment="Center"/>
+       </StackPanel>
+      </Button>
       <Separator Margin="0,18,0,15"/>
       <Label Content="Automatische Updates" Target="{Binding ElementName=AutoUpdateMode}"/>
       <ComboBox x:Name="AutoUpdateMode" SelectedIndex="0" AutomationProperties.Name="Automatische Updates">

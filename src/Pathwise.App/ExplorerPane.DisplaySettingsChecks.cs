@@ -28,6 +28,9 @@ public partial class ExplorerPane
                 "An immediate update reopens the Explorer window");
             check(!PortableUpdate.NeedsElevation(fixture) && !Directory.EnumerateFiles(fixture, ".pathwise-update-*").Any(),
                 "A writable update directory needs no UAC and leaves no write-probe file");
+            check(PortableUpdate.HasLocalVolumeMapping(Path.GetPathRoot(Environment.SystemDirectory)!)
+                && !PortableUpdate.HasLocalVolumeMapping(@"\\example\share\"),
+                "The local system volume is accepted while a UNC path has no local volume mapping");
             File.WriteAllText(file, """{"Width":1360,"Height":840,"Theme":"Dunkel"}""");
             check(SettingsStore.Read(file).TooltipOpacity == .75, "Old settings without opacity migrate to 75 percent");
             check(SettingsStore.Read(file).TooltipDelayMilliseconds == 500, "Old settings adopt the 500 ms hover delay");
@@ -61,6 +64,14 @@ public partial class ExplorerPane
                 check(dialog.SettingsTabs.Items.OfType<TabItem>().Select(t => (string)t.Header)
                     .SequenceEqual(new[] { "Allgemein", "Darstellung", "Suchindex", "Update" }), "Settings offer General, Appearance, Search Index and Update");
                 dialog.SettingsTabs.SelectedIndex = 3;
+                dialog.SetUpdateAction(UpdatePhase.Ready, requiresElevation: true);
+                check(dialog.UpdateShield.Visibility == Visibility.Visible && dialog.UpdateShield.Source != null
+                    && dialog.UpdateActionLabel.Text == "Jetzt aktualisieren", "A protected install shows the Windows shield on the update button");
+                dialog.SetUpdateAction(UpdatePhase.Found, requiresElevation: true);
+                check(dialog.UpdateShield.Visibility == Visibility.Collapsed && dialog.UpdateActionLabel.Text == "Jetzt herunterladen",
+                    "Downloading does not show the elevation shield");
+                dialog.SetUpdateAction(UpdatePhase.Ready, requiresElevation: false);
+                check(dialog.UpdateShield.Visibility == Visibility.Collapsed, "A writable installation needs no shield");
                 dialog.ConfigureUpdateUi(null, UpdateMode.OnClose);
                 check(dialog.AutoUpdateMode.Items.OfType<ComboBoxItem>().Select(item => (string)item.Content).SequenceEqual(
                     new[] { "Keine automatischen Updates", "Update beim Schliessen installieren", "Verfügbares Update melden" })

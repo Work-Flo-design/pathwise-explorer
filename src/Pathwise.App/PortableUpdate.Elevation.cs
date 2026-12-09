@@ -4,10 +4,12 @@ using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Security;
+using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
 using System.Text.Json;
+using System.Text;
 using System.Windows;
 using Pathwise.Core;
 
@@ -27,6 +29,21 @@ internal static partial class PortableUpdate
             return false;
         }
         catch (UnauthorizedAccessException) { return true; }
+        catch (IOException error) when (IsWriteProtected(error.HResult)) { return true; }
+    }
+
+    internal static bool IsWriteProtected(int error) => (error & 0xffff) == 19;
+
+    internal static bool CanRequestElevation(string folder)
+    {
+        try
+        {
+            if (IsAdministrator() || !NeedsElevation(folder)) return false;
+            VerifyProtectedInstallation(folder);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        { return false; }
     }
 
     private static bool IsAdministrator()
@@ -40,35 +57,45 @@ internal static partial class PortableUpdate
 
     private static void VerifyProtectedInstallation(string folder)
     {
-        string programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        if (string.IsNullOrEmpty(programFiles) || InteractionRules.SamePath(folder, programFiles) ||
-            !InteractionRules.IsInsideOrSame(folder, programFiles))
-            throw new UnauthorizedAccessException("Administratorfreigabe ist für geschützte Installationen unter «Programme» verfügbar.");
+        var installation = new DirectoryInfo(folder);
+        string root = installation.Root.FullName;
+        if (root.StartsWith(@"\\", StringComparison.Ordinal) || installation.Parent == null ||
+            new DriveInfo(root).DriveType is not (DriveType.Fixed or DriveType.Removable) || !HasLocalVolumeMapping(root))
+            throw new UnauthorizedAccessException("Für das Update mit Administratorfreigabe ist ein lokaler Programmordner erforderlich.");
 
-        void Check(FileSystemInfo item)
+        void Check(FileSystemInfo item, bool ancestor)
         {
             if (!item.Exists || (item.Attributes & FileAttributes.ReparsePoint) != 0)
                 throw new UnauthorizedAccessException("Die geschützte PathWise-Installation enthält einen umgeleiteten Pfad.");
             var permissions = item is DirectoryInfo directory ? (FileSystemSecurity)directory.GetAccessControl()
                 : ((FileInfo)item).GetAccessControl();
-            const FileSystemRights writable = FileSystemRights.Write | FileSystemRights.Delete |
+            const FileSystemRights changes = FileSystemRights.WriteAttributes | FileSystemRights.WriteExtendedAttributes | FileSystemRights.Delete |
                 FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions |
                 FileSystemRights.TakeOwnership | (FileSystemRights)0x50000000;
+            // Creating a sibling on a volume does not grant the ability to replace this installation.
+            var writable = ancestor ? changes : changes | FileSystemRights.Write;
             if (permissions.GetOwner(typeof(SecurityIdentifier)) is not SecurityIdentifier owner || !TrustedOwner(owner) ||
                 permissions.GetAccessRules(true, true, typeof(SecurityIdentifier)).OfType<FileSystemAccessRule>().Any(rule =>
                     rule.AccessControlType == AccessControlType.Allow && (rule.PropagationFlags & PropagationFlags.InheritOnly) == 0 &&
                     (rule.FileSystemRights & writable) != 0 && !TrustedOwner((SecurityIdentifier)rule.IdentityReference)))
-                throw new UnauthorizedAccessException("Der Programmordner oder eine Programmdatei kann von anderen Konten geändert werden.");
+                throw new UnauthorizedAccessException("Der Programmordner, eine Programmdatei oder ein übergeordneter Pfad ist nicht gegen Änderungen durch normale Benutzer geschützt.");
         }
 
-        for (var directory = new DirectoryInfo(folder); directory != null; directory = directory.Parent)
-        {
-            Check(directory);
-            if (InteractionRules.SamePath(directory.FullName, programFiles)) break;
-        }
-        foreach (var item in new DirectoryInfo(folder).EnumerateFileSystemInfos())
-            Check(item);
+        for (DirectoryInfo? directory = installation; directory != null; directory = directory.Parent)
+            Check(directory, ancestor: directory != installation);
+        foreach (var item in installation.EnumerateFileSystemInfos())
+            Check(item, ancestor: false);
     }
+
+    internal static bool HasLocalVolumeMapping(string root)
+    {
+        var target = new StringBuilder(1024);
+        return QueryDosDevice(Path.TrimEndingDirectorySeparator(root).TrimEnd('\\'), target, (uint)target.Capacity) != 0 &&
+            target.ToString().StartsWith(@"\Device\HarddiskVolume", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode)]
+    private static extern uint QueryDosDevice(string device, StringBuilder target, uint capacity);
 
     private static Process StartElevated(string target, int parent, long ticks, string version)
     {

@@ -44,6 +44,7 @@ internal sealed class UpdateCoordinator : IDisposable
     internal bool StartingInstall { get; private set; }
     internal bool InstallStarted { get; private set; }
     internal UpdatePhase Phase { get; private set; }
+    internal bool RequiresElevation { get; private set; }
     internal string Status { get; private set; } = "Noch nicht nach Updates gesucht.";
     internal bool Busy => StartingInstall || Phase is UpdatePhase.Checking or UpdatePhase.Downloading;
     internal event Action? Changed;
@@ -170,10 +171,15 @@ internal sealed class UpdateCoordinator : IDisposable
             string taskDirectory = Path.Combine(directory, Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(taskDirectory);
             var selected = release;
-            await Task.Run(() => new ProgramUpdates(http).DownloadAsync(selected, Path.Combine(taskDirectory, "release.zip"),
-                Path.Combine(taskDirectory, "package"), timeout.Token), timeout.Token);
+            bool requiresElevation = await Task.Run(async () =>
+            {
+                await new ProgramUpdates(http).DownloadAsync(selected, Path.Combine(taskDirectory, "release.zip"),
+                    Path.Combine(taskDirectory, "package"), timeout.Token);
+                return PortableUpdate.CanRequestElevation(PortableUpdate.ExecutableDirectory);
+            }, timeout.Token);
             if (lifetime.IsCancellationRequested) return;
             job = taskDirectory;
+            RequiresElevation = requiresElevation;
             Set(UpdatePhase.Ready, $"Version {release.Version} ist bereit zur Installation.");
         }
         catch (Exception ex) when (IsUpdateError(ex))

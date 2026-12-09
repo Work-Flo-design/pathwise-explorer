@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.18
+# PathWise Explorer – Stand 0.7.19
+
+Updates können die Administratorfreigabe auch in geschützten lokalen Programmordnern ausserhalb von „Programme“ anfordern. Die Schaltfläche «Jetzt aktualisieren» zeigt dann das Windows-UAC-Schild.
+
+## Stand 0.7.18
 
 Updates für geschützte Installationen unter Windows „Programme“ können eine Administratorfreigabe für die Installation anfordern. Der Einstellungsdialog wird beim Update sauber geschlossen.
 
