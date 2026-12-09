@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.7.19
+# PathWise Explorer – Stand 0.7.20
+
+Auch «Ja» in der automatischen Update-Meldung zeigt das Windows-UAC-Schild, wenn die Installation Administratorrechte benötigt.
+
+## Stand 0.7.19
 
 Updates können die Administratorfreigabe auch in geschützten lokalen Programmordnern ausserhalb von „Programme“ anfordern. Die Schaltfläche «Jetzt aktualisieren» zeigt dann das Windows-UAC-Schild.
 

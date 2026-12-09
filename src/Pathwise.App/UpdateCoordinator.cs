@@ -17,7 +17,7 @@ internal sealed class UpdateCoordinator : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer schedule = new() { Interval = TimeSpan.FromHours(6) };
     private readonly Action<bool> requestInstall;
-    private readonly Func<Version, UpdateChoice> prompt;
+    private readonly Func<Version, bool, UpdateChoice> prompt;
     private readonly Action<Version> rememberSkip;
     private readonly Version installed = Version.Parse(InfoWindow.ProgramVersion);
     private readonly string directory = Path.Combine(App.ProfilePath, "Updates");
@@ -29,7 +29,7 @@ internal sealed class UpdateCoordinator : IDisposable
     private bool automaticRunning;
 
     internal UpdateCoordinator(SavedSettings settings, Action<bool> requestInstall,
-        Func<Version, UpdateChoice> prompt, Action<Version> rememberSkip)
+        Func<Version, bool, UpdateChoice> prompt, Action<Version> rememberSkip)
     {
         this.requestInstall = requestInstall;
         this.prompt = prompt;
@@ -94,7 +94,14 @@ internal sealed class UpdateCoordinator : IDisposable
                 || lifetime.IsCancellationRequested) return;
 
             UpdateMode chosenMode = mode;
-            var choice = mode == UpdateMode.OnClose ? UpdateChoice.Later : prompt(release.Version);
+            var selected = release;
+            var choice = UpdateChoice.Later;
+            if (chosenMode == UpdateMode.Prompt)
+            {
+                bool needsElevation = await Task.Run(() => PortableUpdate.CanRequestElevation(PortableUpdate.ExecutableDirectory));
+                if (mode != chosenMode || lifetime.IsCancellationRequested || Busy || InstallStarted || !ReferenceEquals(release, selected)) return;
+                choice = prompt(selected.Version, needsElevation);
+            }
             if (mode != chosenMode || lifetime.IsCancellationRequested) return;
             if (choice == UpdateChoice.Skip)
             {

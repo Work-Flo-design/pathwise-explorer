@@ -97,13 +97,20 @@ public partial class ExplorerPane
                     ("Ja", UpdateChoice.Install), ("Nein", UpdateChoice.Skip), ("Später", UpdateChoice.Later)
                 })
                 {
-                    var popup = new UpdatePrompt(Version.Parse(skipped), dialog);
+                    var popup = new UpdatePrompt(Version.Parse(skipped), dialog, requiresElevation: true);
                     popup.Show();
                     await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                    var button = VisualChildren<Button>(popup).Single(item => Equals(item.Content, label));
+                    if (label == "Ja")
+                        check(popup.YesShield.IsVisible && popup.YesShield.Source != null,
+                            "The automatic prompt shows the Windows shield on Yes when elevation is required");
+                    var button = label == "Ja" ? popup.YesButton : VisualChildren<Button>(popup).Single(item => Equals(item.Content, label));
                     button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                     check(popup.Choice == expected && !popup.IsVisible, $"Update prompt maps {label} to {expected}");
                 }
+                var ordinaryPrompt = new UpdatePrompt(Version.Parse(skipped), dialog, requiresElevation: false);
+                check(ordinaryPrompt.YesShield.Visibility == Visibility.Collapsed && ordinaryPrompt.YesShield.Source == null,
+                    "The automatic prompt has no shield for a writable installation");
+                ordinaryPrompt.Close();
                 dialog.SettingsTabs.SelectedIndex = 1;
                 dialog.UpdateLayout();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);

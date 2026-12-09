@@ -1,4 +1,8 @@
-# Stand 0.7.19 – UAC in lokalen Programmordnern und Schild beim Update
+# Stand 0.7.20 – UAC-Schild in der automatischen Update-Meldung
+
+«Ja» zeigt das Windows-UAC-Schild, wenn PathWise für die anschliessende Installation eine Administratorfreigabe anfordern wird. Die Meldung verwendet dieselbe Prüfung des Installationspfads wie «Jetzt aktualisieren».
+
+## Stand 0.7.19 – UAC in lokalen Programmordnern und Schild beim Update
 
 Die UAC-Freigabe hängt vom Schreibzugriff und vom Schutz der lokalen Installation ab. Der Windows-Programmordner ist keine Voraussetzung mehr. Der Helfer akzeptiert lokale Volume-Pfade mit vertrauenswürdigen Zugriffsrechten für die Installation und ihre Vorfahren. Netzwerkpfade und durch normale Benutzer manipulierbare Pfade erhalten eine Fehlermeldung.
 

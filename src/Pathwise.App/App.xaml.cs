@@ -178,11 +178,11 @@ public partial class App : Application
         Shutdown();
     }
 
-    private UpdateChoice ShowUpdatePrompt(Version version)
+    private UpdateChoice ShowUpdatePrompt(Version version, bool requiresElevation)
     {
         if (exiting) return UpdateChoice.Dismissed;
         var owner = SharedSettingsDialog is { IsVisible: true } settings ? (Window)settings : explorer;
-        var prompt = new UpdatePrompt(version, owner);
+        var prompt = new UpdatePrompt(version, owner, requiresElevation);
         prompt.ShowDialog();
         return prompt.Choice;
     }

@@ -4,9 +4,15 @@ namespace Pathwise.App;
 
 public partial class UpdatePrompt : Window
 {
-    internal UpdatePrompt(Version version, Window? owner)
+    internal UpdatePrompt(Version version, Window? owner, bool requiresElevation)
     {
         InitializeComponent();
+        if (requiresElevation)
+        {
+            YesShield.Source = WindowsIcons.ElevationShield;
+            if (YesShield.Source != null) YesShield.Visibility = Visibility.Visible;
+            System.Windows.Automation.AutomationProperties.SetHelpText(YesButton, "Windows fragt nach Administratorrechten.");
+        }
         Question.Text = $"Version {version} ist verfügbar. Wollen Sie jetzt installieren?";
         if (owner is { IsVisible: true, WindowState: not WindowState.Minimized })
         {
