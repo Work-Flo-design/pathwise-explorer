@@ -4,11 +4,11 @@
     <DockPanel Margin="0,0,0,18">
       <StackPanel DockPanel.Dock="Left" Orientation="Horizontal"><Border Background="Transparent" CornerRadius="8" Padding="0" Margin="0,0,12,0"><Image Source="Assets/PathWise-Explorer-256.png" Width="38" Height="38"/></Border><StackPanel><TextBlock Text="PathWise Explorer" FontSize="23" FontWeight="SemiBold"/><TextBlock Text="Drei Bereiche. Ein klarer Weg." Foreground="{DynamicResource MutedBrush}" FontSize="12"/></StackPanel></StackPanel>
       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-        <Button x:Name="SplitButton" Content="Fenster teilen" Click="Split_Click" ToolTip="Eine zweite Hälfte mit drei Bereichen öffnen"/>
-        <Button x:Name="NewWindowButton" Content="Neues Fenster" Click="NewWindow_Click" ToolTip="Neues Fenster (Strg+N)"/>
-        <Button x:Name="SettingsButton" Content="Einstellungen" Click="Settings_Click"/>
+        <Button x:Name="SplitButton" Content="Fenster teilen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Split}" Click="Split_Click" ToolTip="Eine zweite Hälfte mit drei Bereichen öffnen"/>
+        <Button x:Name="NewWindowButton" Content="Neues Fenster" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Window}" Click="NewWindow_Click" ToolTip="Neues Fenster (Strg+N)"/>
+        <Button x:Name="SettingsButton" Content="Einstellungen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Settings}" Click="Settings_Click"/>
         <Menu x:Name="HelpMenu" Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Height="{Binding ActualHeight,ElementName=SettingsButton}" Padding="0" Margin="0" BorderThickness="0">
-          <MenuItem Header="Hilfe" Loaded="CompactHelpHeader_Loaded" Height="{Binding ActualHeight,ElementName=SettingsButton}" Padding="12,0" Margin="0" VerticalContentAlignment="Center" Background="{DynamicResource SurfaceBrush}">
+          <MenuItem Header="Hilfe" HeaderTemplate="{StaticResource ActionLabel}" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Help}" Loaded="CompactHelpHeader_Loaded" Height="{Binding ActualHeight,ElementName=SettingsButton}" Padding="12,0" Margin="0" VerticalContentAlignment="Center" Background="{DynamicResource SurfaceBrush}">
             <MenuItem Header="Hilfe" Click="Help_Click"/>
             <MenuItem Header="Über PathWise Explorer" Click="About_Click"/>
           </MenuItem>

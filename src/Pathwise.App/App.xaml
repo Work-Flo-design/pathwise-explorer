@@ -12,6 +12,16 @@
     <SolidColorBrush x:Key="HoverBrush" Color="#EDF3FC"/>
     <SolidColorBrush x:Key="HeaderInteractionTextBrush" Color="#000000"/>
     <Style TargetType="Window"><Setter Property="Background" Value="{DynamicResource CanvasBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="FontFamily" Value="{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}"/><Setter Property="FontSize" Value="{DynamicResource {x:Static SystemFonts.MessageFontSizeKey}}"/></Style>
+    <Style x:Key="ActionGlyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/><Setter Property="FontSize" Value="14"/>
+      <Setter Property="Margin" Value="0,0,6,0"/><Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <DataTemplate x:Key="ActionLabel">
+      <StackPanel Orientation="Horizontal">
+        <TextBlock Style="{StaticResource ActionGlyph}" Text="{Binding Path=(local:ActionIcon.Glyph), RelativeSource={RelativeSource Self}}"/>
+        <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+      </StackPanel>
+    </DataTemplate>
     <Style TargetType="Button">
       <Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,0,6,0"/><Setter Property="MinHeight" Value="34"/>
       <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>

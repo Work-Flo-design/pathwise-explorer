@@ -90,9 +90,12 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         panel.Children.Add(password);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = "Öffnen", IsDefault = true };
+        ActionIcon.SetGlyph(ok, ActionIcon.Folder);
         ok.Click += (_, _) => { value = password.Password; dialog.DialogResult = true; };
         buttons.Children.Add(ok);
-        buttons.Children.Add(new Button { Content = "Abbrechen", IsCancel = true });
+        var cancel = new Button { Content = "Abbrechen", IsCancel = true };
+        ActionIcon.SetGlyph(cancel, ActionIcon.Close);
+        buttons.Children.Add(cancel);
         panel.Children.Add(buttons);
         dialog.Content = panel;
         dialog.Loaded += (_, _) => password.Focus();
@@ -212,12 +215,14 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         panel.Children.Add(input);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var browse = new Button { Content = "Durchsuchen …" };
+        ActionIcon.SetGlyph(browse, ActionIcon.Folder);
         browse.Click += (_, _) =>
         {
             var picker = new OpenFolderDialog();
             if (picker.ShowDialog(dialog) == true) input.Text = picker.FolderName;
         };
         var ok = new Button { Content = "Extrahieren", IsDefault = true };
+        ActionIcon.SetGlyph(ok, ActionIcon.Download);
         ok.Click += (_, _) =>
         {
             if (Path.IsPathFullyQualified(input.Text.Trim())) dialog.DialogResult = true;
@@ -225,7 +230,9 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         };
         buttons.Children.Add(browse);
         buttons.Children.Add(ok);
-        buttons.Children.Add(new Button { Content = "Abbrechen", IsCancel = true });
+        var cancel = new Button { Content = "Abbrechen", IsCancel = true };
+        ActionIcon.SetGlyph(cancel, ActionIcon.Close);
+        buttons.Children.Add(cancel);
         panel.Children.Add(buttons);
         dialog.Content = panel;
         return dialog.ShowDialog() == true ? input.Text.Trim() : null;

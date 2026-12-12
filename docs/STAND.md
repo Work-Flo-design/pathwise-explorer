@@ -1,4 +1,8 @@
-# Stand 0.8.0 – Archive
+# Stand 0.8.1 – Symbole für Schaltflächen
+
+Beschriftete PathWise-Schaltflächen zeigen in der Hauptansicht, in Einstellungen, Hilfe, Archiv- und Update-Dialogen ein Symbol aus der Windows-Schrift Segoe MDL2 Assets. Die Sortierrichtung, Fensterteilung und Update-Aktion zeigen das Symbol für den jeweiligen Zustand. Bei nötiger Administratorfreigabe zeigt die Update-Aktion das Windows-Schild.
+
+## Stand 0.8.0 – Archive
 
 - ZIP, RAR, 7z, TAR (auch GZIP, BZIP2, XZ, Zstandard und LZMA) und CAB öffnen schreibgeschützt in den vorhandenen Bereichen. ZIPX und übliche mehrteilige ZIP-, RAR- und 7z-Archive werden über das installierte 7-Zip gelesen. Passwortabfragen und verschachtelte Archive werden unterstützt.
 - «Alle extrahieren …» schlägt einen gleichnamigen Ordner neben dem Archiv vor. Das Ziel ist wählbar. Bei Namenskonflikten stehen Ersetzen, Überspringen und Abbrechen zur Wahl. Kopieren und Drag-and-drop stellen die Auswahl als Windows-Dateiliste bereit.

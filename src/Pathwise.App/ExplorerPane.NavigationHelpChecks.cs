@@ -117,13 +117,24 @@ public partial class ExplorerPane
             var top = Host.HelpMenu.Items.OfType<MenuItem>().Single();
             check((string)top.Header == "Hilfe" && top.Items.OfType<MenuItem>().Select(x => (string)x.Header)
                 .SequenceEqual(new[] { "Hilfe", "Über PathWise Explorer" }), "Help menu exposes Help and About");
+            Host.UpdateLayout();
+            var actionButtons = VisualChildren<Button>(Commands).Where(button => button.Tag is string).ToArray();
+            check(actionButtons.Length == 6, "The file toolbar contains all six action buttons");
+            foreach (var control in actionButtons.Cast<Control>().Append(Host.SettingsButton).Append(top))
+            {
+                string glyph = ActionIcon.GetGlyph(control);
+                string label = control is Button button ? (string)button.Content : (string)top.Header;
+                var content = VisualChildren<TextBlock>(control).ToArray();
+                check(glyph.Length > 0 && content.Any(item => item.Text == glyph && item.ActualWidth > 0),
+                    $"The Windows glyph is rendered next to {label} ({string.Join(", ", content.Select(item => $"{item.Text}: {item.ActualWidth}"))})");
+            }
             var about = new InfoWindow(true) { Owner = Host };
             try
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.8.0")
-                    && InfoWindow.ProgramVersion == "0.8.0", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.8.1")
+                    && InfoWindow.ProgramVersion == "0.8.1", "About displays the actual assembly version");
                 check(about.Body.Text.Contains("GPT-6.2 Sol · Mittel"), "About shows the configured Codex model and reasoning level");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl

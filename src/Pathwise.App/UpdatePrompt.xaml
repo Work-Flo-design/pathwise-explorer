@@ -1,6 +1,7 @@
 <Window x:Class="Pathwise.App.UpdatePrompt"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Pathwise.App"
         Title="Pathwise Explorer – Update" Style="{StaticResource {x:Type Window}}"
         Width="460" SizeToContent="Height" ResizeMode="NoResize">
  <StackPanel Margin="20">
@@ -11,11 +12,12 @@
    <Button x:Name="YesButton" AutomationProperties.Name="Ja" IsDefault="True" Click="Yes_Click">
     <StackPanel Orientation="Horizontal">
      <Image x:Name="YesShield" Width="16" Height="16" Margin="0,0,6,0" Visibility="Collapsed"/>
+     <TextBlock x:Name="YesGlyph" Style="{StaticResource ActionGlyph}" Text="{x:Static local:ActionIcon.Confirm}"/>
      <TextBlock Text="Ja" VerticalAlignment="Center"/>
     </StackPanel>
    </Button>
-   <Button Content="Nein" Click="No_Click"/>
-   <Button Content="Später" Click="Later_Click"/>
+   <Button Content="Nein" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Close}" Click="No_Click"/>
+   <Button Content="Später" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Later}" Click="Later_Click"/>
   </StackPanel>
  </StackPanel>
 </Window>

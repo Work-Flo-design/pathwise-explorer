@@ -25,13 +25,19 @@ public partial class ExplorerPane
     private bool dragInProgress;
     private ListViewItem? deferredSelection;
 
+    private void UpdateSortDirectionButton()
+    {
+        SortDirection.Content = sortDescending ? "Absteigend" : "Aufsteigend";
+        ActionIcon.SetGlyph(SortDirection, sortDescending ? ActionIcon.Down : ActionIcon.Up);
+    }
+
     private void InitializeInteractions()
     {
         bool wasApplying = applyingPreferences;
         applyingPreferences = true;
         try { SortPicker.SelectedIndex = (int)sortField; }
         finally { applyingPreferences = wasApplying; }
-        SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        UpdateSortDirectionButton();
         foreach (var pane in new FrameworkElement[] { Folders, Contents, Locations })
         {
             pane.AllowDrop = true;
@@ -109,7 +115,7 @@ public partial class ExplorerPane
     private void SortDirection_Click(object sender, RoutedEventArgs e)
     {
         sortDescending = !sortDescending;
-        SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        UpdateSortDirectionButton();
         RememberFolderSort();
         ApplySort();
     }
@@ -123,7 +129,7 @@ public partial class ExplorerPane
         applyingPreferences = true;
         try { SortPicker.SelectedIndex = (int)sortField; }
         finally { applyingPreferences = wasApplying; }
-        SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+        UpdateSortDirectionButton();
         RememberFolderSort();
         ApplySort();
     }
@@ -340,6 +346,8 @@ public partial class ExplorerPane
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var cancel = new Button { Content = "Abbrechen", IsCancel = true };
         var ok = new Button { Content = "OK", IsDefault = true };
+        ActionIcon.SetGlyph(cancel, ActionIcon.Close);
+        ActionIcon.SetGlyph(ok, ActionIcon.Confirm);
         ok.Click += (_, _) =>
         {
             string name = input.Text.Trim();

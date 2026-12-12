@@ -10,7 +10,11 @@ public partial class UpdatePrompt : Window
         if (requiresElevation)
         {
             YesShield.Source = WindowsIcons.ElevationShield;
-            if (YesShield.Source != null) YesShield.Visibility = Visibility.Visible;
+            if (YesShield.Source != null)
+            {
+                YesShield.Visibility = Visibility.Visible;
+                YesGlyph.Visibility = Visibility.Collapsed;
+            }
             System.Windows.Automation.AutomationProperties.SetHelpText(YesButton, "Windows fragt nach Administratorrechten.");
         }
         Question.Text = $"Version {version} ist verfügbar. Wollen Sie jetzt installieren?";

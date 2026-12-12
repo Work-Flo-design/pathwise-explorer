@@ -85,6 +85,7 @@ public partial class MainWindow : Window
         }
         SplitDivider.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
         SplitButton.Content = enabled ? "Teilung schliessen" : "Fenster teilen";
+        ActionIcon.SetGlyph(SplitButton, enabled ? ActionIcon.Close : ActionIcon.Split);
         SplitButton.ToolTip = enabled ? "Untere Hälfte schliessen" : "Eine zweite Hälfte mit drei Bereichen öffnen";
     }
 

@@ -141,7 +141,7 @@ public partial class ExplorerPane
             sortDescending = own?.Descending ?? defaultDescending;
             contentView = own?.View is ContentView view && Enum.IsDefined(view) ? view : defaultView;
             SortPicker.SelectedIndex = (int)sortField;
-            SortDirection.Content = sortDescending ? "↓ Absteigend" : "↑ Aufsteigend";
+            UpdateSortDirectionButton();
             ViewPicker.SelectedIndex = (int)contentView;
             ApplyContentView();
         }

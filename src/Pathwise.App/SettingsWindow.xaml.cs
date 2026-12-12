@@ -42,6 +42,13 @@ public partial class SettingsWindow : Window
         bool showShield = phase == UpdatePhase.Ready && requiresElevation;
         UpdateShield.Source = showShield ? WindowsIcons.ElevationShield : null;
         UpdateShield.Visibility = UpdateShield.Source != null ? Visibility.Visible : Visibility.Collapsed;
+        UpdateActionGlyph.Visibility = UpdateShield.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        UpdateActionGlyph.Text = phase switch
+        {
+            UpdatePhase.Found or UpdatePhase.Downloading => ActionIcon.Download,
+            UpdatePhase.Ready => ActionIcon.Refresh,
+            _ => ActionIcon.Search
+        };
         System.Windows.Automation.AutomationProperties.SetHelpText(UpdateAction,
             showShield ? "Windows fragt nach Administratorrechten." : "");
     }

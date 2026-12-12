@@ -70,10 +70,12 @@ public partial class ExplorerPane
                 dialog.SettingsTabs.SelectedIndex = 3;
                 dialog.SetUpdateAction(UpdatePhase.Ready, requiresElevation: true);
                 check(dialog.UpdateShield.Visibility == Visibility.Visible && dialog.UpdateShield.Source != null
+                    && dialog.UpdateActionGlyph.Visibility == Visibility.Collapsed
                     && dialog.UpdateActionLabel.Text == "Jetzt aktualisieren", "A protected install shows the Windows shield on the update button");
                 dialog.SetUpdateAction(UpdatePhase.Found, requiresElevation: true);
-                check(dialog.UpdateShield.Visibility == Visibility.Collapsed && dialog.UpdateActionLabel.Text == "Jetzt herunterladen",
-                    "Downloading does not show the elevation shield");
+                check(dialog.UpdateShield.Visibility == Visibility.Collapsed && dialog.UpdateActionLabel.Text == "Jetzt herunterladen"
+                    && dialog.UpdateActionGlyph.Visibility == Visibility.Visible && dialog.UpdateActionGlyph.Text == ActionIcon.Download,
+                    "Downloading shows the download icon");
                 dialog.SetUpdateAction(UpdatePhase.Ready, requiresElevation: false);
                 check(dialog.UpdateShield.Visibility == Visibility.Collapsed, "A writable installation needs no shield");
                 dialog.ConfigureUpdateUi(null, UpdateMode.OnClose);

@@ -2,18 +2,24 @@
   <Grid x:Name="PaneLayout">
     <StackPanel x:Name="Commands">
     <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal"><Button x:Name="BackButton" Content="←" ToolTip="Zurück (Alt+Links)" Click="Back_Click" AutomationProperties.Name="Zurück"/><Button x:Name="ForwardButton" Content="→" ToolTip="Vorwärts (Alt+Rechts)" Click="Forward_Click" AutomationProperties.Name="Vorwärts"/><Button x:Name="UpButton" Content="↑" ToolTip="Eine Ebene höher (Alt+Oben)" Click="Up_Click" AutomationProperties.Name="Eine Ebene höher"/><Button Content="Schnellzugriff" Click="Favorites_Click"/></StackPanel>
+      <StackPanel Orientation="Horizontal"><Button x:Name="BackButton" Content="←" ToolTip="Zurück (Alt+Links)" Click="Back_Click" AutomationProperties.Name="Zurück"/><Button x:Name="ForwardButton" Content="→" ToolTip="Vorwärts (Alt+Rechts)" Click="Forward_Click" AutomationProperties.Name="Vorwärts"/><Button x:Name="UpButton" Content="↑" ToolTip="Eine Ebene höher (Alt+Oben)" Click="Up_Click" AutomationProperties.Name="Eine Ebene höher"/><Button Content="Schnellzugriff" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Pin}" Click="Favorites_Click"/></StackPanel>
       <TextBox Grid.Column="1" x:Name="Address" MinWidth="200" VerticalContentAlignment="Center" KeyDown="Address_KeyDown" AutomationProperties.Name="Aktueller Ordnerpfad" ToolTip="Pfad eingeben und Enter drücken (Strg+L)"/>
-      <Button Grid.Column="2" Content="Aktualisieren" Margin="8,0,0,0" Click="Refresh_Click" ToolTip="Aktualisieren (F5)"/>
+      <Button Grid.Column="2" Content="Aktualisieren" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Refresh}" Margin="8,0,0,0" Click="Refresh_Click" ToolTip="Aktualisieren (F5)"/>
     </Grid>
     <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6" Padding="12,9" Margin="0,0,0,12"><StackPanel>
-      <WrapPanel Margin="0,0,0,8"><Button Content="Kopieren" Tag="copy" Click="Toolbar_Action"/><Button Content="Ausschneiden" Tag="cut" Click="Toolbar_Action"/><Button Content="Einfügen" Tag="paste" Click="Toolbar_Action"/><Button Content="Neuer Ordner" Tag="new" Click="Toolbar_Action"/><Button Content="Umbenennen" Tag="rename" Click="Toolbar_Action"/><Button Content="Löschen" Tag="delete" Click="Toolbar_Action"/>
+      <WrapPanel Margin="0,0,0,8">
+        <Button Content="Kopieren" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Copy}" Tag="copy" Click="Toolbar_Action"/>
+        <Button Content="Ausschneiden" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Cut}" Tag="cut" Click="Toolbar_Action"/>
+        <Button Content="Einfügen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Paste}" Tag="paste" Click="Toolbar_Action"/>
+        <Button Content="Neuer Ordner" local:ActionIcon.Glyph="{x:Static local:ActionIcon.NewFolder}" Tag="new" Click="Toolbar_Action"/>
+        <Button Content="Umbenennen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Rename}" Tag="rename" Click="Toolbar_Action"/>
+        <Button Content="Löschen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Delete}" Tag="delete" Click="Toolbar_Action"/>
         <TextBlock Text="Sortieren nach" VerticalAlignment="Center" Margin="12,0,8,0"/>
         <ComboBox x:Name="SortPicker" Width="145" MinHeight="32" SelectionChanged="Sort_Changed" AutomationProperties.Name="Sortieren nach"><ComboBoxItem Content="Name"/><ComboBoxItem Content="Dateityp"/><ComboBoxItem Content="Grösse"/><ComboBoxItem Content="Erstellt"/><ComboBoxItem Content="Geändert"/></ComboBox>
-        <Button x:Name="SortDirection" Content="↑ Aufsteigend" Margin="6,0,0,0" Click="SortDirection_Click"/>
+        <Button x:Name="SortDirection" Content="Aufsteigend" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Up}" Margin="6,0,0,0" Click="SortDirection_Click"/>
         <TextBlock Text="Ansicht" VerticalAlignment="Center" Margin="14,0,8,0"/>
         <ComboBox x:Name="ViewPicker" Width="185" MinHeight="32" SelectionChanged="View_Changed" AutomationProperties.Name="Ansicht rechts"/>
-        <Button Content="Ordner zurücksetzen" Margin="8,0,0,0" Click="ResetFolder_Click" ToolTip="Standardwerte wiederherstellen"/>
+        <Button Content="Ordner zurücksetzen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Reset}" Margin="8,0,0,0" Click="ResetFolder_Click" ToolTip="Standardwerte wiederherstellen"/>
       </WrapPanel>
     </StackPanel></Border>
     </StackPanel>
@@ -57,7 +63,7 @@
       </Grid></Border>
     </Grid>
     <DockPanel x:Name="Footer" Margin="2,12,2,0" TextElement.FontSize="12">
-      <TextBlock DockPanel.Dock="Right" Text="0.8.0 · Testversion" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0"/>
+      <TextBlock DockPanel.Dock="Right" Text="0.8.1 · Testversion" Foreground="{DynamicResource MutedBrush}" Margin="12,0,0,0"/>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <TextBlock x:Name="Summary" Text="0 Ordner · 0 Dateien · 0 B gesamt"/>
