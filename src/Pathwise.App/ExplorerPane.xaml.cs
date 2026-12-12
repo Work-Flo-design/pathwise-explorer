@@ -262,6 +262,7 @@ public partial class ExplorerPane : UserControl
 
     private async Task NavigateAsync(string? path, int historyDirection = 0)
     {
+        CloseArchive();
         CancelRightSearch();
         CancelFolderHover();
         navigationCancellation?.Cancel();
@@ -414,6 +415,7 @@ public partial class ExplorerPane : UserControl
             if (SearchActive) SearchInput.Clear();
             await NavigateAsync(entry.FullPath == "@favorites" ? null : entry.FullPath);
         }
+        else if (ArchiveReader.IsArchive(entry.Name)) await OpenArchiveAsync(entry.FullPath);
         else
             try { Process.Start(new ProcessStartInfo(entry.FullPath) { UseShellExecute = true }); }
             catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { Status.Text = "Datei konnte nicht geöffnet werden: " + ex.Message; }
@@ -425,11 +427,21 @@ public partial class ExplorerPane : UserControl
         if (e.Key != Key.Enter) return;
         e.Handled = true;
         var path = Address.Text.Trim().Trim('"');
-        if (path.Length > 0) await NavigateAsync(path.Equals("Schnellzugriff", StringComparison.OrdinalIgnoreCase) ? null : path);
+        if (path.Length == 0) return;
+        if (ArchiveReader.IsArchive(path) && Path.IsPathFullyQualified(path)) await OpenArchiveAsync(path);
+        else await NavigateAsync(path.Equals("Schnellzugriff", StringComparison.OrdinalIgnoreCase) ? null : path);
     }
-    private async void Back_Click(object sender, RoutedEventArgs e) { if (history.CanBack) await NavigateAsync(history.BackTarget, -1); }
+    private async void Back_Click(object sender, RoutedEventArgs e)
+    {
+        if (archiveView != null) archiveView.Up();
+        else if (history.CanBack) await NavigateAsync(history.BackTarget, -1);
+    }
     private async void Forward_Click(object sender, RoutedEventArgs e) { if (history.CanForward) await NavigateAsync(history.ForwardTarget, 1); }
-    private async void Up_Click(object sender, RoutedEventArgs e) => await NavigateUpAsync();
+    private async void Up_Click(object sender, RoutedEventArgs e)
+    {
+        if (archiveView != null) archiveView.Up();
+        else await NavigateUpAsync();
+    }
     private async Task NavigateUpAsync()
     {
         var departed = history.Current;
@@ -476,13 +488,19 @@ public partial class ExplorerPane : UserControl
         if (revision == refreshVersion && navigation == navigationVersion)
             foreach (var entry in Contents.Items.OfType<BrowserEntry>().Where(e => selectedFiles.Contains(e.FullPath))) Contents.SelectedItems.Add(entry);
     }
-    internal bool HasRunningFileOperation => fileOperationBusy;
+    internal bool HasRunningFileOperation => fileOperationBusy || archiveView?.IsBlockingHost == true;
     internal void OpenNewWindow() { if (!IsSearchTest) App.CurrentApp.OpenExplorer(); }
     internal void FocusFiles() => Contents.Focus();
     internal void ReportBusy() => Status.Text = "Bitte die laufende Dateiaktion abschliessen.";
     internal async void HandleWindowKey(KeyEventArgs e)
     {
         if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control) { OpenNewWindow(); e.Handled = true; return; }
+        if (archiveView != null && !(e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control))
+        {
+            if (Keyboard.Modifiers == ModifierKeys.Alt && (e.Key == Key.System ? e.SystemKey : e.Key) is Key.Left or Key.Up)
+            { e.Handled = true; archiveView.Up(); }
+            return;
+        }
         if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; return; }
         if (e.Key == Key.Escape && SearchActive) { SearchInput.Clear(); e.Handled = true; return; }
         if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { Address.Focus(); Address.SelectAll(); e.Handled = true; }
@@ -507,6 +525,7 @@ public partial class ExplorerPane : UserControl
     internal void StopExplorer()
     {
         closing = true;
+        CloseArchive();
         CancelRightSearch();
         searchNoticeTimer.Stop();
         ReleaseWindowIndex();
@@ -542,6 +561,12 @@ public partial class ExplorerPane : UserControl
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--archives-only"))
+            {
+                await RunArchiveChecksAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--update-dialog-close-only"))
             {
                 var app = App.CurrentApp;

@@ -1,4 +1,10 @@
-# PathWise Explorer – Stand 0.7.22
+# PathWise Explorer – Stand 0.8.0
+
+Archive per Doppelklick durchsuchen oder mit «Alle extrahieren …» entpacken. Unterstützt werden ZIP, RAR, 7z, TAR und komprimierte TAR-Varianten sowie CAB. Dateien und Ordner lassen sich aus dem Archiv kopieren oder herausziehen. ZIP-basierte Dokumente und technische Container lassen sich über «Inhalt anzeigen» in einem separaten Fenster prüfen.
+
+Für Archivfunktionen wird ein lokal installiertes [7-Zip](https://www.7-zip.org/) benötigt.
+
+## Stand 0.7.22
 
 Unter Einstellungen → Update stehen die drei Update-Modi mit neuen Beschriftungen zur Auswahl.
 

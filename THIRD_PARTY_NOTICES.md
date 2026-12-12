@@ -1,5 +1,7 @@
 # Komponentenstand des Prototyps
 
+Seit 0.8.0 werden Archivfunktionen über das separat installierte 7-Zip von Igor Pavlov ausgeführt. Getestet mit [7-Zip 26.06](https://github.com/ip7z/7zip/releases/tag/26.06). PathWise liefert weder 7-Zip-Dateien noch dessen Quellcode mit. Für 7-Zip gelten die [Lizenzhinweise des Herstellers](https://www.7-zip.org/license.txt), einschliesslich LGPL, BSD und unRAR-Einschränkung.
+
 Der Quellcode des Prototyps enthält keine übernommenen Drittanbieter-Bibliotheken aus fremden Softwareprodukten kopierten Grafikdateien. Es werden keine zusätzlichen NuGet-Pakete bezogen.
 
 Verwendete Plattform: .NET 10, WPF und Windows-Schnittstellen. Die Programmversion wird frameworkabhängig ausgeliefert und verwendet das auf dem Zielrechner installierte .NET Windows Desktop Runtime. Die Runtime wird diesem Archiv nicht beigelegt.

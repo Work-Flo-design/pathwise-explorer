@@ -189,6 +189,11 @@ public partial class ExplorerPane
             Add(pinned ? "Von Schnellzugriff lösen" : "An Schnellzugriff anheften", pinned ? "quick-unpin" : "quick-pin", !quickAccessBusy);
         }
         Add("Öffnen mit …", "openwith", one && !selected[0].IsDirectory);
+        if (selected is [{ IsDirectory: false } archiveEntry])
+        {
+            if (ArchiveReader.IsArchive(archiveEntry.Name)) Add("Alle extrahieren …", "archive-extract", true);
+            else if (ArchiveReader.IsContainer(archiveEntry.Name)) Add("Inhalt anzeigen", "archive-inspect", true);
+        }
         if (one && Path.GetExtension(selected[0].Name).Equals(".exe", StringComparison.OrdinalIgnoreCase)) Add("Als Administrator ausführen", "admin", true);
         menu.Items.Add(new Separator());
         Add("Ausschneiden", "cut", mutable); Add("Kopieren", "copy", mutable);
@@ -211,6 +216,12 @@ public partial class ExplorerPane
     {
         var pane = activePane ?? Contents;
         string command = (string)((Button)sender).Tag;
+        if (archiveView != null)
+        {
+            if (command == "copy") await archiveView.CopyAsync();
+            else Status.Text = "Das Archiv ist schreibgeschützt.";
+            return;
+        }
         await ExecuteCommandAsync(command, SelectedEntries(pane), CommandDestination(pane, command));
     }
 
@@ -243,6 +254,12 @@ public partial class ExplorerPane
             var owner = new WindowInteropHelper(Host).Handle;
             switch (command)
             {
+                case "archive-extract":
+                    if (selected is [var archive]) await OpenArchiveAsync(archive.FullPath, extract: true);
+                    break;
+                case "archive-inspect":
+                    if (selected is [var container]) await InspectContainerAsync(container.FullPath);
+                    break;
                 case "search-parent": if (selected is [var result]) await OpenSearchParentAsync(result); break;
                 case "open": foreach (var entry in selected) await OpenEntryAsync(entry); break;
                 case "quick-pin": case "quick-unpin":
@@ -362,7 +379,7 @@ public partial class ExplorerPane
     {
         if (closing) return;
         await RefreshTreeParentsAsync(parents);
-        if (!closing && !IsLoadingView && parents.Any(path =>
+        if (!closing && archiveView == null && !IsLoadingView && parents.Any(path =>
                 InteractionRules.SamePath(path, history.Current) || InteractionRules.SamePath(path, rightPath)))
             await RefreshAsync(false);
     }
@@ -553,7 +570,9 @@ public partial class ExplorerPane
     {
         var sources = e.Data.GetData(DataFormats.FileDrop) as string[] ?? [];
         var destination = DropDestination(pane, e.OriginalSource as DependencyObject);
-        var action = fileOperationBusy || IsLoadingView ? TransferAction.None : InteractionRules.ResolveTransfer(sources, destination, e.KeyStates.HasFlag(DragDropKeyStates.ControlKey), e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey), e.KeyStates.HasFlag(DragDropKeyStates.AltKey), StorageSourceCatalog.Current.Identity);
+        var action = fileOperationBusy || IsLoadingView ? TransferAction.None
+            : e.Data.GetDataPresent(ArchiveBrowser.DragFormat) && destination != null && sources.Length > 0 ? TransferAction.Copy
+            : InteractionRules.ResolveTransfer(sources, destination, e.KeyStates.HasFlag(DragDropKeyStates.ControlKey), e.KeyStates.HasFlag(DragDropKeyStates.ShiftKey), e.KeyStates.HasFlag(DragDropKeyStates.AltKey), StorageSourceCatalog.Current.Identity);
         if (action == TransferAction.Move && destination != null && sources.All(p => InteractionRules.SamePath(Path.GetDirectoryName(p), destination))) action = TransferAction.None;
         var effect = action switch { TransferAction.Copy => DragDropEffects.Copy, TransferAction.Move => DragDropEffects.Move, TransferAction.Link => DragDropEffects.Link, _ => DragDropEffects.None };
         if ((effect & e.AllowedEffects) == 0) { effect = DragDropEffects.None; action = TransferAction.None; }

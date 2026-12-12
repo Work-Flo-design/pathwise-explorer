@@ -561,3 +561,12 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - Ein umschaltbarer horizontaler Splitmodus zeigt oben und unten jeweils Baum, Ordnerliste und Inhalt. Die Trennlinie ist verschiebbar. Pfad, Verlauf und Suche bleiben pro Hälfte unabhängig.
 - Die untere Hälfte zeigt beim ersten Öffnen den oben sichtbaren Ordner. Danach wird ihr letzter Pfad wieder geöffnet. Das Programm startet mit einer Hälfte.
 - Adressfeld, Befehlsleiste und Tastenkürzel folgen der markierten aktiven Hälfte. Kopieren, Ausschneiden und Einfügen funktionieren zwischen beiden Hälften. Beim Ziehen gelten die Quellenregeln und Zusatztasten der normalen Ansicht.
+
+## Freigabe 0.8.0 – Archive
+
+- ZIP, RAR, 7z, TAR samt komprimierten Varianten und CAB direkt in der Ordnerstruktur von PathWise anzeigen. Für diese Formate „Alle extrahieren …“ anbieten.
+- Ein Doppelklick auf ein gewöhnliches Archiv führt in die PathWise-Archivansicht. Über „Öffnen mit …“ bleibt ein externes Programm wählbar.
+- Archive schreibgeschützt anzeigen. Einzelne Dateien und Ordner lassen sich per Strg+C / Strg+V oder per Drag-and-drop aus dem Archiv herauskopieren.
+- „Alle extrahieren …“ schlägt einen gleichnamigen Ordner neben dem Archiv vor. Das Ziel ist änderbar. Bei Konflikten mit vorhandenen Dateien nachfragen.
+- Mehrteilige und passwortgeschützte Archive öffnen. Verschachtelte Archive möglichst in derselben Etappe öffnen. Bei fehlenden Teilen, falschem Passwort, beschädigten Archiven oder nicht unterstützten Varianten eine verständliche Fehlermeldung anzeigen.
+- Bei technischen Containern ist der Doppelklick dem zugeordneten Programm vorbehalten. «Inhalt anzeigen» öffnet ZIP-basierte Container wie DOCX, XLSX, PPTX, ODF, APK, JAR und EPUB in einem separaten Fenster mit einem Bereich. MSI, MSIX, ISO und Installer-EXE bleiben für eine spätere Etappe vorgesehen.

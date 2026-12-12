@@ -1,4 +1,11 @@
-# Stand 0.7.22 – Beschriftungen für den Update-Modus
+# Stand 0.8.0 – Archive
+
+- ZIP, RAR, 7z, TAR (auch GZIP, BZIP2, XZ, Zstandard und LZMA) und CAB öffnen schreibgeschützt in den vorhandenen Bereichen. ZIPX und übliche mehrteilige ZIP-, RAR- und 7z-Archive werden über das installierte 7-Zip gelesen. Passwortabfragen und verschachtelte Archive werden unterstützt.
+- «Alle extrahieren …» schlägt einen gleichnamigen Ordner neben dem Archiv vor. Das Ziel ist wählbar. Bei Namenskonflikten stehen Ersetzen, Überspringen und Abbrechen zur Wahl. Kopieren und Drag-and-drop stellen die Auswahl als Windows-Dateiliste bereit.
+- «Inhalt anzeigen» öffnet ZIP-basierte technische Container wie DOCX, XLSX, PPTX, ODF, APK, JAR und EPUB in einem separaten Fenster mit einer Liste. MSI, MSIX, ISO und Installer-EXE bleiben eine spätere Etappe.
+- Archivfunktionen benötigen separat installiertes 7-Zip. Extraktionen prüfen die Zielpfade, überspringen Archivverknüpfungen und übernehmen Dateien erst nach erfolgreichem Entpacken.
+
+## Stand 0.7.22 – Beschriftungen für den Update-Modus
 
 Unter Einstellungen → Update zeigt «Update-Modus» die Optionen «Updates nur manuell suchen und installieren», «Updates beim Schliessen automatisch installieren» und «Bei verfügbaren Updates benachrichtigen». Gespeicherte Modi behalten ihre Bedeutung.
 

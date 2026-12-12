@@ -1,0 +1,48 @@
+<UserControl x:Class="Pathwise.App.ArchiveBrowser"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             PreviewKeyDown="Archive_KeyDown">
+ <Border Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6">
+  <DockPanel Margin="8">
+   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+    <Button x:Name="CloseArchiveButton" DockPanel.Dock="Right" Content="Schliessen" Click="Close_Click"/>
+    <Button x:Name="ExtractAllButton" DockPanel.Dock="Right" Content="Alle extrahieren …" Click="ExtractAll_Click"/>
+    <Button x:Name="ArchiveUpButton" DockPanel.Dock="Left" Content="↑" AutomationProperties.Name="Eine Ebene höher" Click="Up_Click"/>
+    <StackPanel Margin="8,0">
+     <TextBlock x:Name="ArchiveTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+     <TextBlock Text="Schreibgeschützt" Foreground="{DynamicResource MutedBrush}"/>
+    </StackPanel>
+   </DockPanel>
+   <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
+    <Button x:Name="CancelArchiveButton" DockPanel.Dock="Right" Content="Abbrechen" Click="Cancel_Click" Visibility="Collapsed"/>
+    <TextBlock x:Name="ArchiveStatus" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+   </DockPanel>
+   <Grid>
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition x:Name="ArchiveFoldersWidth" Width="1*"/>
+     <ColumnDefinition Width="2*"/>
+    </Grid.ColumnDefinitions>
+    <ListView x:Name="ArchiveFolders" Margin="0,0,8,0" DisplayMemberPath="Name" SelectionChanged="Folder_Selected"
+              MouseDoubleClick="Entry_DoubleClick" GotKeyboardFocus="SelectionList_Focused" PreviewMouseLeftButtonDown="DragStart_MouseDown"
+              PreviewMouseMove="Drag_Move" AutomationProperties.Name="Ordner im Archiv"/>
+    <ListView x:Name="ArchiveContents" Grid.Column="1" SelectionMode="Extended" MouseDoubleClick="Entry_DoubleClick"
+              GotKeyboardFocus="SelectionList_Focused" PreviewMouseRightButtonDown="SelectionList_RightClick"
+              PreviewMouseLeftButtonDown="DragStart_MouseDown" PreviewMouseMove="Drag_Move" AutomationProperties.Name="Inhalt des Archivs">
+     <ListView.View>
+      <GridView>
+       <GridViewColumn Header="Name" Width="245" DisplayMemberBinding="{Binding Name}"/>
+       <GridViewColumn Header="Bytes" Width="76" DisplayMemberBinding="{Binding Length, StringFormat={}{0:N0}}"/>
+       <GridViewColumn Header="Geändert" Width="130" DisplayMemberBinding="{Binding Modified, StringFormat=g}"/>
+      </GridView>
+     </ListView.View>
+     <ListView.ContextMenu>
+      <ContextMenu>
+       <MenuItem Header="Kopieren" Click="Copy_Click"/>
+       <MenuItem Header="Auswahl extrahieren …" Click="ExtractSelection_Click"/>
+      </ContextMenu>
+     </ListView.ContextMenu>
+    </ListView>
+   </Grid>
+  </DockPanel>
+ </Border>
+</UserControl>

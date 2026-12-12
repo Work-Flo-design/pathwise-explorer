@@ -1,0 +1,178 @@
+using System.Diagnostics;
+using System.Formats.Tar;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using Pathwise.Core;
+
+namespace Pathwise.App;
+
+public partial class ExplorerPane
+{
+    private async Task RunArchiveChecksAsync(string fixture, Action<bool, string> check)
+    {
+        string sevenZip = ArchiveReader.FindEngine() ?? throw new InvalidOperationException("7-Zip is required for the archive checks.");
+        string root = Path.Combine(fixture, "archive-fixtures");
+        Directory.CreateDirectory(root);
+        string input = Path.Combine(root, "source");
+        Directory.CreateDirectory(input);
+        string sample = Path.Combine(input, "sample.txt");
+        File.WriteAllText(sample, "Archivprüfung");
+
+        static async Task RunTool(string file, string workingDirectory, params string[] args)
+        {
+            var options = new ProcessStartInfo(file)
+            {
+                WorkingDirectory = workingDirectory, UseShellExecute = false, CreateNoWindow = true,
+                RedirectStandardOutput = true, RedirectStandardError = true
+            };
+            foreach (string arg in args) options.ArgumentList.Add(arg);
+            using var process = Process.Start(options)!;
+            var output = process.StandardOutput.ReadToEndAsync();
+            var errors = process.StandardError.ReadToEndAsync();
+            await process.WaitForExitAsync();
+            if (process.ExitCode != 0) throw new InvalidOperationException((await errors) + (await output));
+        }
+
+        static async Task<string> ReadText(ArchiveReader archive, ArchiveItem item)
+        {
+            using var result = new MemoryStream();
+            await archive.ExtractAsync(item, result, CancellationToken.None);
+            return Encoding.UTF8.GetString(result.ToArray());
+        }
+
+        string archivePath = Path.Combine(root, "ordinary.zip");
+        string innerPath = Path.Combine(root, "inner.zip");
+        using (var inner = ZipFile.Open(innerPath, ZipArchiveMode.Create)) inner.CreateEntryFromFile(sample, "inner.txt");
+        using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
+        {
+            zip.CreateEntryFromFile(sample, "Ordner/note [1].txt");
+            zip.CreateEntryFromFile(innerPath, "inner.zip");
+            zip.CreateEntry("leer.txt");
+        }
+        var zipReader = await ArchiveReader.OpenAsync(archivePath, null, CancellationToken.None);
+        var note = zipReader.Entries.Single(item => item.Name == "note [1].txt");
+        check(zipReader.Entries.Any(item => item.Name == "Ordner" && item.IsDirectory) && await ReadText(zipReader, note) == "Archivprüfung",
+            "ZIP folders are reconstructed and literal names extract correctly");
+        check(await ReadText(zipReader, zipReader.Entries.Single(item => item.Name == "leer.txt")) == "", "Empty ZIP entries extract successfully");
+
+        string destination = Path.Combine(root, "extracted");
+        await ArchiveExport.StoreAsync(zipReader, zipReader.Entries, destination, "", _ => Task.FromResult(ArchiveConflict.Cancel), CancellationToken.None);
+        var extracted = Path.Combine(destination, "Ordner", note.Name);
+        File.WriteAllText(extracted, "existing");
+        await ArchiveExport.StoreAsync(zipReader, [note], destination, "", _ => Task.FromResult(ArchiveConflict.Skip), CancellationToken.None);
+        check(File.ReadAllText(extracted) == "existing", "Skipping a conflict preserves the existing file");
+        await ArchiveExport.StoreAsync(zipReader, [note], destination, "", _ => Task.FromResult(ArchiveConflict.Replace), CancellationToken.None);
+        check(File.ReadAllText(extracted) == "Archivprüfung", "Replacing a conflict commits the complete extracted file");
+
+        string enclosingArchive = Path.Combine(root, "leer.txt");
+        File.Copy(archivePath, enclosingArchive);
+        byte[] originalArchive = File.ReadAllBytes(enclosingArchive);
+        bool refusedReplacement = false;
+        try
+        {
+            var sameName = zipReader.Entries.Single(item => item.Name == "leer.txt");
+            await ArchiveExport.StoreAsync(zipReader, [sameName], root, "",
+                _ => Task.FromResult(ArchiveConflict.Replace), CancellationToken.None, enclosingArchive);
+        }
+        catch (IOException ex) when (ex.Message.Contains("Quellarchiv", StringComparison.Ordinal))
+        {
+            refusedReplacement = true;
+        }
+        check(refusedReplacement && File.ReadAllBytes(enclosingArchive).SequenceEqual(originalArchive),
+            "Extracting from an inner archive cannot replace the enclosing source file");
+
+        string encrypted = Path.Combine(root, "password.7z");
+        const string password = "archive-check-password";
+        await RunTool(sevenZip, input, "a", "-p" + password, "-mhe=on", encrypted, "sample.txt");
+        try
+        {
+            await ArchiveReader.OpenAsync(encrypted, null, CancellationToken.None);
+            check(false, "A header-encrypted 7z file requires a password");
+        }
+        catch (ArchivePasswordRequiredException) { check(true, "A header-encrypted 7z file requires a password"); }
+        var encryptedReader = await ArchiveReader.OpenAsync(encrypted, password, CancellationToken.None);
+        check(await ReadText(encryptedReader, encryptedReader.Entries.Single()) == "Archivprüfung", "An encrypted 7z file opens and extracts with its password");
+
+        string large = Path.Combine(input, "large.txt");
+        File.WriteAllText(large, new string('x', 4096));
+        string split = Path.Combine(root, "split.7z");
+        await RunTool(sevenZip, input, "a", "-mx=0", "-v1k", split, "large.txt");
+        var multipart = await ArchiveReader.OpenAsync(split + ".002", null, CancellationToken.None);
+        check((await ReadText(multipart, multipart.Entries.Single())).Length == 4096, "Selecting a subsequent volume resolves the first volume and reads the complete file");
+
+        string cab = Path.Combine(root, "archive.cab");
+        await RunTool(Path.Combine(Environment.SystemDirectory, "makecab.exe"), root, sample, cab);
+        var cabinet = await ArchiveReader.OpenAsync(cab, null, CancellationToken.None);
+        check(await ReadText(cabinet, cabinet.Entries.Single()) == "Archivprüfung", "CAB lists and extracts the embedded file");
+
+        string tar = Path.Combine(root, "archive.tar");
+        TarFile.CreateFromDirectory(input, tar, includeBaseDirectory: false);
+        var tarReader = await ArchiveReader.OpenAsync(tar, null, CancellationToken.None);
+        check(await ReadText(tarReader, tarReader.Entries.Single(item => item.Name == "sample.txt")) == "Archivprüfung", "TAR lists and extracts files");
+        string gzip = tar + ".gz";
+        await using (var gzipFile = File.Create(gzip))
+        await using (var compression = new GZipStream(gzipFile, CompressionLevel.Fastest))
+        await using (var tarFile = File.OpenRead(tar))
+            await tarFile.CopyToAsync(compression);
+
+        await NavigateAsync(root);
+        Contents.SelectedItem = Contents.Items.OfType<BrowserEntry>().Single(entry => entry.FullPath == archivePath);
+        check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Any(item => Equals(item.Header, "Alle extrahieren …")),
+            "The ordinary archive context menu offers Extract All");
+        await OpenEntryAsync((BrowserEntry)Contents.SelectedItem);
+        var view = archiveView ?? throw new InvalidOperationException("The archive view did not open.");
+        check(view.ArchiveFolders.Items.Count == 1 && view.ArchiveContents.Items.Count == 3
+            && Locations.Visibility == Visibility.Visible, "An ordinary archive opens inside the existing three-pane Explorer");
+        view.ArchiveContents.SelectedItem = view.ArchiveContents.Items.OfType<ArchiveItem>().Single(item => item.Name == "Ordner");
+        await view.ExportSelectionAsync(data =>
+        {
+            string[] paths = (string[])data.GetData(DataFormats.FileDrop)!;
+            check(data.GetDataPresent(ArchiveBrowser.DragFormat) && paths.Length == 1
+                && File.ReadAllText(Path.Combine(paths[0], "note [1].txt")) == "Archivprüfung",
+                "Clipboard and drag supply a Windows copy payload for the selected folder and its files");
+            return false;
+        });
+        await view.OpenChildAsync(view.ArchiveContents.Items.OfType<ArchiveItem>().Single(item => item.Name == "inner.zip"));
+        check(view.ArchiveContents.Items.OfType<ArchiveItem>().Single().Name == "inner.txt", "A nested archive opens inside the archive view");
+        view.Up();
+        check(view.ArchiveContents.Items.Count == 3, "Leaving the nested archive restores its parent");
+        CloseArchive();
+        await OpenArchiveAsync(gzip);
+        check(archiveView?.ArchiveContents.Items.OfType<ArchiveItem>().Any(item => item.Name == "sample.txt") == true,
+            "TAR.GZ directly shows the entries of the enclosed TAR");
+        CloseArchive();
+
+        foreach (var (extension, format) in new[] { ("bz2", "-j"), ("xz", "-J"), ("zst", "--zstd"), ("lzma", "--lzma") })
+        {
+            string wrapped = tar + "." + extension;
+            await RunTool(Path.Combine(Environment.SystemDirectory, "tar.exe"), input, format, "-cf", wrapped, "sample.txt");
+            await OpenArchiveAsync(wrapped);
+            check(archiveView?.ArchiveContents.Items.OfType<ArchiveItem>().SingleOrDefault()?.Name == "sample.txt",
+                $"TAR.{extension} directly shows the entries of the enclosed TAR");
+            CloseArchive();
+        }
+
+        string document = Path.Combine(root, "example.docx");
+        File.Copy(innerPath, document);
+        await RefreshAsync(false);
+        Contents.SelectedItem = Contents.Items.OfType<BrowserEntry>().Single(entry => entry.FullPath == document);
+        check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Any(item => Equals(item.Header, "Inhalt anzeigen")),
+            "A technical ZIP-based document has a separate Inspect command");
+        await InspectContainerAsync(document);
+        var inspector = Host.OwnedWindows.OfType<Window>().Single(window => window.Content is ArchiveBrowser);
+        check(inspector.Content is ArchiveBrowser tool && tool.ArchiveFolders.Visibility == Visibility.Collapsed
+            && tool.ArchiveContents.Items.Count == 1, "The technical inspector displays a single archive pane");
+        inspector.Close();
+
+        string? rar = Environment.GetCommandLineArgs().FirstOrDefault(arg => arg.StartsWith("--archive-rar=", StringComparison.Ordinal));
+        if (rar != null)
+        {
+            var rarReader = await ArchiveReader.OpenAsync(rar["--archive-rar=".Length..], null, CancellationToken.None);
+            check(await ReadText(rarReader, rarReader.Entries.Single(item => item.Name == "helloworld.txt")) == "hello libarchive test suite!\n",
+                "The public libarchive RAR5 reference archive lists and extracts correctly");
+        }
+    }
+}

@@ -53,7 +53,7 @@ public partial class ExplorerPane
             if (closing || revision != quickAccessVersion) return;
             quickAccessError = null;
             ApplyQuickAccess(entries);
-            if (refreshView && quickAccessViewDirty && history.Current == null && !IsLoadingView && !fileOperationBusy) await RefreshAsync(false);
+            if (refreshView && quickAccessViewDirty && history.Current == null && archiveView == null && !IsLoadingView && !fileOperationBusy) await RefreshAsync(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException or NotSupportedException or ArgumentException or System.Security.SecurityException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
         {
