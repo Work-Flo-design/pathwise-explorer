@@ -604,6 +604,12 @@ public partial class ExplorerPane : UserControl
                 report.Add($"{report.Count} window checks passed.");
                 return;
             }
+            if (Environment.GetCommandLineArgs().Contains("--new-menu-only"))
+            {
+                await CheckNewMenuAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--split-only"))
             {
                 await RunSplitChecksAsync(fixture, Assert);

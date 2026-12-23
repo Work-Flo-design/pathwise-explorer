@@ -205,7 +205,7 @@ public partial class ExplorerPane
         Add("Ausschneiden", "cut", mutable); Add("Kopieren", "copy", mutable);
         Add("Einfügen", "paste", destination != null && HasClipboardFiles());
         Add("Löschen", "delete", mutable); Add("Umbenennen", "rename", one && mutable);
-        Add("Neuer Ordner …", "new", destination != null);
+        if (destination != null) menu.Items.Add(BuildNewMenu(menu, destination));
         menu.Items.Add(new Separator());
         Add("Als ZIP komprimieren …", "zip", mutable);
         if (selected is [{ IsDirectory: true } drive] && ShellActions.CanFormatDrive(drive.FullPath))
@@ -213,6 +213,60 @@ public partial class ExplorerPane
         Add("Pfad kopieren", "path", any);
         Add("Eigenschaften", "properties", any);
         return menu;
+    }
+
+    private MenuItem BuildNewMenu(ContextMenu context, string destination)
+    {
+        var submenu = new MenuItem { Header = "Neu", IsEnabled = !fileOperationBusy };
+        submenu.Items.Add(new MenuItem { Header = "Wird geladen …", IsEnabled = false });
+        ShellNewMenu? entries = null;
+        submenu.SubmenuOpened += (_, e) =>
+        {
+            if (!ReferenceEquals(e.Source, submenu) || entries != null) return;
+            submenu.Items.Clear();
+            try
+            {
+                entries = new ShellNewMenu(destination);
+                foreach (var entry in entries.Items)
+                {
+                    var item = new MenuItem { Header = entry.Label, IsEnabled = entry.Enabled };
+                    item.Click += async (_, _) =>
+                    {
+                        try
+                        {
+                            await RunFileOperation(() =>
+                            {
+                                entries!.Invoke(entry, new WindowInteropHelper(Host).Handle);
+                                return Task.FromResult(true);
+                            }, [destination]);
+                        }
+                        catch (Exception error) when (error is System.Runtime.InteropServices.ExternalException
+                            or UnauthorizedAccessException or InvalidOperationException or IOException)
+                        {
+                            Status.Text = "Neu: " + error.Message;
+                        }
+                    };
+                    submenu.Items.Add(item);
+                }
+                if (submenu.Items.Count != 0) return;
+            }
+            catch (Exception error) when (error is System.Runtime.InteropServices.ExternalException
+                or InvalidCastException or UnauthorizedAccessException or InvalidOperationException or IOException)
+            {
+                Status.Text = "Das Windows-Untermenü konnte nicht geladen werden: " + error.Message;
+            }
+            var folder = new MenuItem { Header = "Ordner" };
+            folder.Click += async (_, _) => await ExecuteCommandAsync("new", [], destination);
+            submenu.Items.Add(folder);
+        };
+        RoutedEventHandler? closed = null;
+        closed = (_, _) =>
+        {
+            context.Closed -= closed;
+            Dispatcher.BeginInvoke(() => { entries?.Dispose(); entries = null; }, System.Windows.Threading.DispatcherPriority.Background);
+        };
+        context.Closed += closed;
+        return submenu;
     }
     private static bool HasClipboardFiles()
     {

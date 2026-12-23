@@ -1,4 +1,9 @@
-# Stand 0.8.2 – Archive im Ordnerverlauf und Laufwerksaktionen
+# Stand 0.8.3 – Kontextmenü «Neu» und Update-Protokoll
+
+- «Neu» verwendet den Windows-Shell-Handler des Zielordners. Die Einträge umfassen die in Windows registrierten Programme und Vorlagen und werden beim Öffnen des Untermenüs frisch geladen.
+- Der Update-Helfer erfasst Fehler in der Windows-Ereignisanzeige unter **Windows-Protokolle → Anwendung** mit der Quelle **PathWise Update** und Ereignis-ID **1001**. Der Eintrag enthält Update-Phase, Versionsangaben, die inneren Fehlermeldungen und bei abgelehnten Zertifikaten die TLS- und Kettenstatuswerte.
+
+## Stand 0.8.2 – Archive im Ordnerverlauf und Laufwerksaktionen
 
 - Archive erscheinen mit ihrem Dateitypsymbol in der mittleren Ordnerliste. Im Archiv folgen die beiden Listen der normalen Darstellung. Ordner haben eine leere Grössenspalte. Die Adressleiste zeigt den vollständigen Archivpfad, und «Zurück», «Vorwärts» und «Eine Ebene höher» arbeiten mit dem normalen Ordnerverlauf.
 - Der Kopierweg aus PathWise verwendet die Windows-Dateiliste. PathWise kann ausserdem die virtuellen Ordner und Dateien aus dem ZIP-Ordner des Windows-Explorers über die Shell kopieren.

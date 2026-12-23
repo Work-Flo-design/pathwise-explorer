@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.8.2
+# PathWise Explorer – Stand 0.8.3
+
+Das Kontextmenü «Neu» verwendet die in Windows registrierten Einträge. Details zu Updatefehlern findest du unter **Ereignisanzeige → Windows-Protokolle → Anwendung** bei **PathWise Update (1001)**.
+
+## Stand 0.8.2
 
 Archive lassen sich mit vollständigem Pfad im normalen Ordnerverlauf öffnen. Kopieren und Einfügen funktionieren auch zwischen PathWise und geöffneten ZIP-Ordnern im Windows-Explorer. Externe USB-Laufwerke erhalten ein eigenes Symbol und unterstützte lokale Laufwerke bieten «Formatieren …» im Kontextmenü.
 

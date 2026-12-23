@@ -82,8 +82,9 @@ internal static partial class PortableUpdate
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException)
         {
-            App.SaveFailure(error);
-            MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message, "Pathwise-Update",
+            bool logged = UpdateFailureLog.Record("Vorbereitetes Update installieren", error);
+            MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message +
+                (logged ? "\n\n" + UpdateFailureLog.Hint : ""), "Pathwise-Update",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return 1;
         }

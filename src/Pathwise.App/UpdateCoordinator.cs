@@ -164,7 +164,11 @@ internal sealed class UpdateCoordinator : IDisposable
         }
         catch (Exception ex) when (IsUpdateError(ex))
         {
-            if (!lifetime.IsCancellationRequested) Set(UpdatePhase.Idle, "Updateprüfung fehlgeschlagen. " + Describe(ex));
+            if (!lifetime.IsCancellationRequested)
+            {
+                UpdateFailureLog.Record("Nach Updates suchen", ex);
+                Set(UpdatePhase.Idle, "Updateprüfung fehlgeschlagen. " + Describe(ex));
+            }
         }
     }
 
@@ -197,7 +201,11 @@ internal sealed class UpdateCoordinator : IDisposable
         }
         catch (Exception ex) when (IsUpdateError(ex))
         {
-            if (!lifetime.IsCancellationRequested) Set(UpdatePhase.Found, "Download fehlgeschlagen. " + Describe(ex));
+            if (!lifetime.IsCancellationRequested)
+            {
+                UpdateFailureLog.Record("Updatepaket herunterladen und vorbereiten", ex, release?.Version);
+                Set(UpdatePhase.Found, "Download fehlgeschlagen. " + Describe(ex));
+            }
         }
     }
 

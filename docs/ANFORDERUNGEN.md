@@ -588,3 +588,8 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - In der Laufwerksliste Wechseldatenträger und externe USB-Festplatten oder USB-SSDs mit einem passenden Symbol kennzeichnen. Bei USB-HDDs und USB-SSDs den Anschlusstyp berücksichtigen, auch wenn Windows das Laufwerk als Festplatte meldet.
 - «Formatieren …» im Kontextmenü eines lokalen Laufwerks anbieten, wenn Windows das Laufwerk formatieren kann. Der Eintrag öffnet den Windows-Formatierungsdialog für das ausgewählte Laufwerk. Dort bestätigt der Nutzer die Formatierung. Für Netzlaufwerke, Systemlaufwerke und Ordner ist der Eintrag nicht verfügbar.
+
+## Freigabe 0.8.3 – Kontextmenü «Neu» und Update-Protokoll
+
+- Im Kontextmenü «Neuer Ordner …» durch ein Untermenü «Neu» ersetzen. Ordner, Verknüpfungen und die aktuell in Windows registrierten Dateitypen zum Erstellen anbieten. Neue Einträge installierter Programme übernehmen, sobald sie im Windows-Menü verfügbar sind.
+- Updatefehler im Windows-Anwendungsprotokoll erfassen. Festhalten, in welcher Phase die Aktualisierung fehlgeschlagen ist, welche Version betroffen ist und welcher innere Fehler oder Zertifikatsstatus vorliegt.

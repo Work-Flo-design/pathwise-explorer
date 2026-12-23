@@ -150,6 +150,8 @@ internal static partial class PortableUpdate
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
+            UpdateFailureLog.Record("Start des erhöhten Installationshelfers", error,
+                Version.TryParse(version, out var attempted) ? attempted : null);
             Console.WriteLine(error.Message.ReplaceLineEndings(" "));
             return 1;
         }
@@ -180,6 +182,8 @@ internal static partial class PortableUpdate
         string id = Guid.NewGuid().ToString("N");
         string stage = Path.Combine(target, ".pathwise-stage-" + id);
         bool stageCreated = false;
+        string step = "Geschützten Installationsordner prüfen";
+        string? tls = null;
         try
         {
             VerifyProtectedInstallation(target);
@@ -188,16 +192,25 @@ internal static partial class PortableUpdate
             Directory.CreateDirectory(stage);
             stageCreated = true;
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-            using var handler = new HttpClientHandler { UseProxy = false, ServerCertificateCustomValidationCallback = VerifyServerCertificate };
+            using var handler = new HttpClientHandler
+            {
+                UseProxy = false,
+                ServerCertificateCustomValidationCallback = (request, certificate, chain, errors) =>
+                    VerifyServerCertificate(request, certificate, chain, errors, details => Volatile.Write(ref tls, details))
+            };
             using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(45) };
             var updates = new ProgramUpdates(client);
+            step = "GitHub-Release mit Administratorrechten prüfen";
             var release = await updates.FindAsync(Version.Parse(InfoWindow.ProgramVersion), timeout.Token);
             if (release?.Version != requested)
                 throw new IOException("Die bestätigte Update-Version ist auf GitHub nicht mehr verfügbar. Bitte erneut nach Updates suchen.");
 
             string package = Path.Combine(stage, "package");
+            step = "Updatepaket mit Administratorrechten herunterladen und prüfen";
             await updates.DownloadAsync(release, Path.Combine(stage, "release.zip"), package, timeout.Token);
+            step = "Auf das Schliessen von PathWise warten";
             await WaitForParentAsync(parent, ticks, target);
+            step = "Geprüfte Programmdateien installieren";
             VerifyProtectedInstallation(target);
             InstallFiles(package, target, id, renameLoadedFiles: true);
             return 0;
@@ -205,7 +218,9 @@ internal static partial class PortableUpdate
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or
             HttpRequestException or OperationCanceledException or JsonException or InvalidDataException)
         {
-            MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message, "Pathwise-Update",
+            bool logged = UpdateFailureLog.Record(step, error, requested, Volatile.Read(ref tls));
+            MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message +
+                (logged ? "\n\n" + UpdateFailureLog.Hint : ""), "Pathwise-Update",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return 1;
         }
@@ -217,14 +232,23 @@ internal static partial class PortableUpdate
         }
     }
 
-    private static bool VerifyServerCertificate(HttpRequestMessage request, X509Certificate2? certificate, X509Chain? provided, SslPolicyErrors errors)
+    private static bool VerifyServerCertificate(HttpRequestMessage request, X509Certificate2? certificate,
+        X509Chain? provided, SslPolicyErrors errors, Action<string> rejection)
     {
         if (request.RequestUri?.Scheme != Uri.UriSchemeHttps || certificate == null ||
-            (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0) return false;
+            (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0)
+        {
+            rejection($"TLS ({request.RequestUri?.IdnHost}): {errors}; Zertifikat vorhanden: {certificate != null}.");
+            return false;
+        }
         using var chain = new X509Chain(useMachineContext: true);
         if (provided != null)
             foreach (var element in provided.ChainElements.Skip(1)) chain.ChainPolicy.ExtraStore.Add(element.Certificate);
         chain.ChainPolicy.ApplicationPolicy.Add(new System.Security.Cryptography.Oid("1.3.6.1.5.5.7.3.1"));
-        return chain.Build(certificate);
+        bool valid = chain.Build(certificate);
+        if (!valid)
+            rejection($"TLS ({request.RequestUri?.IdnHost}): {errors}; Computerkette: " +
+                string.Join(", ", chain.ChainStatus.Select(status => status.Status)));
+        return valid;
     }
 }
