@@ -9,11 +9,15 @@ namespace Pathwise.App;
 public partial class ArchiveBrowser : UserControl, IDisposable
 {
     internal const string DragFormat = "Pathwise.ArchiveCopy";
-    private sealed record Location(ArchiveReader Reader, string Label, string Folder);
+    private static readonly ArchiveItem ParentFolder = new("..", "", true, null, null);
+    private sealed record Location(ArchiveReader Reader, string ArchivePath, string Folder)
+    {
+        internal string Address => Folder.Length == 0 ? ArchivePath : Path.Combine(ArchivePath, Folder.Replace('/', '\\'));
+    }
 
     private readonly Window owner;
     private readonly string origin;
-    private readonly Stack<Location> enclosing = new();
+    private readonly Dictionary<string, ArchiveReader> readers = new(StringComparer.OrdinalIgnoreCase);
     private Location? current;
     private string? scratch;
     private CancellationTokenSource? operation;
@@ -22,7 +26,8 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     private Point dragOrigin;
 
     internal event Action? CloseRequested;
-    internal event Action<string>? LocationChanged;
+    internal event Func<string, Task>? NavigateRequested;
+    internal string Origin => origin;
     internal bool IsBusy => operation != null;
     internal bool IsBlockingHost => IsBusy && !publishingDrag;
 
@@ -34,20 +39,38 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         if (singlePane)
         {
             ArchiveFoldersWidth.Width = new GridLength(0);
+            ArchiveColumnGap.Width = new GridLength(0);
+            ArchiveFoldersPane.Visibility = Visibility.Collapsed;
             ArchiveFolders.Visibility = Visibility.Collapsed;
             ExtractAllButton.Visibility = Visibility.Collapsed;
         }
     }
 
-    internal async Task<bool> OpenAsync()
+    internal Task<bool> OpenAsync() => NavigateAsync(origin);
+
+    internal async Task<bool> NavigateAsync(string address, CancellationToken cancellation = default)
     {
-        return await RunAsync("Archiv wird gelesen …", async token =>
+        if (current?.Address.Equals(address, StringComparison.OrdinalIgnoreCase) == true) return true;
+        return await RunAsync("Archiv wird gelesen …", async operationToken =>
         {
-            var archive = await ReadAsync(origin, token);
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(operationToken, cancellation);
+            var token = linked.Token;
+            if (!readers.TryGetValue(origin, out var archive))
+                readers.Add(origin, archive = await ReadAsync(origin, token));
+            var target = new Location(archive, origin, "");
+            string remaining = address[origin.Length..].TrimStart('\\');
+            foreach (var part in remaining.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+            {
+                token.ThrowIfCancellationRequested();
+                var entry = FindChildren(target, target.Folder).FirstOrDefault(item => item.Name.Equals(part, StringComparison.OrdinalIgnoreCase))
+                    ?? throw new IOException("Der Ordner wurde im Archiv nicht gefunden.");
+                if (entry.IsDirectory) target = target with { Folder = entry.Path };
+                else if (ArchiveReader.IsArchive(entry.Name)) target = await OpenNestedAsync(target, entry, token);
+                else throw new IOException("Der Pfad führt zu einer Datei im Archiv.");
+            }
             token.ThrowIfCancellationRequested();
-            current = new(archive, Path.GetFileName(origin), "");
+            current = target;
             ShowLocation();
-            ArchiveContents.Focus();
         });
     }
 
@@ -107,41 +130,47 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     {
         if (current == null) return;
         changingFolder = true;
-        try { ArchiveFolders.ItemsSource = Children(current.Folder).Where(item => item.IsDirectory).ToArray(); }
+        try
+        {
+            ArchiveFolders.ItemsSource = new[] { ParentFolder }
+                .Concat(Children(current.Folder).Where(item => item.IsDirectory || ArchiveReader.IsArchive(item.Name))).ToArray();
+        }
         finally { changingFolder = false; }
         ShowContents(current.Folder);
-        ArchiveTitle.Text = current.Label + (current.Folder.Length > 0 ? " › " + current.Folder.Replace("/", " › ") : "");
-        ArchiveTitle.ToolTip = ArchiveTitle.Text;
-        ArchiveUpButton.IsEnabled = current.Folder.Length != 0 || enclosing.Count != 0;
-        LocationChanged?.Invoke(ArchiveTitle.Text);
+        ArchiveTitle.Text = Path.GetFileName(current.Address);
+        ArchiveContentsTitle.Text = ArchiveTitle.Text;
+        ArchiveTitle.ToolTip = ArchiveContentsTitle.ToolTip = current.Address;
+        ArchiveUpButton.IsEnabled = !current.Address.Equals(origin, StringComparison.OrdinalIgnoreCase) || NavigateRequested != null;
     }
 
     private IEnumerable<ArchiveItem> Children(string folder) =>
-        current!.Reader.Entries.Where(item => string.Equals(item.Parent, folder, StringComparison.Ordinal));
+        FindChildren(current!, folder);
+
+    private static IEnumerable<ArchiveItem> FindChildren(Location location, string folder) =>
+        location.Reader.Entries.Where(item => string.Equals(item.Parent, folder, StringComparison.Ordinal));
 
     private void ShowContents(string folder)
     {
         ArchiveContents.ItemsSource = Children(folder).ToArray();
+        ArchiveContentsTitle.Text = folder.Length == 0 ? Path.GetFileName(current!.ArchivePath) : Path.GetFileName(folder);
         ArchiveStatus.Text = $"{ArchiveContents.Items.Count:N0} Einträge";
     }
 
-    internal void Up()
+    internal async Task UpAsync()
     {
         if (IsBusy || current == null) return;
-        if (current.Folder.Length != 0)
-        {
-            int slash = current.Folder.LastIndexOf('/');
-            current = current with { Folder = slash < 0 ? "" : current.Folder[..slash] };
-        }
-        else if (enclosing.TryPop(out var parent)) current = parent;
-        else { CloseRequested?.Invoke(); return; }
-        ShowLocation();
+        if (NavigateRequested is { } navigate) await navigate(Path.GetDirectoryName(current.Address)!);
+        else if (current.Address.Equals(origin, StringComparison.OrdinalIgnoreCase)) CloseRequested?.Invoke();
+        else await NavigateAsync(Path.GetDirectoryName(current.Address)!);
     }
 
     private void Folder_Selected(object sender, SelectionChangedEventArgs e)
     {
         if (!changingFolder && current != null && !IsBusy)
-            ShowContents((ArchiveFolders.SelectedItem as ArchiveItem)?.Path ?? current.Folder);
+        {
+            var selected = ArchiveFolders.SelectedItem as ArchiveItem;
+            ShowContents(selected is { IsDirectory: true } && !ReferenceEquals(selected, ParentFolder) ? selected.Path : current.Folder);
+        }
     }
 
     private async void Entry_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -153,33 +182,30 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     internal async Task OpenChildAsync(ArchiveItem item)
     {
         if (IsBusy || current == null) return;
-        if (item.IsDirectory)
-        {
-            current = current with { Folder = item.Path };
-            ShowLocation();
-            return;
-        }
-        if (!ArchiveReader.IsArchive(item.Name))
+        if (ReferenceEquals(item, ParentFolder)) { await UpAsync(); return; }
+        if (!item.IsDirectory && !ArchiveReader.IsArchive(item.Name))
         {
             ArchiveStatus.Text = "Datei kopieren oder extrahieren, um sie zu öffnen.";
             return;
         }
-        await RunAsync("Verschachteltes Archiv wird gelesen …", async token =>
-        {
-            var archive = current;
-            string destination = Path.Combine(Scratch(), Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(destination);
-            string first = ArchiveReader.FirstVolume(item.Name);
-            var volumes = Children(item.Parent)
-                .Where(entry => !entry.IsDirectory && ArchiveReader.IsArchive(entry.Name)
-                    && string.Equals(ArchiveReader.FirstVolume(entry.Name), first, StringComparison.OrdinalIgnoreCase)).ToArray();
-            await Task.Run(() => ArchiveExport.StoreAsync(archive.Reader, volumes, destination, item.Parent, SkipConflict, token), token);
-            var nested = await ReadAsync(Path.Combine(destination, item.Name), token);
-            token.ThrowIfCancellationRequested();
-            enclosing.Push(archive);
-            current = new(nested, archive.Label + " › " + item.Name, "");
-            ShowLocation();
-        });
+        string address = Path.Combine(current.ArchivePath, item.Path.Replace('/', '\\'));
+        if (NavigateRequested is { } navigate) await navigate(address);
+        else await NavigateAsync(address);
+    }
+
+    private async Task<Location> OpenNestedAsync(Location archive, ArchiveItem item, CancellationToken token)
+    {
+        string address = Path.Combine(archive.ArchivePath, item.Path.Replace('/', '\\'));
+        if (readers.TryGetValue(address, out var cached)) return new(cached, address, "");
+        string destination = Path.Combine(Scratch(), Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(destination);
+        string first = ArchiveReader.FirstVolume(item.Name);
+        var volumes = FindChildren(archive, item.Parent).Where(entry => !entry.IsDirectory && ArchiveReader.IsArchive(entry.Name)
+            && string.Equals(ArchiveReader.FirstVolume(entry.Name), first, StringComparison.OrdinalIgnoreCase)).ToArray();
+        await Task.Run(() => ArchiveExport.StoreAsync(archive.Reader, volumes, destination, item.Parent, SkipConflict, token), token);
+        var nested = await ReadAsync(Path.Combine(destination, item.Name), token);
+        readers.Add(address, nested);
+        return new(nested, address, "");
     }
 
     internal Task ExtractAllAsync() => ExtractAsync(all: true);
@@ -248,9 +274,16 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     }
 
     private static Task<ArchiveConflict> SkipConflict(string path) => Task.FromResult(ArchiveConflict.Skip);
-    private ArchiveItem[] Selected() => (selectionList ?? ArchiveContents).SelectedItems.OfType<ArchiveItem>().ToArray();
+    private ArchiveItem[] Selected() => (selectionList ?? ArchiveContents).SelectedItems.OfType<ArchiveItem>()
+        .Where(item => !ReferenceEquals(item, ParentFolder)).ToArray();
     private void SelectionList_Focused(object sender, KeyboardFocusChangedEventArgs e) => selectionList = (ListView)sender;
-    private void SelectionList_RightClick(object sender, MouseButtonEventArgs e) => selectionList = (ListView)sender;
+    private void SelectionList_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        var list = (ListView)sender;
+        selectionList = list;
+        if (ItemsControl.ContainerFromElement(list, e.OriginalSource as DependencyObject) is ListViewItem { IsSelected: false } row)
+            list.SelectedItem = row.DataContext;
+    }
     private async void Copy_Click(object sender, RoutedEventArgs e) => await CopyAsync();
     internal async Task CopyAsync()
     {
@@ -321,8 +354,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         else if (e.Key == Key.Escape) { e.Handled = true; if (IsBusy) operation?.Cancel(); else CloseRequested?.Invoke(); }
     }
 
-    private void Up_Click(object sender, RoutedEventArgs e) => Up();
-    private void Close_Click(object sender, RoutedEventArgs e) => CloseRequested?.Invoke();
+    private async void Up_Click(object sender, RoutedEventArgs e) => await UpAsync();
     private void Cancel_Click(object sender, RoutedEventArgs e) => operation?.Cancel();
 
     private string Scratch() => scratch ??= ArchiveExport.NewScratchDirectory();

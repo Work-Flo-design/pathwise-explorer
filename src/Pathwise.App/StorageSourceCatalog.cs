@@ -110,6 +110,12 @@ internal sealed class StorageSourceCatalog
             && BitConverter.ToInt32(descriptor, busTypeOffset) is 4 or 7 or 12; // IEEE 1394, USB, SD
     }
 
+    internal static bool UsesRemovableIcon(string root)
+    {
+        var type = new DriveInfo(root).DriveType;
+        return type is DriveType.Removable || (type == DriveType.Fixed && IsExternal(root, type));
+    }
+
     [DllImport("mpr.dll", EntryPoint = "WNetGetConnectionW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int WNetGetConnection(string drive, StringBuilder remote, ref int count);
     [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, ExactSpelling = true)]

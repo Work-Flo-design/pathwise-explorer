@@ -33,15 +33,17 @@ internal static partial class WindowsIcons
 {
     private static readonly ConcurrentDictionary<string, Lazy<Task<ImageSource?>>> Cache = new(StringComparer.OrdinalIgnoreCase);
     private static readonly SemaphoreSlim NavigationSlots = new(4);
-    private static readonly Lazy<ImageSource?> shield = new(LoadElevationShield);
+    private static readonly Lazy<ImageSource?> shield = new(() => LoadStockIcon(77));
+    private static readonly Lazy<ImageSource?> removableDrive = new(() => LoadStockIcon(7));
 
     internal static ImageSource? ElevationShield => shield.Value;
+    internal static ImageSource? RemovableDrive => removableDrive.Value;
 
-    private static ImageSource? LoadElevationShield()
+    private static ImageSource? LoadStockIcon(uint id)
     {
-        const uint shieldId = 77, icon = 0x100, smallIcon = 0x1;
+        const uint icon = 0x100, smallIcon = 0x1;
         var info = new StockIconInfo { Size = (uint)Marshal.SizeOf<StockIconInfo>() };
-        if (SHGetStockIconInfo(shieldId, icon | smallIcon, ref info) < 0 || info.Icon == 0) return null;
+        if (SHGetStockIconInfo(id, icon | smallIcon, ref info) < 0 || info.Icon == 0) return null;
         try
         {
             var image = Imaging.CreateBitmapSourceFromHIcon(info.Icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());

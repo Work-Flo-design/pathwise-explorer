@@ -1,4 +1,10 @@
-# Stand 0.8.1 – Symbole für Schaltflächen
+# Stand 0.8.2 – Archive im Ordnerverlauf und Laufwerksaktionen
+
+- Archive erscheinen mit ihrem Dateitypsymbol in der mittleren Ordnerliste. Im Archiv folgen die beiden Listen der normalen Darstellung. Ordner haben eine leere Grössenspalte. Die Adressleiste zeigt den vollständigen Archivpfad, und «Zurück», «Vorwärts» und «Eine Ebene höher» arbeiten mit dem normalen Ordnerverlauf.
+- Der Kopierweg aus PathWise verwendet die Windows-Dateiliste. PathWise kann ausserdem die virtuellen Ordner und Dateien aus dem ZIP-Ordner des Windows-Explorers über die Shell kopieren.
+- «Neuer Ordner» zeigt einen Ordner mit einem Plus unten links. Externe USB-Laufwerke und Wechseldatenträger zeigen das Windows-Symbol für Wechsellaufwerke. «Formatieren …» öffnet für geeignete lokale Laufwerke den Windows-Dialog.
+
+## Stand 0.8.1 – Symbole für Schaltflächen
 
 Beschriftete PathWise-Schaltflächen zeigen in der Hauptansicht, in Einstellungen, Hilfe, Archiv- und Update-Dialogen ein Symbol aus der Windows-Schrift Segoe MDL2 Assets. Die Sortierrichtung, Fensterteilung und Update-Aktion zeigen das Symbol für den jeweiligen Zustand. Bei nötiger Administratorfreigabe zeigt die Update-Aktion das Windows-Schild.
 

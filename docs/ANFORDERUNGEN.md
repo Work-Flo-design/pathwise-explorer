@@ -570,3 +570,21 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 - „Alle extrahieren …“ schlägt einen gleichnamigen Ordner neben dem Archiv vor. Das Ziel ist änderbar. Bei Konflikten mit vorhandenen Dateien nachfragen.
 - Mehrteilige und passwortgeschützte Archive öffnen. Verschachtelte Archive möglichst in derselben Etappe öffnen. Bei fehlenden Teilen, falschem Passwort, beschädigten Archiven oder nicht unterstützten Varianten eine verständliche Fehlermeldung anzeigen.
 - Bei technischen Containern ist der Doppelklick dem zugeordneten Programm vorbehalten. «Inhalt anzeigen» öffnet ZIP-basierte Container wie DOCX, XLSX, PPTX, ODF, APK, JAR und EPUB in einem separaten Fenster mit einem Bereich. MSI, MSIX, ISO und Installer-EXE bleiben für eine spätere Etappe vorgesehen.
+
+## Freigabe 0.8.2 – Symbol «Neuer Ordner»
+
+- Auf der Schaltfläche «Neuer Ordner» das Ordnersymbol aus der Dateiliste mit einem Plus unten links anzeigen.
+
+## Freigabe 0.8.2 – ZIP-Navigation
+
+- ZIPs wie Ordner in die vorhandene Ordnerstruktur und Navigation einbinden. In der Ordnerliste das ZIP-Symbol beibehalten.
+- Im ZIP dieselbe Darstellung wie in der normalen Ordneransicht verwenden, inklusive Datei- und Ordnersymbolen. Die Grössenspalte für Ordner wie ausserhalb des ZIPs leer lassen. Bei tatsächlich leeren Dateien weiterhin 0 Byte anzeigen.
+- In der Adressleiste den vollständigen Pfad anzeigen, etwa `C:\Downloads\Archiv.zip\Unterordner`. Der Archivname inklusive `.zip` ist ein Pfadabschnitt.
+- «Zurück» und «Vorwärts» folgen dem normalen Verlauf. «Eine Ebene höher» führt vom ZIP-Unterordner zur ZIP-Wurzel und von dort zum übergeordneten Windows-Ordner.
+- Dateien und ganze Ordner, die im geöffneten ZIP im Windows-Explorer mit Strg+C kopiert wurden, mit Strg+V oder «Einfügen» in einen beschreibbaren Ordner in PathWise übernehmen. Die Ordnerstruktur beibehalten. Normales Einfügen aus der Windows-Zwischenablage weiterhin unterstützen.
+- Dateien und ganze Ordner aus einem in PathWise geöffneten ZIP mit Strg+C oder «Kopieren» übernehmen. Mit Strg+V oder «Einfügen» im beschreibbaren Zielordner ablegen, auch beim Wechsel von der oberen Archivansicht in die untere Hälfte des Splittmodus und beim Wechsel von PathWise zum Windows-Explorer. Beim Kopieren eines Ordners Unterordner und Dateien mitnehmen. Archiv und Archiveinträge bleiben schreibgeschützt.
+
+## Freigabe 0.8.2 – Laufwerkssymbole und Formatieren
+
+- In der Laufwerksliste Wechseldatenträger und externe USB-Festplatten oder USB-SSDs mit einem passenden Symbol kennzeichnen. Bei USB-HDDs und USB-SSDs den Anschlusstyp berücksichtigen, auch wenn Windows das Laufwerk als Festplatte meldet.
+- «Formatieren …» im Kontextmenü eines lokalen Laufwerks anbieten, wenn Windows das Laufwerk formatieren kann. Der Eintrag öffnet den Windows-Formatierungsdialog für das ausgewählte Laufwerk. Dort bestätigt der Nutzer die Formatierung. Für Netzlaufwerke, Systemlaufwerke und Ordner ist der Eintrag nicht verfügbar.

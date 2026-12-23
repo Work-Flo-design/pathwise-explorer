@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.8.1
+# PathWise Explorer – Stand 0.8.2
+
+Archive lassen sich mit vollständigem Pfad im normalen Ordnerverlauf öffnen. Kopieren und Einfügen funktionieren auch zwischen PathWise und geöffneten ZIP-Ordnern im Windows-Explorer. Externe USB-Laufwerke erhalten ein eigenes Symbol und unterstützte lokale Laufwerke bieten «Formatieren …» im Kontextmenü.
+
+## Stand 0.8.1
 
 Beschriftete Schaltflächen zeigen ein passendes Windows-Symbol neben dem Text.
 

@@ -22,6 +22,21 @@
         <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
       </StackPanel>
     </DataTemplate>
+    <DataTemplate x:Key="NewFolderActionLabel">
+      <StackPanel Orientation="Horizontal">
+        <Grid Width="18" Height="18" Margin="0,0,6,0" VerticalAlignment="Center">
+          <local:ShellIcon Entry="{x:Static local:ActionIcon.FolderEntry}" Width="16" Height="16"
+                           HorizontalAlignment="Right" VerticalAlignment="Top"/>
+          <Border Width="10" Height="10" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                  Background="{Binding Background, RelativeSource={RelativeSource AncestorType=Button}}">
+            <Path x:Name="FolderPlus" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" Data="M0,3 H6 M3,0 V6"/>
+          </Border>
+        </Grid>
+        <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+      </StackPanel>
+    </DataTemplate>
     <Style TargetType="Button">
       <Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,0,6,0"/><Setter Property="MinHeight" Value="34"/>
       <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/><Setter Property="Foreground" Value="{DynamicResource TextBrush}"/><Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>

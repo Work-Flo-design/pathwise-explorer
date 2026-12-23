@@ -1,10 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
+using Pathwise.Core;
 
 namespace Pathwise.App;
 
 public static class ActionIcon
 {
+    public static BrowserEntry FolderEntry { get; } = new("Ordner", "", true, null, null);
+
     public static readonly DependencyProperty GlyphProperty = DependencyProperty.RegisterAttached(
         "Glyph", typeof(string), typeof(ActionIcon),
         new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.Inherits, ApplyLabelTemplate));
@@ -23,7 +26,6 @@ public static class ActionIcon
     public const string Copy = "\uE8C8";
     public const string Cut = "\uE8C6";
     public const string Paste = "\uE77F";
-    public const string NewFolder = "\uE8F4";
     public const string Rename = "\uE8AC";
     public const string Delete = "\uE74D";
     public const string Up = "\uE70E";

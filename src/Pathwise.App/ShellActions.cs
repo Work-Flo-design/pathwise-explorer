@@ -6,7 +6,7 @@ using Pathwise.Core;
 
 namespace Pathwise.App;
 
-internal static class ShellActions
+internal static partial class ShellActions
 {
     public static Task<bool> TransferAsync(string[] sources, string destination, TransferAction action, nint owner, bool test = false) => StaAsync(() =>
     {

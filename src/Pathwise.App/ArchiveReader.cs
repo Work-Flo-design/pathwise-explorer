@@ -10,6 +10,7 @@ internal sealed record ArchiveItem(string Path, string StoredPath, bool IsDirect
 {
     public string Name => Path[(Path.LastIndexOf('/') + 1)..];
     public string Parent => Path.LastIndexOf('/') is int end && end >= 0 ? Path[..end] : "";
+    public Pathwise.Core.BrowserEntry DisplayEntry => new(Name, Name, IsDirectory, IsDirectory ? null : Length, Modified);
 }
 
 internal sealed class ArchivePasswordRequiredException() : IOException("Für dieses Archiv ist ein gültiges Passwort erforderlich.");

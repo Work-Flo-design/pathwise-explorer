@@ -208,14 +208,37 @@ public partial class ExplorerPane
         Add("Neuer Ordner …", "new", destination != null);
         menu.Items.Add(new Separator());
         Add("Als ZIP komprimieren …", "zip", mutable);
+        if (selected is [{ IsDirectory: true } drive] && ShellActions.CanFormatDrive(drive.FullPath))
+            Add("Formatieren …", "format-drive", true);
         Add("Pfad kopieren", "path", any);
         Add("Eigenschaften", "properties", any);
         return menu;
     }
     private static bool HasClipboardFiles()
     {
-        try { return Clipboard.ContainsFileDropList(); }
+        try { return Clipboard.ContainsFileDropList() || HasShellClipboardObjects(Clipboard.GetDataObject()); }
         catch (System.Runtime.InteropServices.ExternalException) { return false; }
+    }
+
+    private static bool HasShellClipboardObjects(IDataObject? data) => data != null &&
+        (data.GetDataPresent("Shell IDList Array", false) || data.GetDataPresent("FileGroupDescriptorW", false)
+            || data.GetDataPresent("FileGroupDescriptor", false));
+
+    private async Task PasteAsync(string destination, IDataObject? clipboard, nint owner)
+    {
+        if (clipboard?.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } sources)
+        {
+            var effect = clipboard.GetData("Preferred DropEffect") as MemoryStream;
+            bool cut = effect != null && effect.Length >= 4 && BitConverter.ToInt32(effect.ToArray()) == 2;
+            var action = cut ? TransferAction.Move : TransferAction.Copy;
+            if (!await TransferAsync(sources, destination, action)) return;
+            SetTransferOutcome(clipboard, action, true);
+            if (cut && Clipboard.ContainsFileDropList() &&
+                Clipboard.GetFileDropList().Cast<string>().SequenceEqual(sources, StringComparer.OrdinalIgnoreCase))
+                Clipboard.Clear();
+        }
+        else if (HasShellClipboardObjects(clipboard))
+            await RunFileOperation(() => ShellActions.PasteShellObjectsAsync(destination, owner), [destination]);
     }
 
     private async void Toolbar_Action(object sender, RoutedEventArgs e)
@@ -260,6 +283,10 @@ public partial class ExplorerPane
             var owner = new WindowInteropHelper(Host).Handle;
             switch (command)
             {
+                case "format-drive":
+                    if (selected is [var drive])
+                        await RunFileOperation(() => Task.FromResult(ShellActions.FormatDrive(drive.FullPath, owner)), [drive.FullPath]);
+                    break;
                 case "archive-extract":
                     if (selected is [var archive]) await OpenArchiveAsync(archive.FullPath, extract: true);
                     break;
@@ -288,14 +315,7 @@ public partial class ExplorerPane
                     Status.Text = command == "cut" ? "Auswahl zum Verschieben vorgemerkt." : "Auswahl kopiert.";
                     break;
                 case "paste":
-                    if (destination == null || !Clipboard.ContainsFileDropList()) break;
-                    var clipboard = Clipboard.GetDataObject();
-                    var sources = Clipboard.GetFileDropList().Cast<string>().ToArray();
-                    var effect = clipboard?.GetData("Preferred DropEffect") as MemoryStream;
-                    bool cut = effect != null && effect.Length >= 4 && BitConverter.ToInt32(effect.ToArray()) == 2;
-                    bool pasted = await TransferAsync(sources, destination, cut ? TransferAction.Move : TransferAction.Copy);
-                    if (pasted && clipboard != null) SetTransferOutcome(clipboard, cut ? TransferAction.Move : TransferAction.Copy, true);
-                    if (pasted && cut && Clipboard.ContainsFileDropList() && Clipboard.GetFileDropList().Cast<string>().SequenceEqual(sources, StringComparer.OrdinalIgnoreCase)) Clipboard.Clear();
+                    if (destination != null) await PasteAsync(destination, Clipboard.GetDataObject(), owner);
                     break;
                 case "new":
                     if (destination == null) break;

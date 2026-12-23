@@ -35,7 +35,7 @@ public partial class ExplorerPane : UserControl
     internal MainWindow Host { get; }
     private readonly bool isPrimary;
     private readonly string? startPath;
-    internal string? DisplayedPath => rightPath;
+    internal string? DisplayedPath => archiveView != null ? history.Current : rightPath;
     internal bool HasNavigated { get; private set; }
 
     internal ExplorerPane(MainWindow host, bool isPrimary = false, string? startPath = null)
@@ -147,12 +147,15 @@ public partial class ExplorerPane : UserControl
 
             // Account registration and drive-letter discovery run off the UI thread.
             // Never query IsReady or VolumeLabel here: disconnected drives can stall for minutes.
-            var extra = await Task.Run(() => (Cloud: CloudPlaces(), Drives: Directory.GetLogicalDrives(), Network: Environment.GetFolderPath(Environment.SpecialFolder.NetworkShortcuts, Environment.SpecialFolderOption.DoNotVerify)));
+            var extra = await Task.Run(() => (Cloud: CloudPlaces(), Drives: Directory.GetLogicalDrives()
+                .Select(path => (Path: path, External: StorageSourceCatalog.UsesRemovableIcon(path))).ToArray(),
+                Network: Environment.GetFolderPath(Environment.SpecialFolder.NetworkShortcuts, Environment.SpecialFolderOption.DoNotVerify)));
             if (closing) return;
             int index = 1;
             foreach (var place in extra.Cloud) AddSource(CreateNode(place.Name, place.Path, place.ShellName, place.IconResource), "cloud:" + place.Path.ToUpperInvariant(), index++);
             var drives = new TreeViewItem { Header = "Laufwerke", IsExpanded = true };
-            foreach (var path in extra.Drives.OrderBy(p => p, StringComparer.OrdinalIgnoreCase)) drives.Items.Add(CreateNode(path, path));
+            foreach (var drive in extra.Drives.OrderBy(item => item.Path, StringComparer.OrdinalIgnoreCase))
+                drives.Items.Add(CreateNode(drive.Path, drive.Path, removableIcon: drive.External));
             SetNavigationIcon(drives, null, "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}");
             AddSource(drives, "drives");
             if (!string.IsNullOrWhiteSpace(extra.Network)) AddSource(CreateNode("Netzwerkadressen", extra.Network), "network");
@@ -208,10 +211,12 @@ public partial class ExplorerPane : UserControl
         return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile, Environment.SpecialFolderOption.DoNotVerify), "Downloads");
     }
 
-    private TreeViewItem CreateNode(string name, string path, string? shellName = null, string? iconResource = null)
+    private TreeViewItem CreateNode(string name, string path, string? shellName = null, string? iconResource = null, bool removableIcon = false)
     {
         var node = new TreeViewItem { Header = name, Tag = path, ToolTip = path, Style = (Style)Application.Current.Resources[typeof(TreeViewItem)] };
-        SetNavigationIcon(node, path, shellName, iconResource);
+        if (removableIcon && WindowsIcons.RemovableDrive is { } icon)
+            NavigationVisual.SetIcon(node, icon);
+        else SetNavigationIcon(node, path, shellName, iconResource);
         node.Items.Add(new TreeViewItem { Header = "Wird geladen …", Tag = "@placeholder" });
         node.Expanded += Node_Expanded;
         return node;
@@ -262,7 +267,7 @@ public partial class ExplorerPane : UserControl
 
     private async Task NavigateAsync(string? path, int historyDirection = 0)
     {
-        CloseArchive();
+        if (archiveView?.IsBusy == true) return;
         CancelRightSearch();
         CancelFolderHover();
         navigationCancellation?.Cancel();
@@ -277,25 +282,41 @@ public partial class ExplorerPane : UserControl
         try
         {
             if (path != null) path = Path.GetFullPath(Environment.ExpandEnvironmentVariables(path));
+            var archiveCandidates = path == null ? [] : ArchiveCandidates(path).ToArray();
+            string? origin = archiveCandidates.Length == 0 ? null : await Task.Run(
+                () => archiveCandidates.FirstOrDefault(candidate => !Directory.Exists(candidate)
+                    && File.Exists(ArchiveReader.FirstVolume(candidate))), cancellation.Token);
+            if (version != navigationVersion || closing) return;
+            if (origin != null)
+            {
+                if (await ShowArchiveAsync(origin, path!, cancellation.Token) && version == navigationVersion && !closing)
+                {
+                    SetSearchPreload(null);
+                    CommitNavigation(path, historyDirection);
+                    Summary.Text = "";
+                    Status.Text = "";
+                }
+                else if (version == navigationVersion && !closing)
+                {
+                    Address.Text = history.Current ?? "Schnellzugriff";
+                    Status.Text = "";
+                }
+                return;
+            }
             SetSearchPreload(path);
             var snapshot = path == null ? new DirectorySnapshot(favorites.ToArray(), 0) : await Task.Run(() => viewReader(path, cancellation.Token), cancellation.Token);
             if (version != navigationVersion || closing) return;
-            if (historyDirection < 0) history.Back();
-            else if (historyDirection > 0) history.Forward();
-            else history.Visit(path);
-            HasNavigated = true;
+            CloseArchive();
+            CommitNavigation(path, historyDirection);
             var parentPath = path == null ? "@favorites" : Directory.GetParent(path)?.FullName ?? "@favorites";
-            Folders.ItemsSource = new[] { new BrowserEntry("..", parentPath, true, null, null, IsParent: true) }.Concat(snapshot.Entries.Where(x => x.IsDirectory)).ToArray();
+            Folders.ItemsSource = new[] { new BrowserEntry("..", parentPath, true, null, null, IsParent: true) }
+                .Concat(snapshot.Entries.Where(x => x.IsDirectory || ArchiveReader.IsArchive(x.Name))).ToArray();
             StartMiddleFilter();
             MiddleEmpty.Visibility = Visibility.Collapsed;
             MiddleTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
             MiddleTitle.ToolTip = path;
-            Address.Text = path ?? "Schnellzugriff";
             ShowRight(path, snapshot);
             if (path == null) quickAccessViewDirty = false;
-            BackButton.IsEnabled = history.CanBack;
-            ForwardButton.IsEnabled = history.CanForward;
-            UpButton.IsEnabled = path != null;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Security.SecurityException)
@@ -317,7 +338,7 @@ public partial class ExplorerPane : UserControl
 
     private async void Folder_Selected(object sender, SelectionChangedEventArgs e)
     {
-        if (!ready || suppressFolderSelection || Folders.SelectedItem is not BrowserEntry { IsParent: false } entry) return;
+        if (!ready || suppressFolderSelection || Folders.SelectedItem is not BrowserEntry { IsParent: false, IsDirectory: true } entry) return;
         SearchInput.Clear();
         await LoadRightAsync(entry);
     }
@@ -428,24 +449,26 @@ public partial class ExplorerPane : UserControl
         e.Handled = true;
         var path = Address.Text.Trim().Trim('"');
         if (path.Length == 0) return;
-        if (ArchiveReader.IsArchive(path) && Path.IsPathFullyQualified(path)) await OpenArchiveAsync(path);
-        else await NavigateAsync(path.Equals("Schnellzugriff", StringComparison.OrdinalIgnoreCase) ? null : path);
+        await NavigateAsync(path.Equals("Schnellzugriff", StringComparison.OrdinalIgnoreCase) ? null : path);
     }
     private async void Back_Click(object sender, RoutedEventArgs e)
     {
-        if (archiveView != null) archiveView.Up();
-        else if (history.CanBack) await NavigateAsync(history.BackTarget, -1);
+        if (history.CanBack) await NavigateAsync(history.BackTarget, -1);
     }
     private async void Forward_Click(object sender, RoutedEventArgs e) { if (history.CanForward) await NavigateAsync(history.ForwardTarget, 1); }
     private async void Up_Click(object sender, RoutedEventArgs e)
     {
-        if (archiveView != null) archiveView.Up();
-        else await NavigateUpAsync();
+        await NavigateUpAsync();
     }
     private async Task NavigateUpAsync()
     {
         var departed = history.Current;
         if (departed == null) return;
+        if (archiveView != null)
+        {
+            await NavigateAsync(Path.GetDirectoryName(departed));
+            return;
+        }
         int expectedNavigation = navigationVersion + 1;
         await NavigateAsync(Directory.GetParent(departed)?.FullName);
         if (closing || expectedNavigation != navigationVersion) return;
@@ -468,6 +491,11 @@ public partial class ExplorerPane : UserControl
     private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
     private async Task RefreshAsync(bool refreshQuickAccess = true)
     {
+        if (archiveView != null)
+        {
+            await NavigateAsync(history.Current);
+            return;
+        }
         if (rightPath != null) searchIndex?.InvalidateScope(rightPath, retryImmediately: true);
         if (refreshQuickAccess) await RefreshQuickAccessAsync(false);
         int revision = ++refreshVersion;
@@ -495,13 +523,7 @@ public partial class ExplorerPane : UserControl
     internal async void HandleWindowKey(KeyEventArgs e)
     {
         if (e.Key == Key.N && Keyboard.Modifiers == ModifierKeys.Control) { OpenNewWindow(); e.Handled = true; return; }
-        if (archiveView != null && !(e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control))
-        {
-            if (Keyboard.Modifiers == ModifierKeys.Alt && (e.Key == Key.System ? e.SystemKey : e.Key) is Key.Left or Key.Up)
-            { e.Handled = true; archiveView.Up(); }
-            return;
-        }
-        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; return; }
+        if (archiveView == null && e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control) { SearchInput.Focus(); SearchInput.SelectAll(); e.Handled = true; return; }
         if (e.Key == Key.Escape && SearchActive) { SearchInput.Clear(); e.Handled = true; return; }
         if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control) { Address.Focus(); Address.SelectAll(); e.Handled = true; }
         else if (e.Key == Key.F5) { e.Handled = true; await RefreshAsync(); }
@@ -512,7 +534,7 @@ public partial class ExplorerPane : UserControl
             else if (key == Key.Right && history.CanForward) { e.Handled = true; await NavigateAsync(history.ForwardTarget, 1); }
             else if (key == Key.Up && history.Current != null) { e.Handled = true; await NavigateUpAsync(); }
         }
-        if (Host.IsSplit && !e.Handled && e.OriginalSource is DependencyObject source &&
+        if (archiveView == null && Host.IsSplit && !e.Handled && e.OriginalSource is DependencyObject source &&
             ClosestContainer<System.Windows.Controls.Primitives.TextBoxBase>(source) == null &&
             ClosestContainer<ItemsControl>(source) == null)
             await HandleFileKeyAsync(activePane ?? Contents, e);

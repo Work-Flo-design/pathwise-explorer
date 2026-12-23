@@ -3,37 +3,55 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:Pathwise.App"
              PreviewKeyDown="Archive_KeyDown">
- <Border Background="{DynamicResource CanvasBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6">
-  <DockPanel Margin="8">
-   <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
-    <Button x:Name="CloseArchiveButton" DockPanel.Dock="Right" Content="Schliessen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Close}" Click="Close_Click"/>
-    <Button x:Name="ExtractAllButton" DockPanel.Dock="Right" Content="Alle extrahieren …" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Download}" Click="ExtractAll_Click"/>
-    <Button x:Name="ArchiveUpButton" DockPanel.Dock="Left" Content="↑" AutomationProperties.Name="Eine Ebene höher" Click="Up_Click"/>
-    <StackPanel Margin="8,0">
-     <TextBlock x:Name="ArchiveTitle" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-     <TextBlock Text="Schreibgeschützt" Foreground="{DynamicResource MutedBrush}"/>
+ <Grid ClipToBounds="True">
+  <Grid.Resources>
+   <DataTemplate x:Key="ArchiveEntryName">
+    <ContentControl Content="{Binding DisplayEntry}" ContentTemplate="{StaticResource EntryName}" IsTabStop="False"/>
+   </DataTemplate>
+  </Grid.Resources>
+  <Grid.ColumnDefinitions>
+   <ColumnDefinition x:Name="ArchiveFoldersWidth" Width="1*"/>
+   <ColumnDefinition x:Name="ArchiveColumnGap" Width="6"/>
+   <ColumnDefinition Width="2*"/>
+  </Grid.ColumnDefinitions>
+  <Border x:Name="ArchiveFoldersPane" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+     <TextBlock Text="ORDNER" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
+     <TextBlock x:Name="ArchiveTitle" FontSize="18" FontWeight="SemiBold" Margin="0,5,0,0" MinHeight="34" TextTrimming="CharacterEllipsis"/>
     </StackPanel>
-   </DockPanel>
-   <DockPanel DockPanel.Dock="Bottom" Margin="0,6,0,0">
-    <Button x:Name="CancelArchiveButton" DockPanel.Dock="Right" Content="Abbrechen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Close}" Click="Cancel_Click" Visibility="Collapsed"/>
-    <TextBlock x:Name="ArchiveStatus" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-   </DockPanel>
-   <Grid>
-    <Grid.ColumnDefinitions>
-     <ColumnDefinition x:Name="ArchiveFoldersWidth" Width="1*"/>
-     <ColumnDefinition Width="2*"/>
-    </Grid.ColumnDefinitions>
-    <ListView x:Name="ArchiveFolders" Margin="0,0,8,0" DisplayMemberPath="Name" SelectionChanged="Folder_Selected"
+    <ListView x:Name="ArchiveFolders" Style="{StaticResource {x:Type ListView}}" ItemContainerStyle="{StaticResource {x:Type ListViewItem}}"
+              ItemTemplate="{StaticResource ArchiveEntryName}" SelectionChanged="Folder_Selected"
               MouseDoubleClick="Entry_DoubleClick" GotKeyboardFocus="SelectionList_Focused" PreviewMouseLeftButtonDown="DragStart_MouseDown"
-              PreviewMouseMove="Drag_Move" AutomationProperties.Name="Ordner im Archiv"/>
-    <ListView x:Name="ArchiveContents" Grid.Column="1" SelectionMode="Extended" MouseDoubleClick="Entry_DoubleClick"
+              PreviewMouseRightButtonDown="SelectionList_RightClick" PreviewMouseMove="Drag_Move" AutomationProperties.Name="Ordner im Archiv">
+     <ListView.ContextMenu><ContextMenu><MenuItem Header="Kopieren" Click="Copy_Click"/></ContextMenu></ListView.ContextMenu>
+    </ListView>
+   </DockPanel>
+  </Border>
+  <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" CornerRadius="6">
+   <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Margin="16,14,16,10">
+     <TextBlock Text="INHALT · SCHREIBGESCHÜTZT" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}"/>
+     <DockPanel Margin="0,5,0,0" MinHeight="34">
+      <Button x:Name="ExtractAllButton" DockPanel.Dock="Right" Content="Alle extrahieren …" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Download}" Click="ExtractAll_Click"/>
+      <Button x:Name="ArchiveUpButton" DockPanel.Dock="Left" Content="↑" AutomationProperties.Name="Eine Ebene höher" Click="Up_Click"/>
+      <TextBlock x:Name="ArchiveContentsTitle" FontSize="18" FontWeight="SemiBold" Margin="6,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+     </DockPanel>
+    </StackPanel>
+    <DockPanel DockPanel.Dock="Bottom" Margin="16,6,16,6">
+     <Button x:Name="CancelArchiveButton" DockPanel.Dock="Right" Content="Abbrechen" local:ActionIcon.Glyph="{x:Static local:ActionIcon.Close}" Click="Cancel_Click" Visibility="Collapsed"/>
+     <TextBlock x:Name="ArchiveStatus" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+    <ListView x:Name="ArchiveContents" Style="{StaticResource {x:Type ListView}}" ItemContainerStyle="{StaticResource {x:Type ListViewItem}}"
+              SelectionMode="Extended" MouseDoubleClick="Entry_DoubleClick"
               GotKeyboardFocus="SelectionList_Focused" PreviewMouseRightButtonDown="SelectionList_RightClick"
               PreviewMouseLeftButtonDown="DragStart_MouseDown" PreviewMouseMove="Drag_Move" AutomationProperties.Name="Inhalt des Archivs">
      <ListView.View>
       <GridView>
-       <GridViewColumn Header="Name" Width="245" DisplayMemberBinding="{Binding Name}"/>
-       <GridViewColumn Header="Bytes" Width="76" DisplayMemberBinding="{Binding Length, StringFormat={}{0:N0}}"/>
-       <GridViewColumn Header="Geändert" Width="130" DisplayMemberBinding="{Binding Modified, StringFormat=g}"/>
+       <GridViewColumn Header="Name" Width="240" CellTemplate="{StaticResource ArchiveEntryName}"/>
+       <GridViewColumn Header="Typ" Width="105" DisplayMemberBinding="{Binding DisplayEntry.Kind}"/>
+       <GridViewColumn Header="Grösse" Width="90" DisplayMemberBinding="{Binding DisplayEntry.Size}"/>
+       <GridViewColumn Header="Geändert" Width="140" DisplayMemberBinding="{Binding DisplayEntry.Changed}"/>
       </GridView>
      </ListView.View>
      <ListView.ContextMenu>
@@ -43,7 +61,7 @@
       </ContextMenu>
      </ListView.ContextMenu>
     </ListView>
-   </Grid>
-  </DockPanel>
- </Border>
+   </DockPanel>
+  </Border>
+ </Grid>
 </UserControl>

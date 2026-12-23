@@ -48,6 +48,7 @@ public partial class ExplorerPane
         using (var inner = ZipFile.Open(innerPath, ZipArchiveMode.Create)) inner.CreateEntryFromFile(sample, "inner.txt");
         using (var zip = ZipFile.Open(archivePath, ZipArchiveMode.Create))
         {
+            zip.CreateEntry("Ordner/");
             zip.CreateEntryFromFile(sample, "Ordner/note [1].txt");
             zip.CreateEntryFromFile(innerPath, "inner.zip");
             zip.CreateEntry("leer.txt");
@@ -66,6 +67,16 @@ public partial class ExplorerPane
         check(File.ReadAllText(extracted) == "existing", "Skipping a conflict preserves the existing file");
         await ArchiveExport.StoreAsync(zipReader, [note], destination, "", _ => Task.FromResult(ArchiveConflict.Replace), CancellationToken.None);
         check(File.ReadAllText(extracted) == "Archivprüfung", "Replacing a conflict commits the complete extracted file");
+        string windowsDestination = Path.Combine(root, "windows-zip-paste");
+        Directory.CreateDirectory(windowsDestination);
+        check(await ShellActions.CopyFixtureShellSelectionAsync(Path.Combine(archivePath, "Ordner"), windowsDestination),
+            "Windows accepts a native ZIP folder object for copying");
+        string windowsExtracted = Path.Combine(windowsDestination, "Ordner", note.Name);
+        for (int attempt = 0; attempt < 40 && !File.Exists(windowsExtracted); attempt++) await Task.Delay(100);
+        check(File.Exists(windowsExtracted) && File.ReadAllText(windowsExtracted) == "Archivprüfung",
+            "Pasting the Windows ZIP object preserves the folder and its files");
+        check(!ShellActions.CanFormatDrive(root) && !ShellActions.CanFormatDrive(Path.GetPathRoot(Environment.SystemDirectory)!)
+            && !ShellActions.CanFormatDrive(@"\\server\share\"), "Folders, the Windows system drive and network paths offer no format command");
 
         string enclosingArchive = Path.Combine(root, "leer.txt");
         File.Copy(archivePath, enclosingArchive);
@@ -122,22 +133,54 @@ public partial class ExplorerPane
         Contents.SelectedItem = Contents.Items.OfType<BrowserEntry>().Single(entry => entry.FullPath == archivePath);
         check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Any(item => Equals(item.Header, "Alle extrahieren …")),
             "The ordinary archive context menu offers Extract All");
+        check(Folders.Items.OfType<BrowserEntry>().Any(entry => entry.FullPath == archivePath && !entry.IsDirectory),
+            "The middle folder list shows the ZIP without changing its file type or icon");
         await OpenEntryAsync((BrowserEntry)Contents.SelectedItem);
         var view = archiveView ?? throw new InvalidOperationException("The archive view did not open.");
-        check(view.ArchiveFolders.Items.Count == 1 && view.ArchiveContents.Items.Count == 3
+        check(view.ArchiveFolders.Items.Count == 3 && view.ArchiveContents.Items.Count == 3
             && Locations.Visibility == Visibility.Visible, "An ordinary archive opens inside the existing three-pane Explorer");
+        string folderPath = Path.Combine(archivePath, "Ordner");
+        check(Address.Text == archivePath && view.ArchiveFolders.Items.OfType<ArchiveItem>().Single(item => item.Name == "Ordner").DisplayEntry.Size == "",
+            "The archive keeps its full filesystem path and folder size is blank");
+        await NavigateAsync(folderPath);
+        check(Address.Text == folderPath && view.ArchiveContents.Items.OfType<ArchiveItem>().Single().Name == note.Name,
+            "A full path enters the folder inside the archive");
+        await NavigateAsync(history.BackTarget, -1);
+        check(Address.Text == archivePath && ForwardButton.IsEnabled, "Back restores the archive root and enables Forward");
+        await NavigateAsync(history.ForwardTarget, 1);
+        check(Address.Text == folderPath, "Forward restores the previous path inside the archive");
+        await NavigateUpAsync();
+        await NavigateUpAsync();
+        check(archiveView == null && Address.Text == root, "Going up from the archive returns to its filesystem folder");
+        await NavigateAsync(history.BackTarget, -1);
+        view = archiveView ?? throw new InvalidOperationException("Back did not reopen the archive.");
         view.ArchiveContents.SelectedItem = view.ArchiveContents.Items.OfType<ArchiveItem>().Single(item => item.Name == "Ordner");
+        DataObject? exported = null;
         await view.ExportSelectionAsync(data =>
         {
             string[] paths = (string[])data.GetData(DataFormats.FileDrop)!;
             check(data.GetDataPresent(ArchiveBrowser.DragFormat) && paths.Length == 1
                 && File.ReadAllText(Path.Combine(paths[0], "note [1].txt")) == "Archivprüfung",
                 "Clipboard and drag supply a Windows copy payload for the selected folder and its files");
-            return false;
+            exported = data;
+            return true;
         });
+        string splitDestination = Path.Combine(root, "split-paste");
+        Directory.CreateDirectory(splitDestination);
+        Host.SetSplit(true);
+        try
+        {
+            var lower = Host.LowerPane ?? throw new InvalidOperationException("The lower pane did not open.");
+            for (int attempt = 0; attempt < 100 && !lower.HasNavigated; attempt++) await Task.Delay(20);
+            await lower.NavigateAsync(splitDestination);
+            await lower.PasteAsync(splitDestination, exported, 0);
+            check(File.Exists(Path.Combine(splitDestination, "Ordner", note.Name)) && ReferenceEquals(archiveView, view),
+                "Pasting an exported ZIP folder into the lower pane preserves its files and keeps the upper archive open");
+        }
+        finally { Host.SetSplit(false); }
         await view.OpenChildAsync(view.ArchiveContents.Items.OfType<ArchiveItem>().Single(item => item.Name == "inner.zip"));
         check(view.ArchiveContents.Items.OfType<ArchiveItem>().Single().Name == "inner.txt", "A nested archive opens inside the archive view");
-        view.Up();
+        await view.UpAsync();
         check(view.ArchiveContents.Items.Count == 3, "Leaving the nested archive restores its parent");
         CloseArchive();
         await OpenArchiveAsync(gzip);
@@ -157,7 +200,7 @@ public partial class ExplorerPane
 
         string document = Path.Combine(root, "example.docx");
         File.Copy(innerPath, document);
-        await RefreshAsync(false);
+        await NavigateAsync(root);
         Contents.SelectedItem = Contents.Items.OfType<BrowserEntry>().Single(entry => entry.FullPath == document);
         check(BuildContextMenu(Contents).Items.OfType<MenuItem>().Any(item => Equals(item.Header, "Inhalt anzeigen")),
             "A technical ZIP-based document has a separate Inspect command");
@@ -175,4 +218,10 @@ public partial class ExplorerPane
                 "The public libarchive RAR5 reference archive lists and extracts correctly");
         }
     }
+}
+
+internal static partial class ShellActions
+{
+    internal static Task<bool> CopyFixtureShellSelectionAsync(string virtualPath, string destination) =>
+        PasteShellObjectsAsync(destination, 0, () => OpenShellUiObject<System.Runtime.InteropServices.ComTypes.IDataObject>(virtualPath));
 }
