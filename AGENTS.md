@@ -1,7 +1,7 @@
 # Projektregeln
 
 - Mit dem Nutzer auf Deutsch und verständlich kommunizieren.
-- Fragen zuerst beantworten. Eine Frage, Beobachtung oder Vormerkung ist keine Freigabe für eine Änderung. Wünsche mit dem Nutzer sammeln und erst umsetzen, wenn er ausdrücklich sagt, dass die Umsetzung beginnen soll. Bei der Freigabe nur die freigegebenen Punkte umsetzen.
+- Fragen zuerst beantworten. Alle besprochenen und festgelegten Änderungen in `docs/ANFORDERUNGEN.md` vormerken. Wenn der Nutzer «umsetzen» sagt, zuerst die konkreten Punkte für diese Runde auflisten und auf seine erneute ausdrückliche Bestätigung warten. Erst danach die bestätigten Punkte umsetzen. Die Freigabe gilt nur für diese Liste.
 - Abgestimmte Anforderungen in docs/ANFORDERUNGEN.md beachten. Entscheidungen und Fortschritt in Projektdateien festhalten, damit weitere Chats anschließen können.
 - Ziel: kostenlose, quelloffene Windows-11-Anwendung. Konkrete Projektlizenz ist noch offen und muss vor Veröffentlichung ausgewählt werden.
 - Technische Richtung: C#, WPF, .NET 10 LTS. Wesentliche Abweichungen zuerst abstimmen.
@@ -11,7 +11,8 @@
 - Dateiverändernde Funktionen nur mit eigens angelegten Testdaten überprüfen. Keine echten Nutzerdateien für Lösch- oder Verschiebetests verwenden.
 - Der Nutzer hat Test-Ordner im Projekt für Anzeige- und Navigationstests freigegeben. Vor Löschtests immer zuerst eine Kopie des benötigten Materials anlegen und ausschließlich diese Kopie löschen. Originale unverändert lassen. Testdateien und ihre Inhalte niemals in GitHub oder Auslieferungsarchive übernehmen.
 - Cloud-Dateien für Zählung oder Miniaturansichten nicht ungefragt massenhaft herunterladen; Verhalten vor Umsetzung festlegen.
-- Freigegebene und umgesetzte Änderungen nach den Tests auf GitHub veröffentlichen. Dazu den Code pushen und ein nummeriertes Testrelease `vX.Y.Z` mit dem installierbaren Programm-ZIP `Pathwise-Explorer-X.Y.Z.zip` bereitstellen. Die Versionsnummer gegenüber dem bisherigen Release erhöhen und prüfen, dass der Update-Dienst das Paket findet. Diese Veröffentlichung ist dauerhaft freigegeben. Änderungen der Repository-Sichtbarkeit benötigen eine eigene Freigabe.
+- Jede bestätigte, umgesetzte und getestete Version automatisch auf GitHub veröffentlichen. Die Bestätigung der Umsetzung umfasst diese Veröffentlichung. Dazu den Code pushen und ein nummeriertes Testrelease `vX.Y.Z` mit dem installierbaren Programm-ZIP `Pathwise-Explorer-X.Y.Z.zip` bereitstellen. Die Versionsnummer erhöhen und prüfen, dass der Update-Dienst das Paket findet. Änderungen der Repository-Sichtbarkeit benötigen eine eigene Freigabe.
+- Ab 0.8.4 das Programm-ZIP vor dem Hochladen mit `tools/Sign-Update.ps1` signieren und die erzeugte `.zip.sig` gemeinsam mit dem ZIP veröffentlichen. Der private Schlüssel bleibt im Windows-Schlüsselspeicher. Der Updater prüft beide Dateien vor der Offline-Installation.
 - Verbindliche Logoauswahl: Pathwise-Explorer-Logo-v3.png OHNE Schrift, MIT grünem Lämpchen. Beschriftete Fassung nicht verwenden. Seit 0.3.0 als Oberflächensymbol und Programmicon integriert.
 - Seit 0.3.0 umgesetzt und beizubehalten: Links horizontalen Scrollbalken deaktivieren und zu lange Ordner-/Quellennamen bei schmalem Bereich mit … am Ende kürzen; Icons/Expander sichtbar halten. Als vom Nutzer gewünschte Erprobung behandeln.
 - Seit 0.3.0 umgesetzt und beizubehalten: Rechts hebt ein Klick auf freie Fläche neben den Zeilen die Datei-/Ordnerauswahl vollständig auf; kein Navigationswechsel. Statusauswahlzahlen aktualisieren, Scrollleisten und Spaltenköpfe ausnehmen.

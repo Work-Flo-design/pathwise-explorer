@@ -10,6 +10,7 @@ namespace Pathwise.App;
 internal sealed class TrayIcon : IDisposable
 {
     private const int Callback = 0x8000 + 44;
+    private const uint ShowStandardTooltip = 0x00000080; // NIF_SHOWTIP for notification version 4.
     private readonly HwndSource source;
     private readonly uint taskbarCreated;
     private readonly Action open, settings, pause, exit;
@@ -17,7 +18,6 @@ internal sealed class TrayIcon : IDisposable
     private readonly Func<bool> isPaused;
     private readonly IntPtr icon;
     private bool visible, disposed, requested;
-    private string tooltip = "PathWise Explorer";
     internal TrayIcon(Action open, Action settings, Action pause, Action exit, Func<bool> isPaused, Action? newWindow = null)
     {
         this.newWindow = newWindow;
@@ -30,11 +30,10 @@ internal sealed class TrayIcon : IDisposable
         if (large != IntPtr.Zero && large != icon) DestroyIcon(large);
         if (icon == IntPtr.Zero) throw new InvalidOperationException("Das Programmsymbol konnte nicht geladen werden.");
     }
-    internal void Update(bool show, string text)
+    internal void Update(bool show)
     {
         if (disposed) return;
         requested = show;
-        tooltip = text.Length <= 127 ? text : text[..127];
         var data = Data();
         if (!show) { if (visible) ShellNotifyIcon(2, ref data); visible = false; return; }
         uint operation = visible ? 1u : 0u;
@@ -44,11 +43,11 @@ internal sealed class TrayIcon : IDisposable
     private NotifyIconData Data() => new()
     {
         Size = (uint)Marshal.SizeOf<NotifyIconData>(), Window = source.Handle, Id = 1,
-        Flags = 1 | 2 | 4, CallbackMessage = Callback, Icon = icon, Tip = tooltip, Info = "", InfoTitle = ""
+        Flags = 1 | 2 | 4 | ShowStandardTooltip, CallbackMessage = Callback, Icon = icon, Tip = "PathWise", Info = "", InfoTitle = ""
     };
     private IntPtr WndProc(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if ((uint)message == taskbarCreated) { visible = false; Update(requested, tooltip); }
+        if ((uint)message == taskbarCreated) { visible = false; Update(requested); }
         if (message == Callback)
         {
             int notification = unchecked((int)lParam.ToInt64()) & 0xffff;
@@ -82,7 +81,7 @@ internal sealed class TrayIcon : IDisposable
     public void Dispose()
     {
         if (disposed) return;
-        Update(false, tooltip); disposed = true;
+        Update(false); disposed = true;
         source.RemoveHook(WndProc); source.Dispose();
         if (icon != IntPtr.Zero) DestroyIcon(icon);
     }

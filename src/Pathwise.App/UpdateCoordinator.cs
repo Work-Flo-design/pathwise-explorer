@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Net.Http;
+using System.Net.Security;
 using System.Text.Json;
 using System.Windows.Threading;
 using Pathwise.Core;
@@ -19,7 +20,8 @@ internal sealed class UpdateCoordinator : IDisposable
     internal static TimeSpan AutomaticCheckInterval { get; } = TimeSpan.FromHours(6);
 #endif
 
-    private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private readonly HttpClient http;
+    private string? tlsFailure;
     private readonly CancellationTokenSource lifetime = new();
     private readonly DispatcherTimer schedule = new() { Interval = AutomaticCheckInterval };
     private readonly Action<bool> requestInstall;
@@ -37,6 +39,16 @@ internal sealed class UpdateCoordinator : IDisposable
     internal UpdateCoordinator(SavedSettings settings, Action<bool> requestInstall,
         Func<Version, bool, UpdateChoice> prompt, Action<Version> rememberSkip)
     {
+        http = new HttpClient(new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (request, _, chain, errors) =>
+            {
+                if (errors == SslPolicyErrors.None) return true;
+                string status = chain == null ? "" : string.Join(", ", chain.ChainStatus.Select(item => item.Status));
+                Volatile.Write(ref tlsFailure, $"TLS ({request.RequestUri?.IdnHost}): {errors}; Zertifikatskette: {status}");
+                return false;
+            }
+        }) { Timeout = TimeSpan.FromSeconds(30) };
         this.requestInstall = requestInstall;
         this.prompt = prompt;
         this.rememberSkip = rememberSkip;
@@ -152,6 +164,7 @@ internal sealed class UpdateCoordinator : IDisposable
 
     private async Task CheckAsync(Version? after = null)
     {
+        Volatile.Write(ref tlsFailure, null);
         Set(UpdatePhase.Checking, "GitHub-Releases werden geprüft …");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -166,7 +179,7 @@ internal sealed class UpdateCoordinator : IDisposable
         {
             if (!lifetime.IsCancellationRequested)
             {
-                UpdateFailureLog.Record("Nach Updates suchen", ex);
+                UpdateFailureLog.Record("Nach Updates suchen", ex, tls: Volatile.Read(ref tlsFailure));
                 Set(UpdatePhase.Idle, "Updateprüfung fehlgeschlagen. " + Describe(ex));
             }
         }
@@ -181,6 +194,7 @@ internal sealed class UpdateCoordinator : IDisposable
             return;
         }
         Set(UpdatePhase.Downloading, $"Version {release.Version} wird heruntergeladen und geprüft …");
+        Volatile.Write(ref tlsFailure, null);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
         timeout.CancelAfter(TimeSpan.FromMinutes(3));
         try
@@ -203,7 +217,7 @@ internal sealed class UpdateCoordinator : IDisposable
         {
             if (!lifetime.IsCancellationRequested)
             {
-                UpdateFailureLog.Record("Updatepaket herunterladen und vorbereiten", ex, release?.Version);
+                UpdateFailureLog.Record("Updatepaket herunterladen und vorbereiten", ex, release?.Version, Volatile.Read(ref tlsFailure));
                 Set(UpdatePhase.Found, "Download fehlgeschlagen. " + Describe(ex));
             }
         }

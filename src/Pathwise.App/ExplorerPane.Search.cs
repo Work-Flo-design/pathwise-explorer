@@ -152,7 +152,11 @@ public partial class ExplorerPane
     {
         if (!ready) return;
         if (SearchActive) QueueRightSearch();
-        else RestoreSearchView();
+        else
+        {
+            RestoreSearchView();
+            if (foldersChanged.Count > 0) folderRefreshTimer?.Start();
+        }
     }
     private void QueueRightSearch()
     {

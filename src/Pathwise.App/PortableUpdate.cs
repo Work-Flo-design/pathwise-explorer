@@ -43,7 +43,8 @@ internal static partial class PortableUpdate
             RestartArgument(restart, background)
         })
             start.ArgumentList.Add(item);
-        if (elevate) start.ArgumentList.Add(version.ToString(3));
+        start.ArgumentList.Add(version.ToString(3));
+        if (elevate) start.ArgumentList.Add("elevated");
         using var process = Process.Start(start) ?? throw new IOException("Das Update konnte nicht gestartet werden.");
         if (elevate)
         {
@@ -61,18 +62,21 @@ internal static partial class PortableUpdate
         string helper = ExecutableDirectory;
         string? job = Path.GetDirectoryName(helper);
         string updates = Path.GetFullPath(Path.Combine(App.ProfilePath, "Updates"));
-        if (args.Length is not (5 or 6) || job == null || !string.Equals(Path.GetFileName(helper), "helper", StringComparison.OrdinalIgnoreCase)
+        if (args.Length is not (6 or 7) || job == null || !string.Equals(Path.GetFileName(helper), "helper", StringComparison.OrdinalIgnoreCase)
             || !string.Equals(Path.GetDirectoryName(job), updates, StringComparison.OrdinalIgnoreCase)
             || !Guid.TryParseExact(Path.GetFileName(job), "N", out _) || !Path.IsPathFullyQualified(args[1])
             || !int.TryParse(args[2], out int pid) || !long.TryParse(args[3], out long parentTicks)
+            || !Version.TryParse(args[5], out var version) || version.Build < 0 || version.Revision >= 0
+            || version <= Version.Parse(InfoWindow.ProgramVersion) || (args.Length == 7 && args[6] != "elevated")
             || args[4] is not ("window" or "background" or "stop"))
             return 2;
 
         string target = Path.TrimEndingDirectorySeparator(Path.GetFullPath(args[1]));
-        if (args.Length == 6) return await RunElevationSupervisorAsync(target, pid, parentTicks, args[4], args[5]);
-        string source = Path.Combine(job, "package");
+        if (args.Length == 7) return await RunElevationSupervisorAsync(target, pid, parentTicks, args[4], version, job);
+        string source = Path.Combine(job, "install-" + Guid.NewGuid().ToString("N"));
         try
         {
+            await ProgramUpdates.ExtractVerifiedAsync(Path.Combine(job, "release.zip"), source, version, CancellationToken.None);
             await WaitForParentAsync(pid, parentTicks, target);
             using (var ownership = SessionInstance.TryOwn(App.ProfilePath))
             {
@@ -80,9 +84,10 @@ internal static partial class PortableUpdate
                 InstallFiles(source, target, Path.GetFileName(job));
             }
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException
+            or InvalidDataException or System.Security.Cryptography.CryptographicException)
         {
-            bool logged = UpdateFailureLog.Record("Vorbereitetes Update installieren", error);
+            bool logged = UpdateFailureLog.Record("Vorbereitetes Update installieren", error, version);
             MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message +
                 (logged ? "\n\n" + UpdateFailureLog.Hint : ""), "Pathwise-Update",
                 MessageBoxButton.OK, MessageBoxImage.Warning);

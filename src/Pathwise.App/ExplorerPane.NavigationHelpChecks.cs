@@ -126,11 +126,12 @@ public partial class ExplorerPane
                 string label = control is Button button ? (string)button.Content : (string)top.Header;
                 if (control is Button { Tag: "new" })
                 {
-                    check(VisualChildren<ShellIcon>(control).Any(icon => icon.Entry?.IsDirectory == true && icon.Source != null)
-                        && VisualChildren<System.Windows.Shapes.Path>(control).Any(path =>
+                    var paths = VisualChildren<System.Windows.Shapes.Path>(control).ToArray();
+                    check(paths.Any(path => path.Name == "FolderOutline" && Equals(path.Stroke, control.Foreground))
+                        && paths.Any(path =>
                             path.Name == "FolderPlus" && path.Stroke != null && path.Parent is Border
                             { HorizontalAlignment: HorizontalAlignment.Left, VerticalAlignment: VerticalAlignment.Bottom }),
-                        "New Folder uses the file list's folder icon with a plus at lower left");
+                        "New Folder uses the toolbar foreground for its folder outline and lower-left plus");
                     continue;
                 }
                 var content = VisualChildren<TextBlock>(control).ToArray();
@@ -142,8 +143,8 @@ public partial class ExplorerPane
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.8.3")
-                    && InfoWindow.ProgramVersion == "0.8.3", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.8.4")
+                    && InfoWindow.ProgramVersion == "0.8.4", "About displays the actual assembly version");
                 check(about.Body.Text.Contains("GPT-6.2 Sol · Mittel"), "About shows the configured Codex model and reasoning level");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl

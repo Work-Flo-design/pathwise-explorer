@@ -75,7 +75,7 @@ public partial class App : Application
             {
                 if (exiting) return;
                 tray = new(ActivateExplorer, OpenSettings, TogglePause, ExitCompletely, () => IndexHost?.Paused == true, OpenExplorer);
-                tray.Update(BackgroundEnabled, "PathWise Explorer – Index wird vorbereitet");
+                tray.Update(BackgroundEnabled);
                 _ = RefreshBackgroundAsync();
             }));
         }
@@ -125,7 +125,7 @@ public partial class App : Application
     {
         if (!IsSessionProbe) AutoStartRegistration.Set(enabled && autoStart);
         BackgroundEnabled = enabled;
-        tray?.Update(enabled, "PathWise Explorer – Hintergrundindex aktiv");
+        tray?.Update(enabled);
     }
     private async Task RefreshBackgroundAsync()
     {
@@ -144,9 +144,8 @@ public partial class App : Application
                 if (IsSessionProbe) await Task.Run(() => IndexHost.AddSources([new(ProbeData)]));
                 else await IndexHost.DiscoverAsync();
             }
-            var stats = await Task.Run(() => IndexHost.GetIndex().Activity);
-            if (exiting) return;
-            tray?.Update(BackgroundEnabled, "PathWise Explorer – " + (stats.Paused ? "Index pausiert" : stats.Working ? "Index wird aktualisiert" : "Index bereit"));
+            if (!exiting && BackgroundEnabled && tray is { IsVisible: false })
+                tray.Update(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException)
         { if (!exiting) SaveFailure(ex); }

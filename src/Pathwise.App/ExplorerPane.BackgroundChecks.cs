@@ -70,7 +70,12 @@ public partial class ExplorerPane
             {
                 try { var value = Status(); if (condition(value)) return value; }
                 catch (Exception ex) when (ex is IOException or JsonException) { }
-                if (child is { HasExited: true }) throw new InvalidOperationException("Testprozess vorzeitig beendet: " + child.ExitCode);
+                if (child is { HasExited: true })
+                {
+                    string log = Path.Combine(profile, "startup-error.log");
+                    throw new InvalidOperationException("Testprozess vorzeitig beendet: " + child.ExitCode +
+                        (File.Exists(log) ? "\n" + File.ReadAllText(log) : ""));
+                }
                 await Task.Delay(50);
             }
             throw new InvalidOperationException(failure);
@@ -110,13 +115,13 @@ public partial class ExplorerPane
             int opened = 0, configured = 0, paused = 0, exited = 0;
             using (var tray = new TrayIcon(() => opened++, () => configured++, () => paused++, () => exited++, () => false))
             {
-                tray.Update(true, "PathWise – isolierte Funktionsprüfung");
+                tray.Update(true);
                 check(tray.IsVisible, "Windows accepts the approved application icon in the notification area");
                 var menu = tray.CreateMenu();
                 foreach (var item in menu.Items.OfType<MenuItem>()) item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 check(opened == 1 && configured == 1 && paused == 1 && exited == 1,
                     "Tray menu wires open settings pause and complete exit separately");
-                tray.Update(false, "");
+                tray.Update(false);
                 check(!tray.IsVisible, "Notification icon is removed when background mode ends");
             }
             child = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "--session-probe=" + id)

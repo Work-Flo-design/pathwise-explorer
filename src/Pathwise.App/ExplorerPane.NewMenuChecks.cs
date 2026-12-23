@@ -27,6 +27,10 @@ public partial class ExplorerPane
         }, [destination]);
         check(Directory.GetDirectories(destination).Length == 1 && Contents.Items.Count == 1,
             "The native New menu creates a folder and refreshes the destination");
+        string added = Path.Combine(destination, "clipboard-fixture.txt");
+        File.WriteAllText(added, "Nur für die Aktualisierungsprüfung");
+        for (int attempt = 0; attempt < 100 && Contents.Items.Count != 2; attempt++) await Task.Delay(30);
+        check(Contents.Items.Count == 2, "A file created by another operation appears without manual refresh");
 
         var error = new HttpRequestException(HttpRequestError.SecureConnectionError,
             "Failed https://github.com/example?token=fixture-secret", new AuthenticationException("RevocationStatusUnknown"));

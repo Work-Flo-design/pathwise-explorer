@@ -24,13 +24,13 @@
     </DataTemplate>
     <DataTemplate x:Key="NewFolderActionLabel">
       <StackPanel Orientation="Horizontal">
-        <Grid Width="18" Height="18" Margin="0,0,6,0" VerticalAlignment="Center">
-          <local:ShellIcon Entry="{x:Static local:ActionIcon.FolderEntry}" Width="16" Height="16"
-                           HorizontalAlignment="Right" VerticalAlignment="Top"/>
-          <Border Width="10" Height="10" CornerRadius="2" HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                  Background="{Binding Background, RelativeSource={RelativeSource AncestorType=Button}}">
+        <Grid Width="16" Height="16" Margin="0,0,6,0" VerticalAlignment="Center">
+          <Path x:Name="FolderOutline" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                StrokeThickness="1.25" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                Data="M1,8 V3 H6 L8,5 H15 V13 H8 M1,6 H15"/>
+          <Border Width="8" Height="8" HorizontalAlignment="Left" VerticalAlignment="Bottom">
             <Path x:Name="FolderPlus" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
-                  StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  StrokeThickness="1.25" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                   HorizontalAlignment="Center" VerticalAlignment="Center" Data="M0,3 H6 M3,0 V6"/>
           </Border>
         </Grid>

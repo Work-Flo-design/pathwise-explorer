@@ -1,13 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
-using Pathwise.Core;
 
 namespace Pathwise.App;
 
 public static class ActionIcon
 {
-    public static BrowserEntry FolderEntry { get; } = new("Ordner", "", true, null, null);
-
     public static readonly DependencyProperty GlyphProperty = DependencyProperty.RegisterAttached(
         "Glyph", typeof(string), typeof(ActionIcon),
         new FrameworkPropertyMetadata("", FrameworkPropertyMetadataOptions.Inherits, ApplyLabelTemplate));

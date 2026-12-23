@@ -1,4 +1,8 @@
-# PathWise Explorer – Stand 0.8.3
+# PathWise Explorer – Stand 0.8.4
+
+Das Symbol im Windows-Infobereich zeigt «PathWise». Sichtbare Ordneransichten aktualisieren sich bei Dateiänderungen. Der Updater kann vorbereitete, signierte Pakete lokal installieren.
+
+## Stand 0.8.3
 
 Das Kontextmenü «Neu» verwendet die in Windows registrierten Einträge. Details zu Updatefehlern findest du unter **Ereignisanzeige → Windows-Protokolle → Anwendung** bei **PathWise Update (1001)**.
 

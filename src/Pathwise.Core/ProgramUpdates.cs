@@ -8,13 +8,15 @@ using System.Text.Json;
 
 namespace Pathwise.Core;
 
-public sealed record ProgramRelease(Version Version, Uri Download, long Size, string Sha256);
+public sealed record ProgramRelease(Version Version, Uri Download, long Size, string Sha256, Uri Signature);
 
 public sealed class ProgramUpdates(HttpClient http)
 {
     private const string Repository = "Work-Flo-design/pathwise-explorer";
     private const string ReleaseFeed = "https://api.github.com/repos/" + Repository + "/releases?per_page=30";
     private const long MaximumSize = 64 * 1024 * 1024;
+    internal const int SignatureSize = 64;
+    private const string SigningPublicKey = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEBkTEwuW10wxnybsF1QUPsCOs0QRoXPov2yCLkq3S3TiSBrnlrx4ioFbOEUaUZTsktxRJgHk3sDJnHzDE0KYIrg==";
     public const string Executable = "PathwiseExplorer.exe";
     public static IReadOnlyList<string> ProgramFiles { get; } = Array.AsReadOnly(new[]
     {
@@ -45,7 +47,8 @@ public sealed class ProgramUpdates(HttpClient http)
             if (RuntimeInformation.ProcessArchitecture != Architecture.X64)
                 throw new IOException("Für diese Prozessorarchitektur ist kein automatisches Update verfügbar.");
             string name = $"Pathwise-Explorer-{version.ToString(3)}.zip";
-            foreach (var asset in release.GetProperty("assets").EnumerateArray())
+            var assets = release.GetProperty("assets");
+            foreach (var asset in assets.EnumerateArray())
             {
                 if (!string.Equals(asset.GetProperty("name").GetString(), name, StringComparison.OrdinalIgnoreCase)) continue;
                 string? digest = asset.TryGetProperty("digest", out var value) ? value.GetString() : null;
@@ -56,7 +59,14 @@ public sealed class ProgramUpdates(HttpClient http)
                     || !Uri.TryCreate(asset.GetProperty("browser_download_url").GetString(), UriKind.Absolute, out var url)
                     || !string.Equals(url.AbsoluteUri, "https://github.com" + path, StringComparison.OrdinalIgnoreCase))
                     throw new IOException("Das GitHub-Paket hat keine gültige Downloadadresse, Grösse oder Prüfsumme.");
-                newest = new(version, url, size, digest[7..]);
+                string signatureName = name + ".sig";
+                var signature = assets.EnumerateArray().FirstOrDefault(candidate =>
+                    string.Equals(candidate.GetProperty("name").GetString(), signatureName, StringComparison.Ordinal));
+                string signatureUrl = $"https://github.com/{Repository}/releases/download/{tag}/{signatureName}";
+                if (signature.ValueKind == JsonValueKind.Undefined || signature.GetProperty("size").GetInt64() != SignatureSize
+                    || !string.Equals(signature.GetProperty("browser_download_url").GetString(), signatureUrl, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Für das GitHub-Update fehlt die gültige PathWise-Signatur.");
+                newest = new(version, url, size, digest[7..], new Uri(signatureUrl));
                 break;
             }
         }
@@ -86,7 +96,38 @@ public sealed class ProgramUpdates(HttpClient http)
                 throw new IOException("Die Grösse oder SHA-256-Prüfsumme des Downloads stimmt nicht.");
         }
 
-        using var zip = ZipFile.OpenRead(archive);
+        using var signatureResponse = await http.GetAsync(release.Signature, HttpCompletionOption.ResponseHeadersRead, token);
+        signatureResponse.EnsureSuccessStatusCode();
+        await using var signatureStream = await signatureResponse.Content.ReadAsStreamAsync(token);
+        byte[] signature = new byte[SignatureSize];
+        await signatureStream.ReadExactlyAsync(signature, token);
+        if (await signatureStream.ReadAsync(new byte[1], token) != 0)
+            throw new IOException("Die Signaturdatei hat eine ungültige Grösse.");
+        await File.WriteAllBytesAsync(archive + ".sig", signature, token);
+        await ExtractVerifiedAsync(archive, destination, release.Version, token);
+    }
+
+    public static async Task ExtractVerifiedAsync(string archive, string destination, Version expected, CancellationToken token)
+    {
+        await using var signatureStream = File.OpenRead(archive + ".sig");
+        if (signatureStream.Length != SignatureSize)
+            throw new InvalidDataException("Die Signaturdatei hat eine ungültige Grösse.");
+        byte[] signature = new byte[SignatureSize];
+        await signatureStream.ReadExactlyAsync(signature, token);
+        await using var package = File.OpenRead(archive);
+        long size = package.Length;
+        if (size <= 0 || size > MaximumSize)
+            throw new InvalidDataException("Das Updatepaket hat eine ungültige Grösse.");
+        byte[] packageBytes = new byte[(int)size];
+        await package.ReadExactlyAsync(packageBytes, token);
+        using var key = ECDsa.Create();
+        key.ImportSubjectPublicKeyInfo(Convert.FromBase64String(SigningPublicKey), out _);
+        if (!key.VerifyData(packageBytes, signature, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation))
+            throw new InvalidDataException("Die digitale PathWise-Signatur des Updatepakets ist ungültig.");
+        token.ThrowIfCancellationRequested();
+        // The installer only extracts the verified snapshot, even if the cache changes.
+        using var verified = new MemoryStream(packageBytes, writable: false);
+        using var zip = new ZipArchive(verified, ZipArchiveMode.Read);
         var pending = new HashSet<string>(ProgramFiles, StringComparer.OrdinalIgnoreCase);
         long total = 0;
         Directory.CreateDirectory(destination);
@@ -102,7 +143,7 @@ public sealed class ProgramUpdates(HttpClient http)
             entry.ExtractToFile(Path.Combine(destination, entry.FullName));
         }
         if (pending.Count != 0 || FileVersionInfo.GetVersionInfo(Path.Combine(destination, "PathwiseExplorer.dll")).FileVersion
-            is not string actual || !Version.TryParse(actual, out var version) || version.ToString(3) != release.Version.ToString(3))
+            is not string actual || !Version.TryParse(actual, out var version) || version.ToString(3) != expected.ToString(3))
             throw new InvalidDataException("Die Programmdateien im ZIP sind unvollständig oder haben eine andere Version.");
     }
 }

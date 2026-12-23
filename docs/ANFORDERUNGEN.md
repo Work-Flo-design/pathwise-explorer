@@ -593,3 +593,19 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - Im Kontextmenü «Neuer Ordner …» durch ein Untermenü «Neu» ersetzen. Ordner, Verknüpfungen und die aktuell in Windows registrierten Dateitypen zum Erstellen anbieten. Neue Einträge installierter Programme übernehmen, sobald sie im Windows-Menü verfügbar sind.
 - Updatefehler im Windows-Anwendungsprotokoll erfassen. Festhalten, in welcher Phase die Aktualisierung fehlgeschlagen ist, welche Version betroffen ist und welcher innere Fehler oder Zertifikatsstatus vorliegt.
+
+## Freigabe 0.8.4 – Tooltip im Infobereich
+
+- Beim Überfahren des PathWise-Symbols im Windows-Infobereich den Tooltip «PathWise» anzeigen.
+
+## Freigabe 0.8.4 – Aktualisierung der Ansicht
+- Nach dem Erstellen eines Objekts, dem Entpacken eines Archivs oder dem Kopieren in einen Ordner die betroffene Ansicht automatisch aktualisieren. Im Splittmodus alle betroffenen Fensterhälften aktualisieren.
+
+## Freigabe 0.8.4 – Symbol «Neuer Ordner» im Stil der Befehlsleiste
+
+- Einfarbiger Ordnerumriss mit Lasche oben links und Plus unten links. Gleiche Grösse und Strichstärke wie die benachbarten Schaltflächensymbole. Für helle und dunkle Darstellung die jeweilige Textfarbe der Schaltfläche verwenden.
+
+## Freigabe 0.8.4 – Update aus vorbereitetem Paket installieren
+
+- Das Update vor der Installationsfreigabe herunterladen, prüfen und vorbereiten. Bei manueller und automatischer Installation das vorbereitete Paket lokal verwenden. Auch ein Installationshelfer mit Administratorrechten soll ohne erneute Versionsabfrage und ohne zweiten Download auskommen.
+- Vor dem Installieren den Inhalt und die Herkunft des lokalen Pakets anhand eines vertrauenswürdigen, offline prüfbaren Nachweises kontrollieren. Bei erhöhten Rechten darf dieser Nachweis nicht allein aus demselben benutzerbeschreibbaren Cache stammen. Ein fehlendes oder ungültiges Paket vor Änderungen an der Installation zurückweisen.

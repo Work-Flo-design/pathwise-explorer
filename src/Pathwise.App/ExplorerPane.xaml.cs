@@ -390,6 +390,7 @@ public partial class ExplorerPane : UserControl
     {
         SetSearchPreload(path);
         rightPath = path;
+        WatchVisibleFolders();
         RightTitle.Text = path == null ? "Schnellzugriff" : DisplayName(path);
         RightTitle.ToolTip = path;
         searchOriginal = snapshot;
@@ -547,6 +548,7 @@ public partial class ExplorerPane : UserControl
     internal void StopExplorer()
     {
         closing = true;
+        StopWatchingVisibleFolders();
         CloseArchive();
         CancelRightSearch();
         searchNoticeTimer.Stop();

@@ -2,13 +2,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Net.Http;
-using System.Net.Security;
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
-using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
-using System.Text.Json;
 using System.Text;
 using System.Windows;
 using Pathwise.Core;
@@ -97,7 +93,7 @@ internal static partial class PortableUpdate
     [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode)]
     private static extern uint QueryDosDevice(string device, StringBuilder target, uint capacity);
 
-    private static Process StartElevated(string target, int parent, long ticks, string version)
+    private static Process StartElevated(string target, int parent, long ticks, Version version, string job)
     {
         // Resolve the protected apphost against the machine runtime. Restore the
         // user's environment before the ordinary process is restarted.
@@ -126,7 +122,8 @@ internal static partial class PortableUpdate
             start.ArgumentList.Add(ElevatedArgument);
             start.ArgumentList.Add(parent.ToString(CultureInfo.InvariantCulture));
             start.ArgumentList.Add(ticks.ToString(CultureInfo.InvariantCulture));
-            start.ArgumentList.Add(version);
+            start.ArgumentList.Add(version.ToString(3));
+            start.ArgumentList.Add(job);
             return Process.Start(start) ?? throw new IOException("Der Update-Helfer konnte nicht gestartet werden.");
         }
         finally
@@ -135,13 +132,13 @@ internal static partial class PortableUpdate
         }
     }
 
-    private static async Task<int> RunElevationSupervisorAsync(string target, int parent, long ticks, string mode, string version)
+    private static async Task<int> RunElevationSupervisorAsync(string target, int parent, long ticks, string mode, Version version, string job)
     {
         Process worker;
         try
         {
             VerifyProtectedInstallation(target);
-            worker = StartElevated(target, parent, ticks, version);
+            worker = StartElevated(target, parent, ticks, version, job);
         }
         catch (Win32Exception error) when (error.NativeErrorCode == 1223)
         {
@@ -150,8 +147,7 @@ internal static partial class PortableUpdate
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            UpdateFailureLog.Record("Start des erhöhten Installationshelfers", error,
-                Version.TryParse(version, out var attempted) ? attempted : null);
+            UpdateFailureLog.Record("Start des erhöhten Installationshelfers", error, version);
             Console.WriteLine(error.Message.ReplaceLineEndings(" "));
             return 1;
         }
@@ -173,9 +169,10 @@ internal static partial class PortableUpdate
 
     private static async Task<int> RunElevatedAsync(string[] args)
     {
-        if (args.Length != 4 || !IsAdministrator() || !IsSupported ||
+        if (args.Length != 5 || !IsAdministrator() || !IsSupported ||
             !int.TryParse(args[1], out int parent) || !long.TryParse(args[2], out long ticks) ||
-            !Version.TryParse(args[3], out var requested) || requested.Build < 0 || requested.Revision >= 0)
+            !Version.TryParse(args[3], out var requested) || requested.Build < 0 || requested.Revision >= 0
+            || requested <= Version.Parse(InfoWindow.ProgramVersion))
             return 2;
 
         string target = ExecutableDirectory;
@@ -183,7 +180,6 @@ internal static partial class PortableUpdate
         string stage = Path.Combine(target, ".pathwise-stage-" + id);
         bool stageCreated = false;
         string step = "Geschützten Installationsordner prüfen";
-        string? tls = null;
         try
         {
             VerifyProtectedInstallation(target);
@@ -192,22 +188,9 @@ internal static partial class PortableUpdate
             Directory.CreateDirectory(stage);
             stageCreated = true;
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-            using var handler = new HttpClientHandler
-            {
-                UseProxy = false,
-                ServerCertificateCustomValidationCallback = (request, certificate, chain, errors) =>
-                    VerifyServerCertificate(request, certificate, chain, errors, details => Volatile.Write(ref tls, details))
-            };
-            using var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(45) };
-            var updates = new ProgramUpdates(client);
-            step = "GitHub-Release mit Administratorrechten prüfen";
-            var release = await updates.FindAsync(Version.Parse(InfoWindow.ProgramVersion), timeout.Token);
-            if (release?.Version != requested)
-                throw new IOException("Die bestätigte Update-Version ist auf GitHub nicht mehr verfügbar. Bitte erneut nach Updates suchen.");
-
             string package = Path.Combine(stage, "package");
-            step = "Updatepaket mit Administratorrechten herunterladen und prüfen";
-            await updates.DownloadAsync(release, Path.Combine(stage, "release.zip"), package, timeout.Token);
+            step = "Signatur des vorbereiteten Updatepakets offline prüfen";
+            await ProgramUpdates.ExtractVerifiedAsync(PreparedArchive(args[4]), package, requested, timeout.Token);
             step = "Auf das Schliessen von PathWise warten";
             await WaitForParentAsync(parent, ticks, target);
             step = "Geprüfte Programmdateien installieren";
@@ -216,9 +199,9 @@ internal static partial class PortableUpdate
             return 0;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or
-            HttpRequestException or OperationCanceledException or JsonException or InvalidDataException)
+            OperationCanceledException or InvalidDataException or ArgumentException or System.Security.Cryptography.CryptographicException)
         {
-            bool logged = UpdateFailureLog.Record(step, error, requested, Volatile.Read(ref tls));
+            bool logged = UpdateFailureLog.Record(step, error, requested);
             MessageBox.Show("Das Update konnte nicht installiert werden. " + error.Message +
                 (logged ? "\n\n" + UpdateFailureLog.Hint : ""), "Pathwise-Update",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -232,23 +215,22 @@ internal static partial class PortableUpdate
         }
     }
 
-    private static bool VerifyServerCertificate(HttpRequestMessage request, X509Certificate2? certificate,
-        X509Chain? provided, SslPolicyErrors errors, Action<string> rejection)
+    private static string PreparedArchive(string jobPath)
     {
-        if (request.RequestUri?.Scheme != Uri.UriSchemeHttps || certificate == null ||
-            (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) != 0)
+        if (!Path.IsPathFullyQualified(jobPath))
+            throw new UnauthorizedAccessException("Der Pfad zum vorbereiteten Update ist ungültig.");
+        var job = new DirectoryInfo(jobPath);
+        if (job.Parent is not { Name: "Updates", Parent.Name: "PathwiseExplorer" }
+            || !Guid.TryParseExact(job.Name, "N", out _) || !HasLocalVolumeMapping(job.Root.FullName))
+            throw new UnauthorizedAccessException("Der Pfad zum vorbereiteten Update ist ungültig.");
+        for (DirectoryInfo? directory = job; directory != null; directory = directory.Parent)
         {
-            rejection($"TLS ({request.RequestUri?.IdnHost}): {errors}; Zertifikat vorhanden: {certificate != null}.");
-            return false;
+            if (!directory.Exists || (directory.Attributes & FileAttributes.ReparsePoint) != 0)
+                throw new UnauthorizedAccessException("Der Update-Cache enthält einen umgeleiteten Pfad.");
         }
-        using var chain = new X509Chain(useMachineContext: true);
-        if (provided != null)
-            foreach (var element in provided.ChainElements.Skip(1)) chain.ChainPolicy.ExtraStore.Add(element.Certificate);
-        chain.ChainPolicy.ApplicationPolicy.Add(new System.Security.Cryptography.Oid("1.3.6.1.5.5.7.3.1"));
-        bool valid = chain.Build(certificate);
-        if (!valid)
-            rejection($"TLS ({request.RequestUri?.IdnHost}): {errors}; Computerkette: " +
-                string.Join(", ", chain.ChainStatus.Select(status => status.Status)));
-        return valid;
+        string archive = Path.Combine(job.FullName, "release.zip");
+        if (((File.GetAttributes(archive) | File.GetAttributes(archive + ".sig")) & FileAttributes.ReparsePoint) != 0)
+            throw new UnauthorizedAccessException("Das vorbereitete Update enthält einen umgeleiteten Pfad.");
+        return archive;
     }
 }

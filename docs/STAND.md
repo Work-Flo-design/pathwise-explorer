@@ -1,4 +1,12 @@
-# Stand 0.8.3 – Kontextmenü «Neu» und Update-Protokoll
+# Stand 0.8.4 – Tooltip, Ordneransicht und Offline-Updates
+
+Beim Zeigen auf das Symbol im Infobereich zeigt Windows den Standard-Tooltip «PathWise».
+
+«Neuer Ordner» verwendet einen einfarbigen Ordnerumriss mit Plus unten links in der Textfarbe der Befehlsleiste. Sichtbare Dateilisten reagieren auf neue, gelöschte und umbenannte Einträge. Nach dem Entpacken werden die betroffenen Ansichten im Splittmodus aktualisiert.
+
+Der Updater ab 0.8.4 lädt Programm-ZIP und Signatur gemeinsam herunter. Beide Installationshelfer prüfen die Signatur gegen den hinterlegten öffentlichen Schlüssel und installieren das vorbereitete Paket ohne GitHub-Zugriff. Die bestätigte Version muss neuer als die installierte sein. Für die Veröffentlichung signiert `tools/Sign-Update.ps1` das Programm-ZIP mit dem nicht exportierbaren PathWise-Schlüssel im Windows-Schlüsselspeicher. Die gleichnamige `.zip.sig` gehört neben das ZIP ins GitHub-Release. Die erstmalige Installation mit einem älteren Helfer folgt dem bisherigen Verfahren.
+
+## Stand 0.8.3 – Kontextmenü «Neu» und Update-Protokoll
 
 - «Neu» verwendet den Windows-Shell-Handler des Zielordners. Die Einträge umfassen die in Windows registrierten Programme und Vorlagen und werden beim Öffnen des Untermenüs frisch geladen.
 - Der Update-Helfer erfasst Fehler in der Windows-Ereignisanzeige unter **Windows-Protokolle → Anwendung** mit der Quelle **PathWise Update** und Ereignis-ID **1001**. Der Eintrag enthält Update-Phase, Versionsangaben, die inneren Fehlermeldungen und bei abgelehnten Zertifikaten die TLS- und Kettenstatuswerte.

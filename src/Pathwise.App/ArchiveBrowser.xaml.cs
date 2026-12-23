@@ -27,6 +27,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
 
     internal event Action? CloseRequested;
     internal event Func<string, Task>? NavigateRequested;
+    internal event Func<string, Task>? ExtractionFinished;
     internal string Origin => origin;
     internal bool IsBusy => operation != null;
     internal bool IsBlockingHost => IsBusy && !publishingDrag;
@@ -225,6 +226,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         if (await RunAsync("Archiv wird extrahiert …", token => Task.Run(() => ArchiveExport.StoreAsync(archive, items,
             destination, relativeTo, path => Dispatcher.InvokeAsync(() => AskConflict(path), System.Windows.Threading.DispatcherPriority.Normal, token).Task, token, origin), token)))
             ArchiveStatus.Text = "Extrahieren abgeschlossen.";
+        if (ExtractionFinished is { } refresh) await refresh(destination);
     }
 
     private string? AskDestination(string suggested)

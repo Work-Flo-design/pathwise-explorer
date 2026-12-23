@@ -35,9 +35,11 @@ public partial class ExplorerPane
             return false;
         }
         CloseArchive();
+        StopWatchingVisibleFolders();
         archiveView = view;
         view.CloseRequested += async () => await NavigateAsync(Path.GetDirectoryName(origin));
         view.NavigateRequested += value => NavigateAsync(value);
+        view.ExtractionFinished += RefreshAfterExtractionAsync;
         view.ArchiveUpButton.IsEnabled = true;
         BindingOperations.SetBinding(view.ArchiveFoldersWidth, ColumnDefinition.WidthProperty,
             new Binding(nameof(ActualWidth)) { Source = RegularFoldersPane, Converter = ArchiveColumnWidth.Instance });
@@ -92,6 +94,7 @@ public partial class ExplorerPane
     private async Task InspectContainerAsync(string path)
     {
         var view = new ArchiveBrowser(Host, path, singlePane: true);
+        view.ExtractionFinished += RefreshAfterExtractionAsync;
         var window = new Window
         {
             Title = "Inhalt – " + Path.GetFileName(path),
