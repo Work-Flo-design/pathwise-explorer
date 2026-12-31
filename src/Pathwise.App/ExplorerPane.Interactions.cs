@@ -19,6 +19,7 @@ public partial class ExplorerPane
     private SortField sortField;
     private bool sortDescending;
     private bool fileOperationBusy;
+    private bool readingClipboard;
     private FrameworkElement? activePane;
     private Point dragStart;
     private bool canStartDrag;
@@ -270,20 +271,73 @@ public partial class ExplorerPane
     }
     private static bool HasClipboardFiles()
     {
-        try { return Clipboard.ContainsFileDropList() || HasShellClipboardObjects(Clipboard.GetDataObject()); }
-        catch (System.Runtime.InteropServices.ExternalException) { return false; }
+        return IsClipboardFormatAvailable(15) || ClipboardShellFormats.Any(IsClipboardFormatAvailable);
     }
+
+    private static readonly uint[] ClipboardShellFormats =
+        [RegisterClipboardFormat("Shell IDList Array"), RegisterClipboardFormat("FileGroupDescriptorW"), RegisterClipboardFormat("FileGroupDescriptor")];
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern uint RegisterClipboardFormat(string format);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool IsClipboardFormatAvailable(uint format);
 
     private static bool HasShellClipboardObjects(IDataObject? data) => data != null &&
         (data.GetDataPresent("Shell IDList Array", false) || data.GetDataPresent("FileGroupDescriptorW", false)
             || data.GetDataPresent("FileGroupDescriptor", false));
 
+    private async Task PasteFromClipboardAsync(string destination, nint owner)
+    {
+        if (readingClipboard) return;
+        readingClipboard = true;
+        try { await PasteFromClipboardCoreAsync(destination, owner); }
+        finally { readingClipboard = false; }
+    }
+
+    private async Task PasteFromClipboardCoreAsync(string destination, nint owner)
+    {
+        Status.Text = "Zwischenablage wird gelesen …";
+        var payload = await ShellActions.StaAsync(() =>
+        {
+            uint sequence = ClipboardSequenceNumber();
+            var clipboard = Clipboard.GetDataObject();
+            if (clipboard?.GetData(DataFormats.FileDrop) is not string[] { Length: > 0 } paths)
+                return (Sequence: sequence, Paths: Array.Empty<string>(), Cut: false, Virtual: HasShellClipboardObjects(clipboard));
+            return (Sequence: sequence, Paths: paths, Cut: IsCut(clipboard), Virtual: false);
+        });
+
+        if (payload.Virtual)
+        {
+            await RunFileOperation(() => ShellActions.PasteShellObjectsAsync(destination, owner), [destination]);
+            return;
+        }
+        if (payload.Paths.Length == 0) { Status.Text = ""; return; }
+        var action = payload.Cut ? TransferAction.Move : TransferAction.Copy;
+        if (!await TransferAsync(payload.Paths, destination, action)) return;
+        if (action == TransferAction.Copy && payload.Paths.All(ArchiveExport.IsScratchPath)) return;
+        await ShellActions.StaAsync(() =>
+        {
+            if (ClipboardSequenceNumber() != payload.Sequence || Clipboard.GetDataObject() is not { } original) return false;
+            SetTransferOutcome(original, action, true);
+            if (payload.Cut && ClipboardSequenceNumber() == payload.Sequence) Clipboard.Clear();
+            return true;
+        });
+    }
+
+    private static bool IsCut(IDataObject clipboard) =>
+        clipboard.GetData("Preferred DropEffect") is MemoryStream { Length: >= 4 } effect
+        && BitConverter.ToInt32(effect.ToArray()) == 2;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetClipboardSequenceNumber")]
+    private static extern uint ClipboardSequenceNumber();
+
     private async Task PasteAsync(string destination, IDataObject? clipboard, nint owner)
     {
         if (clipboard?.GetData(DataFormats.FileDrop) is string[] { Length: > 0 } sources)
         {
-            var effect = clipboard.GetData("Preferred DropEffect") as MemoryStream;
-            bool cut = effect != null && effect.Length >= 4 && BitConverter.ToInt32(effect.ToArray()) == 2;
+            bool cut = IsCut(clipboard);
             var action = cut ? TransferAction.Move : TransferAction.Copy;
             if (!await TransferAsync(sources, destination, action)) return;
             SetTransferOutcome(clipboard, action, true);
@@ -369,7 +423,7 @@ public partial class ExplorerPane
                     Status.Text = command == "cut" ? "Auswahl zum Verschieben vorgemerkt." : "Auswahl kopiert.";
                     break;
                 case "paste":
-                    if (destination != null) await PasteAsync(destination, Clipboard.GetDataObject(), owner);
+                    if (destination != null) await PasteFromClipboardAsync(destination, owner);
                     break;
                 case "new":
                     if (destination == null) break;
@@ -514,6 +568,8 @@ public partial class ExplorerPane
         if (!Path.IsPathFullyQualified(destination) || sources.Any(p => !Path.IsPathFullyQualified(p))) throw new IOException("Für Dateiaktionen sind vollständige Dateipfade erforderlich.");
         if (action == TransferAction.Move && sources.All(p => InteractionRules.SamePath(Path.GetDirectoryName(p), destination))) { Status.Text = "Die Auswahl befindet sich bereits in diesem Ordner."; return true; }
         nint owner = new WindowInteropHelper(Host).Handle;
+        if (action == TransferAction.Copy && sources.All(ArchiveExport.IsScratchPath))
+            return await CopyArchiveExportAsync(sources, destination);
         return await RunFileOperation(() => ShellActions.TransferAsync(sources, destination, action, owner), sources.Select(p => Path.GetDirectoryName(p)!).Append(destination));
     }
 
@@ -548,6 +604,8 @@ public partial class ExplorerPane
     private async void Pane_MouseDown(object sender, MouseButtonEventArgs e)
     {
         activePane = (FrameworkElement)sender;
+        StopRenameDelay();
+        renameCandidate = FindRenameCandidate(sender, e);
         dragStart = e.GetPosition(activePane);
         canStartDrag = true;
         deferredSelection = null;
@@ -609,6 +667,10 @@ public partial class ExplorerPane
     private void Pane_MouseUp(object sender, MouseButtonEventArgs e)
     {
         canStartDrag = false;
+        var candidate = renameCandidate;
+        renameCandidate = null;
+        if (candidate != null && ReferenceEquals(candidate, ClosestContainer<TextBlock>(e.OriginalSource as DependencyObject)))
+            ScheduleInlineRename(candidate);
         if (deferredSelection != null && !dragInProgress && sender is ListView list) { list.UnselectAll(); deferredSelection.IsSelected = true; }
         deferredSelection = null;
     }
@@ -619,6 +681,7 @@ public partial class ExplorerPane
         var position = e.GetPosition(pane);
         if (Math.Abs(position.X - dragStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(position.Y - dragStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
         canStartDrag = false;
+        renameCandidate = null;
         if (pane == Locations)
         {
             if (sourceDragCandidate is not { } root || !sourceKeys.TryGetValue(root, out var key) || !Locations.Items.Contains(root)) return;

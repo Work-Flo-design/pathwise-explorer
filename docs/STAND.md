@@ -1,4 +1,12 @@
-# Stand 0.8.4 – Tooltip, Ordneransicht und Offline-Updates
+# Stand 0.8.5 – Archivkopien und direkte Bedienung
+
+- Einfügen aus PathWise-Archiven nutzt die Windows-Zwischenablage und kopiert im Hintergrund. Das Ziel wird nach Abschluss aktualisiert. Laufende Kopien lassen sich abbrechen.
+- Der weitere einzelne Klick auf einen markierten Namen öffnet die Bearbeitung direkt in der Liste. Doppelklicks auf bereits in der Mitte gelistete Ordner zeigen rechts deren Inhalt, während die mittlere Ebene erhalten bleibt.
+- Das Archiv gibt die Windows-Internetmarkierung an exportierte Dateien weiter. Kann das Ziel die Markierung nicht speichern, meldet PathWise einen Fehler. Temporäre Exporte werden bei Abbruch bereinigt. Verwaiste Ordner werden beim Start und alle 30 Minuten gesucht und nach einem Tag entfernt. Aktive Kopien und Einträge in der Zwischenablage bleiben verfügbar.
+- Grenzen für Archivaktionen: 16 GiB für temporäre Archivdaten, 128 GiB pro Entpackvorgang ins Dateisystem, 256 MiB Mindestreserve am Ziel, 30 Minuten Laufzeit und höchstens acht verschachtelte Archive. PathWise verwendet nur die geschützte 7-Zip-Installation unter `Program Files`.
+- Gezielte Windows-Tests prüfen unter anderem die echte Zwischenablage im Splitmodus, die Internetmarkierung bei verschachtelten Archiven, den Abbruch sowie die direkte Umbenennung von Dateien und Ordnern.
+
+## Stand 0.8.4 – Tooltip, Ordneransicht und Offline-Updates
 
 Beim Zeigen auf das Symbol im Infobereich zeigt Windows den Standard-Tooltip «PathWise».
 

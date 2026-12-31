@@ -10,7 +10,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
 {
     internal const string DragFormat = "Pathwise.ArchiveCopy";
     private static readonly ArchiveItem ParentFolder = new("..", "", true, null, null);
-    private sealed record Location(ArchiveReader Reader, string ArchivePath, string Folder)
+    private sealed record Location(ArchiveReader Reader, string ArchivePath, string Folder, int Depth = 0)
     {
         internal string Address => Folder.Length == 0 ? ArchivePath : Path.Combine(ArchivePath, Folder.Replace('/', '\\'));
     }
@@ -20,6 +20,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     private readonly Dictionary<string, ArchiveReader> readers = new(StringComparer.OrdinalIgnoreCase);
     private Location? current;
     private string? scratch;
+    private ArchiveLimits? scratchLimits;
     private CancellationTokenSource? operation;
     private ListView? selectionList;
     private bool disposing, changingFolder, canDrag, publishingDrag;
@@ -55,6 +56,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         return await RunAsync("Archiv wird gelesen …", async operationToken =>
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(operationToken, cancellation);
+            linked.CancelAfter(ArchiveLimits.Duration);
             var token = linked.Token;
             if (!readers.TryGetValue(origin, out var archive))
                 readers.Add(origin, archive = await ReadAsync(origin, token));
@@ -91,7 +93,12 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         if (member == null) throw new IOException("Das komprimierte TAR-Archiv enthält keinen lesbaren Datenstrom.");
         string tar = Path.Combine(Scratch(), Guid.NewGuid().ToString("N") + ".tar");
         await using (var stream = new FileStream(tar, FileMode.CreateNew, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous))
-            await reader.ExtractAsync(member, stream, token);
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+            deadline.CancelAfter(ArchiveLimits.Duration);
+            await reader.ExtractAsync(member, stream, scratchLimits!, deadline.Token);
+        }
+        ArchiveOrigin.Write(tar, ArchiveOrigin.Read(origin) ?? ArchiveOrigin.Read(ArchiveReader.FirstVolume(origin)));
         return await Task.Run(() => ArchiveReader.OpenAsync(tar, null, token), token);
     }
 
@@ -200,13 +207,14 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         if (readers.TryGetValue(address, out var cached)) return new(cached, address, "");
         string destination = Path.Combine(Scratch(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(destination);
+        if (archive.Depth >= 8) throw new IOException("Das Archiv ist zu tief verschachtelt.");
         string first = ArchiveReader.FirstVolume(item.Name);
         var volumes = FindChildren(archive, item.Parent).Where(entry => !entry.IsDirectory && ArchiveReader.IsArchive(entry.Name)
             && string.Equals(ArchiveReader.FirstVolume(entry.Name), first, StringComparison.OrdinalIgnoreCase)).ToArray();
-        await Task.Run(() => ArchiveExport.StoreAsync(archive.Reader, volumes, destination, item.Parent, SkipConflict, token), token);
+        await Task.Run(() => ArchiveExport.StoreAsync(archive.Reader, volumes, destination, item.Parent, SkipConflict, token, origin, scratchLimits), token);
         var nested = await ReadAsync(Path.Combine(destination, item.Name), token);
         readers.Add(address, nested);
-        return new(nested, address, "");
+        return new(nested, address, "", archive.Depth + 1);
     }
 
     internal Task ExtractAllAsync() => ExtractAsync(all: true);
@@ -289,26 +297,33 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     private async void Copy_Click(object sender, RoutedEventArgs e) => await CopyAsync();
     internal async Task CopyAsync()
     {
-        await ExportSelectionAsync(data =>
+        await ExportSelectionCoreAsync(data => ShellActions.StaAsync(() =>
         {
             Clipboard.SetDataObject(data, copy: true);
             return true;
-        });
+        }));
     }
 
-    internal async Task ExportSelectionAsync(Func<DataObject, bool> publish)
+    internal Task ExportSelectionAsync(Func<DataObject, bool> publish) =>
+        ExportSelectionCoreAsync(data => Task.FromResult(publish(data)));
+
+    private async Task ExportSelectionCoreAsync(Func<DataObject, Task<bool>> publish)
     {
         if (IsBusy || current == null || Selected() is not { Length: > 0 } selected) return;
         var archive = current.Reader;
         string relativeTo = selected[0].Parent;
         await RunAsync("Dateien werden zum Kopieren vorbereitet …", async token =>
         {
-            string folder = ArchiveExport.NewScratchDirectory();
+            string folder = await Task.Run(ArchiveExport.NewScratchDirectory, token);
             bool keep = false;
             try
             {
+                var progress = new Progress<int>(count =>
+                {
+                    if (IsBusy) ArchiveStatus.Text = $"Zum Kopieren vorbereitet: {count} Einträge …";
+                });
                 await Task.Run(() => ArchiveExport.StoreAsync(archive, ArchiveExport.ExpandSelection(archive, selected),
-                    folder, relativeTo, SkipConflict, token), token);
+                    folder, relativeTo, SkipConflict, token, origin, progress: progress), token);
                 token.ThrowIfCancellationRequested();
                 var data = new System.Collections.Specialized.StringCollection();
                 data.AddRange(selected.Select(item => Path.Combine(folder, item.Name)).ToArray());
@@ -316,10 +331,14 @@ public partial class ArchiveBrowser : UserControl, IDisposable
                 clipboard.SetFileDropList(data);
                 clipboard.SetData(DragFormat, "copy");
                 clipboard.SetData("Preferred DropEffect", new MemoryStream(BitConverter.GetBytes(1)));
-                keep = publish(clipboard);
+                keep = await publish(clipboard);
                 ArchiveStatus.Text = keep ? "Auswahl zum Kopieren bereit." : "";
             }
-            finally { if (!keep) DeleteScratch(folder); }
+            finally
+            {
+                if (!keep) await Task.Run(() => DeleteScratch(folder));
+                else ArchiveExport.ReleaseScratch(folder);
+            }
         });
     }
 
@@ -359,11 +378,18 @@ public partial class ArchiveBrowser : UserControl, IDisposable
     private async void Up_Click(object sender, RoutedEventArgs e) => await UpAsync();
     private void Cancel_Click(object sender, RoutedEventArgs e) => operation?.Cancel();
 
-    private string Scratch() => scratch ??= ArchiveExport.NewScratchDirectory();
+    private string Scratch()
+    {
+        if (scratch != null) return scratch;
+        scratch = ArchiveExport.NewScratchDirectory();
+        scratchLimits = new ArchiveLimits(scratch, temporary: true);
+        return scratch;
+    }
     private static void DeleteScratch(string path)
     {
         try { Directory.Delete(path, recursive: true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        finally { ArchiveExport.ReleaseScratch(path); }
     }
 
     private async Task<bool> RunAsync(string status, Func<CancellationToken, Task> action)
@@ -387,7 +413,7 @@ public partial class ArchiveBrowser : UserControl, IDisposable
             operation = null;
             CancelArchiveButton.Visibility = Visibility.Collapsed;
             ExtractAllButton.IsEnabled = true;
-            if (disposing && scratch != null) DeleteScratch(scratch);
+            if (disposing && scratch != null) await Task.Run(() => DeleteScratch(scratch));
         }
     }
 
@@ -396,6 +422,6 @@ public partial class ArchiveBrowser : UserControl, IDisposable
         if (disposing) return;
         disposing = true;
         operation?.Cancel();
-        if (!IsBusy && scratch != null) DeleteScratch(scratch);
+        if (!IsBusy && scratch != null) _ = Task.Run(() => DeleteScratch(scratch));
     }
 }

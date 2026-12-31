@@ -20,6 +20,8 @@ public partial class App : Application
     private readonly DispatcherTimer refresh = new() { Interval = TimeSpan.FromSeconds(5) };
     private bool checking, exiting;
     private DateTime nextDiscovery = DateTime.MinValue;
+    private System.Threading.Timer? archiveCleanup;
+    private int archiveCleanupRunning;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -66,6 +68,12 @@ public partial class App : Application
             if (IsSessionProbe) StartSessionProbe();
             else
             {
+                archiveCleanup = new(async _ =>
+                {
+                    if (Interlocked.Exchange(ref archiveCleanupRunning, 1) != 0) return;
+                    try { await ArchiveExport.CleanScratchAsync(); }
+                    finally { Volatile.Write(ref archiveCleanupRunning, 0); }
+                }, null, TimeSpan.Zero, TimeSpan.FromMinutes(30));
                 Updates = new(saved, RequestUpdateInstall, ShowUpdatePrompt, SaveSkippedUpdateVersion);
                 Updates.Changed += ShutdownWithoutBackground;
                 if (!e.Args.Contains("--background")) OpenExplorer();
@@ -225,6 +233,7 @@ public partial class App : Application
     }
     protected override void OnExit(ExitEventArgs e)
     {
+        archiveCleanup?.Dispose();
         exiting = true; refresh.Stop(); probeTimer.Stop();
         ProbeTrace("exit start");
         Updates?.Dispose();

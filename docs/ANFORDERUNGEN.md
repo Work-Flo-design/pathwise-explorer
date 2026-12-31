@@ -609,3 +609,14 @@ Nur für die nächste Änderung dokumentieren; Nutzer hat noch keine Umsetzung f
 
 - Das Update vor der Installationsfreigabe herunterladen, prüfen und vorbereiten. Bei manueller und automatischer Installation das vorbereitete Paket lokal verwenden. Auch ein Installationshelfer mit Administratorrechten soll ohne erneute Versionsabfrage und ohne zweiten Download auskommen.
 - Vor dem Installieren den Inhalt und die Herkunft des lokalen Pakets anhand eines vertrauenswürdigen, offline prüfbaren Nachweises kontrollieren. Bei erhöhten Rechten darf dieser Nachweis nicht allein aus demselben benutzerbeschreibbaren Cache stammen. Ein fehlendes oder ungültiges Paket vor Änderungen an der Installation zurückweisen.
+
+## Freigabe 0.8.5 – Archivschutz und direkte Bedienung
+
+- Den Hänger beim Kopieren aus ZIP im Splitmodus beheben. Zwischenablage und Kopieren im Hintergrund bearbeiten, Status und Abbruch für längere Vorgänge anzeigen und das Ziel aktualisieren.
+- Beim Doppelklick auf einen rechts sichtbaren Ordner den entsprechenden Ordner in der Mitte markieren, sofern er dort angezeigt wird, und dessen Inhalt rechts anzeigen.
+- Das direkte Umbenennen per Klick auf den bereits markierten Namen gilt für Dateien und Ordner. Doppelklick bleibt für das Öffnen beziehungsweise die vereinbarte Ordnernavigation reserviert.
+- Beim Entpacken, Kopieren und Ziehen die Windows-Internetmarkierung des Quellarchivs übernehmen, auch bei verschachtelten Archiven.
+- Abgebrochene oder fehlgeschlagene temporäre Exporte sofort bereinigen. Verwaiste Archivkopien beim Start und regelmässig im Hintergrund entfernen. Kopien für laufende Vorgänge oder die Zwischenablage behalten, solange sie benötigt werden.
+- Entpackte Daten anhand der tatsächlich geschriebenen Bytes begrenzen, freien Speicher prüfen sowie Laufzeit und Verschachtelung begrenzen. Das gilt auch beim Öffnen von komprimierten TAR-Archiven.
+- 7-Zip nur aus einem geschützten 7-Zip-Installationsordner unter Program Files laden. Die Suche nach 7z.exe und 7z.dll neben PathWise entfernen. Archivschutz, Abbruch und das Zurückweisen ungültig signierter Updates mit eigenen Testdaten prüfen.
+- In der Beschreibung des GitHub-Releases einen direkten Downloadlink zum jeweiligen Programm-ZIP gut sichtbar platzieren.

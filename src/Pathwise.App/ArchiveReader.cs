@@ -81,23 +81,43 @@ internal sealed partial class ArchiveReader
 
     internal static string? FindEngine()
     {
-        var roots = new[] { AppContext.BaseDirectory, Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+        var roots = new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) };
-        var candidates = new[] { Path.Combine(roots[0], "7z.exe") }.Concat(roots.Skip(1).Where(r => r.Length != 0)
-            .Select(r => Path.Combine(r, "7-Zip", "7z.exe")));
-        return candidates.FirstOrDefault(path => File.Exists(path) && File.Exists(Path.ChangeExtension(path, ".dll")));
+        return roots.Where(root => root.Length > 0).Select(root => Path.Combine(root, "7-Zip", "7z.exe"))
+            .FirstOrDefault(IsProtectedEngine);
+    }
+
+    private static bool IsProtectedEngine(string path)
+    {
+        try
+        {
+            if (!File.Exists(path) || !File.Exists(Path.ChangeExtension(path, ".dll"))) return false;
+            PortableUpdate.VerifyProtectedInstallation(Path.GetDirectoryName(path)!, "7z.exe", "7z.dll");
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            return false;
+        }
     }
 
     internal static async Task<ArchiveReader> OpenAsync(string path, string? password, CancellationToken token)
     {
-        string engine = FindEngine() ?? throw new IOException("Zum Anzeigen und Entpacken von Archiven ist 7-Zip erforderlich. Installiere 7-Zip von 7-zip.org.");
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+        deadline.CancelAfter(ArchiveLimits.Duration);
+        return await OpenCoreAsync(path, password, deadline.Token);
+    }
+
+    private static async Task<ArchiveReader> OpenCoreAsync(string path, string? password, CancellationToken token)
+    {
+        string engine = FindEngine() ?? throw new IOException("Installiere 7-Zip von 7-zip.org in einem geschützten 7-Zip-Ordner unter Program Files.");
         string volume = FirstVolume(path);
         if (!File.Exists(volume)) throw new FileNotFoundException("Die erste Datei des mehrteiligen Archivs fehlt.", volume);
         string? streamType = StreamType(volume);
         string[] type = streamType == null ? [] : ["-t" + streamType];
         using var process = Start(engine, ["l", "-ba", "-slt", "-sccUTF-8", "-bsp0", .. type, "--", volume]);
         using var cancel = token.Register(() => Stop(process));
-        var errors = process.StandardError.ReadToEndAsync(token);
+        var errors = ReadErrorsAsync(process.StandardError, token);
         var output = ReadListingAsync(process.StandardOutput, token);
         try
         {
@@ -135,7 +155,18 @@ internal sealed partial class ArchiveReader
         return content.ToString();
     }
 
-    internal async Task ExtractAsync(ArchiveItem entry, Stream target, CancellationToken token)
+    private static async Task<string> ReadErrorsAsync(StreamReader reader, CancellationToken token)
+    {
+        const int limit = 64 * 1024;
+        var message = new StringBuilder();
+        var buffer = new char[4096];
+        int read;
+        while ((read = await reader.ReadAsync(buffer, token)) != 0)
+            message.Append(buffer, 0, Math.Min(read, limit - message.Length));
+        return message.ToString();
+    }
+
+    internal async Task ExtractAsync(ArchiveItem entry, Stream target, ArchiveLimits limits, CancellationToken token)
     {
         if (entry.IsDirectory) throw new ArgumentException("Für die Extraktion ist eine Datei erforderlich.", nameof(entry));
         string? streamType = StreamType(FilePath);
@@ -143,16 +174,18 @@ internal sealed partial class ArchiveReader
         string[] flags = ["x", "-so", "-bso0", "-bsp0", "-sccUTF-8", "-spd", "-ssc", .. selection, "--", FilePath];
         using var process = Start(engine, flags);
         using var cancel = token.Register(() => Stop(process));
-        var errors = process.StandardError.ReadToEndAsync(token);
+        var errors = ReadErrorsAsync(process.StandardError, token);
         await SendPasswordAsync(process, password);
         try
         {
             var buffer = new byte[65536];
             long? remaining = entry.Length;
+            limits.CheckFileSize(remaining);
             int read;
             while ((read = await process.StandardOutput.BaseStream.ReadAsync(buffer, token)) != 0)
             {
                 if (read > remaining) throw new IOException("Die entpackte Datei ist grösser als in der Archivtabelle angegeben.");
+                limits.Consume(read);
                 await target.WriteAsync(buffer.AsMemory(0, read), token);
                 remaining -= read;
             }

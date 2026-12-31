@@ -143,8 +143,8 @@ public partial class ExplorerPane
             {
                 about.Show();
                 await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
-                check(about.IsVisible && about.VersionText.Text.Contains("0.8.4")
-                    && InfoWindow.ProgramVersion == "0.8.4", "About displays the actual assembly version");
+                check(about.IsVisible && about.VersionText.Text.Contains("0.8.5")
+                    && InfoWindow.ProgramVersion == "0.8.5", "About displays the actual assembly version");
                 check(about.Body.Text.Contains("GPT-6.2 Sol · Mittel"), "About shows the configured Codex model and reasoning level");
                 check(about.ProjectLink.NavigateUri.AbsoluteUri == InfoWindow.RepositoryUrl
                     && about.DownloadsLink.NavigateUri.AbsoluteUri == InfoWindow.ReleasesUrl

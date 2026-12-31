@@ -1,4 +1,10 @@
-# PathWise Explorer – Stand 0.8.4
+# PathWise Explorer – Stand 0.8.5
+
+Dateien und Ordner lassen sich mit einem weiteren Klick auf den markierten Namen direkt umbenennen. Ein Doppelklick auf einen rechts angezeigten Ordner wählt ihn in der mittleren Liste aus, wenn er dort sichtbar ist.
+
+Das Einfügen eines Archivordners im geteilten Fenster läuft im Hintergrund mit Status und Abbruchmöglichkeit. PathWise übernimmt beim Export die Windows-Internetmarkierung, räumt temporäre Archivkopien auf und begrenzt die Entpackgrösse. 7-Zip muss unter `Program Files` geschützt installiert sein.
+
+## Stand 0.8.4
 
 Das Symbol im Windows-Infobereich zeigt «PathWise». Sichtbare Ordneransichten aktualisieren sich bei Dateiänderungen. Der Updater kann vorbereitete, signierte Pakete lokal installieren.
 

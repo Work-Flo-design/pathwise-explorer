@@ -426,7 +426,26 @@ public partial class ExplorerPane : UserControl
     }
     private async void Content_DoubleClick(object sender, MouseButtonEventArgs e)
     {
-        if (ItemsControl.ContainerFromElement(Contents, e.OriginalSource as DependencyObject) is ListViewItem { DataContext: BrowserEntry entry }) await OpenEntryAsync(entry);
+        if (ItemsControl.ContainerFromElement(Contents, e.OriginalSource as DependencyObject) is ListViewItem { DataContext: BrowserEntry entry })
+            await OpenFromRightDoubleClickAsync(entry);
+    }
+
+    private async Task OpenFromRightDoubleClickAsync(BrowserEntry entry)
+    {
+        if (entry.IsDirectory && !entry.IsParent && !IsLoadingView &&
+            Folders.Items.OfType<BrowserEntry>().FirstOrDefault(folder => !folder.IsParent &&
+                InteractionRules.SamePath(folder.FullPath, entry.FullPath)) is { } folder)
+        {
+            Folders.ScrollIntoView(folder);
+            if (ReferenceEquals(Folders.SelectedItem, folder))
+            {
+                SearchInput.Clear();
+                await LoadRightAsync(folder);
+            }
+            else Folders.SelectedItem = folder;
+            return;
+        }
+        await OpenEntryAsync(entry);
     }
     private async Task OpenEntryAsync(BrowserEntry entry)
     {
@@ -585,6 +604,12 @@ public partial class ExplorerPane : UserControl
             File.WriteAllText(Path.Combine(fixture, "Alpha", "inside.txt"), "child");
             File.WriteAllText(Path.Combine(fixture, "secret.txt"), "hidden");
             File.SetAttributes(Path.Combine(fixture, "secret.txt"), FileAttributes.Hidden);
+            if (Environment.GetCommandLineArgs().Contains("--inline-rename-only"))
+            {
+                await RunInlineRenameChecksAsync(fixture, Assert);
+                report.Add($"{report.Count} window checks passed.");
+                return;
+            }
             if (Environment.GetCommandLineArgs().Contains("--archives-only"))
             {
                 await RunArchiveChecksAsync(fixture, Assert);

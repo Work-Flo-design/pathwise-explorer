@@ -91,6 +91,7 @@ public partial class ExplorerPane
         icon.SetValue(FrameworkElement.MarginProperty, small ? new Thickness(0, 0, 7, 0) : new Thickness(0, 0, 0, 6));
         stack.AppendChild(icon);
         var name = new FrameworkElementFactory(typeof(TextBlock));
+        name.SetValue(FrameworkElement.TagProperty, "InlineRenameName");
         name.SetBinding(TextBlock.TextProperty, new Binding(nameof(BrowserEntry.Name)));
         name.SetValue(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis);
         name.SetValue(TextBlock.TextWrappingProperty, small ? TextWrapping.NoWrap : TextWrapping.Wrap);

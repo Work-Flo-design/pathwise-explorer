@@ -51,7 +51,7 @@ internal static partial class PortableUpdate
     private static bool TrustedOwner(SecurityIdentifier sid) => sid.IsWellKnown(WellKnownSidType.LocalSystemSid) ||
         sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid) || sid.Value == TrustedInstaller;
 
-    private static void VerifyProtectedInstallation(string folder)
+    internal static void VerifyProtectedInstallation(string folder, params string[] files)
     {
         var installation = new DirectoryInfo(folder);
         string root = installation.Root.FullName;
@@ -79,8 +79,9 @@ internal static partial class PortableUpdate
 
         for (DirectoryInfo? directory = installation; directory != null; directory = directory.Parent)
             Check(directory, ancestor: directory != installation);
-        foreach (var item in installation.EnumerateFileSystemInfos())
-            Check(item, ancestor: false);
+        IEnumerable<FileSystemInfo> protectedEntries = files.Length == 0 ? installation.EnumerateFileSystemInfos()
+            : files.Select(file => new FileInfo(Path.Combine(folder, file)));
+        foreach (var item in protectedEntries) Check(item, ancestor: false);
     }
 
     internal static bool HasLocalVolumeMapping(string root)

@@ -39,7 +39,7 @@ public partial class ExplorerPane
         static async Task<string> ReadText(ArchiveReader archive, ArchiveItem item)
         {
             using var result = new MemoryStream();
-            await archive.ExtractAsync(item, result, CancellationToken.None);
+            await archive.ExtractAsync(item, result, new ArchiveLimits(Path.GetTempPath(), temporary: true), CancellationToken.None);
             return Encoding.UTF8.GetString(result.ToArray());
         }
 
@@ -53,20 +53,51 @@ public partial class ExplorerPane
             zip.CreateEntryFromFile(innerPath, "inner.zip");
             zip.CreateEntry("leer.txt");
         }
+        var zone = Encoding.ASCII.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\n");
+        ArchiveOrigin.Write(archivePath, zone);
         var zipReader = await ArchiveReader.OpenAsync(archivePath, null, CancellationToken.None);
         var note = zipReader.Entries.Single(item => item.Name == "note [1].txt");
         check(zipReader.Entries.Any(item => item.Name == "Ordner" && item.IsDirectory) && await ReadText(zipReader, note) == "Archivprüfung",
             "ZIP folders are reconstructed and literal names extract correctly");
         check(await ReadText(zipReader, zipReader.Entries.Single(item => item.Name == "leer.txt")) == "", "Empty ZIP entries extract successfully");
+        var scratchBudget = new ArchiveLimits(root, temporary: true);
+        try
+        {
+            scratchBudget.CheckFileSize(16L * 1024 * 1024 * 1024 + 1);
+            check(false, "Temporary TAR streams are limited before writing");
+        }
+        catch (IOException error) when (error.Message.Contains("Grössenlimit"))
+        {
+            check(true, "Temporary TAR streams are limited before writing");
+        }
 
         string destination = Path.Combine(root, "extracted");
         await ArchiveExport.StoreAsync(zipReader, zipReader.Entries, destination, "", _ => Task.FromResult(ArchiveConflict.Cancel), CancellationToken.None);
         var extracted = Path.Combine(destination, "Ordner", note.Name);
+        check(ArchiveOrigin.Read(extracted)?.SequenceEqual(zone) == true, "Extracting preserves the archive Internet zone");
         File.WriteAllText(extracted, "existing");
         await ArchiveExport.StoreAsync(zipReader, [note], destination, "", _ => Task.FromResult(ArchiveConflict.Skip), CancellationToken.None);
         check(File.ReadAllText(extracted) == "existing", "Skipping a conflict preserves the existing file");
         await ArchiveExport.StoreAsync(zipReader, [note], destination, "", _ => Task.FromResult(ArchiveConflict.Replace), CancellationToken.None);
         check(File.ReadAllText(extracted) == "Archivprüfung", "Replacing a conflict commits the complete extracted file");
+        using (var cancel = new CancellationTokenSource())
+        {
+            try
+            {
+                await ArchiveExport.StoreAsync(zipReader, [note], destination, "", _ =>
+                {
+                    cancel.Cancel();
+                    return Task.FromResult(ArchiveConflict.Replace);
+                }, cancel.Token);
+                check(false, "Cancelling an export preserves existing files and removes partial files");
+            }
+            catch (OperationCanceledException)
+            {
+                check(File.ReadAllText(extracted) == "Archivprüfung" &&
+                    !Directory.EnumerateFiles(Path.GetDirectoryName(extracted)!, ".pathwise-archive-*.tmp").Any(),
+                    "Cancelling an export preserves existing files and removes partial files");
+            }
+        }
         string windowsDestination = Path.Combine(root, "windows-zip-paste");
         Directory.CreateDirectory(windowsDestination);
         check(await ShellActions.CopyFixtureShellSelectionAsync(Path.Combine(archivePath, "Ordner"), windowsDestination),
@@ -176,10 +207,46 @@ public partial class ExplorerPane
             await lower.PasteAsync(splitDestination, exported, 0);
             check(File.Exists(Path.Combine(splitDestination, "Ordner", note.Name)) && ReferenceEquals(archiveView, view),
                 "Pasting an exported ZIP folder into the lower pane preserves its files and keeps the upper archive open");
+            check(ArchiveOrigin.Read(Path.Combine(splitDestination, "Ordner", note.Name))?.SequenceEqual(zone) == true,
+                "Pasting in split mode preserves the Internet zone");
+
+            if (Environment.GetCommandLineArgs().Contains("--archive-clipboard-check"))
+            {
+                var previous = Clipboard.GetDataObject();
+                string clipboardTarget = Path.Combine(root, "real-clipboard-paste");
+                Directory.CreateDirectory(clipboardTarget);
+                await lower.NavigateAsync(clipboardTarget);
+                uint testSequence = 0;
+                try
+                {
+                    await view.CopyAsync();
+                    testSequence = ClipboardSequenceNumber();
+                    await lower.PasteFromClipboardAsync(clipboardTarget, 0);
+                    string pasted = Path.Combine(clipboardTarget, "Ordner", note.Name);
+                    check(File.Exists(pasted) && ArchiveOrigin.Read(pasted)?.SequenceEqual(zone) == true,
+                        "Actual Windows clipboard round-trip works across the split and preserves the Internet zone");
+                }
+                finally
+                {
+                    if (testSequence != 0 && ClipboardSequenceNumber() == testSequence)
+                    {
+                        if (previous == null) Clipboard.Clear();
+                        else Clipboard.SetDataObject(previous, copy: false);
+                    }
+                }
+            }
         }
         finally { Host.SetSplit(false); }
         await view.OpenChildAsync(view.ArchiveContents.Items.OfType<ArchiveItem>().Single(item => item.Name == "inner.zip"));
         check(view.ArchiveContents.Items.OfType<ArchiveItem>().Single().Name == "inner.txt", "A nested archive opens inside the archive view");
+        view.ArchiveContents.SelectedIndex = 0;
+        await view.ExportSelectionAsync(data =>
+        {
+            var paths = (string[])data.GetData(DataFormats.FileDrop)!;
+            check(ArchiveOrigin.Read(paths.Single())?.SequenceEqual(zone) == true,
+                "Files exported from a nested archive inherit the outer archive Internet zone");
+            return false;
+        });
         await view.UpAsync();
         check(view.ArchiveContents.Items.Count == 3, "Leaving the nested archive restores its parent");
         CloseArchive();
